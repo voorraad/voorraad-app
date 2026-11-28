@@ -87,11 +87,17 @@ service cloud.firestore {
     // Rechten kan je zelf enkel strenger maken (bv. standaardinstellingen bij het eerste inloggen), nooit ruimer.
     // Taal: zet de beheerder ze vast, dan kan de gebruiker ze niet meer wijzigen. Enkel bij het eerste inloggen de taal uit je uitnodiging.
     function taalOk() {
-      let inv = /databases/$(database)/documents/invites/$(myEmail());
+      let st = /databases/$(database)/documents/settings/standaard;
       return (!changed(['taalVast']) && !(resource.data.get('taalVast', false) == true && changed(['taal'])))
-        || (exists(inv) && get(inv).data.get('gebruiktOp', null) == null
-            && get(inv).data.get('taal', '') == request.resource.data.get('taal', '-')
-            && get(inv).data.get('taalVast', false) == request.resource.data.get('taalVast', false));
+        // Eerste keer inloggen: de standaardtaal voor nieuwe gebruikers
+        || (resource.data.get('taalVast', null) == null && exists(st)
+            && get(st).data.get('taal', '') == request.resource.data.get('taal', '-')
+            && get(st).data.get('taalVast', false) == request.resource.data.get('taalVast', false))
+        // ... of de taal uit je persoonlijke uitnodiging
+        || (exists(/databases/$(database)/documents/invites/$(myEmail()))
+            && get(/databases/$(database)/documents/invites/$(myEmail())).data.get('gebruiktOp', null) == null
+            && get(/databases/$(database)/documents/invites/$(myEmail())).data.get('taal', '') == request.resource.data.get('taal', '-')
+            && get(/databases/$(database)/documents/invites/$(myEmail())).data.get('taalVast', false) == request.resource.data.get('taalVast', false));
     }
     function rechtenOk() {
       return request.resource.data.get('hiddenTabs', []).hasAll(resource.data.get('hiddenTabs', []));

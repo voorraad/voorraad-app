@@ -1,3 +1,4 @@
+import { TALEN } from '../../lib/i18n.js';
 import React, { useEffect, useState } from 'react';
 import Icon from '../../lib/icons.jsx';
 import { db } from '../../lib/firebase.js';
@@ -128,6 +129,8 @@ export function NewUserDefaults() {
         setBusy(false);
     };
     const locs = (cur && cur.locaties) || [];
+    const zetTaal = (patch) => db.collection('settings').doc('standaard').set(patch, { merge: true }).then(() => actions.notify('Taal voor nieuwe gebruikers bewaard'), e => actions.notify('Mislukt: ' + (e.message || e), 'error'));
+    const stTaal = (cur && cur.taal) || '';
     return (
         <section>
             <SectionTitle>Standaard voor nieuwe gebruikers</SectionTitle>
@@ -138,6 +141,7 @@ export function NewUserDefaults() {
                         <ul className="text-xs text-stone-600 dark:text-stone-300 space-y-0.5 mt-1">
                             <li>• {cur.customCategories ? plural(cur.customCategories.length, 'categorie', 'categorieën') + ' en eenheden' : 'Gewone categorieën en eenheden'}</li>
                             <li>• {locs.length ? locs.map(l => `${l.naam} (${TYPE_BY_ID[l.type] ? TYPE_BY_ID[l.type].label : l.type}${l.lades.length ? ', ' + plural(l.lades.length, 'lade', 'lades') : ''})`).join(', ') : 'Geen locaties'}</li>
+                            <li>• Taal: {cur.taal ? (TALEN.find(x => x.id === cur.taal) || { naam: cur.taal }).naam + (cur.taalVast ? ' (vast)' : '') : 'van hun toestel'}</li>
                             <li>• Rechten: {cur.hiddenTabs ? (RIGHT_PRESETS.find(p => p.hidden.length === cur.hiddenTabs.length && p.hidden.every(h => cur.hiddenTabs.includes(h))) || { label: plural(cur.hiddenTabs.length, 'recht uit', 'rechten uit') }).label : 'alles mag'}</li>
                         </ul>
                     </div>
@@ -155,6 +159,15 @@ export function NewUserDefaults() {
                     </Select>
                 </label>
                 <Button icon="Check" disabled={busy} onClick={save}>{busy ? 'Bezig…' : 'Opslaan als standaard'}</Button>
+                <div className="border-t border-stone-100 dark:border-stone-800 pt-3 space-y-2">
+                    <p className="text-sm font-semibold">Taal</p>
+                    <p className="text-xs text-stone-500">Wordt meteen bewaard en geldt voor elke nieuwe gebruiker, ook als de rest hierboven uit staat. Een taal in een uitnodiging gaat voor.</p>
+                    <Select value={stTaal} onChange={e => zetTaal(e.target.value ? { taal: e.target.value } : { taal: null, taalVast: false })}>
+                        <option value="">Taal van hun toestel</option>
+                        {TALEN.map(x => <option key={x.id} value={x.id}>{x.vlag} {x.naam}</option>)}
+                    </Select>
+                    {stTaal && <Toggle checked={!cur.taalVast} onChange={c => zetTaal({ taalVast: !c })} label="Mag zelf een andere taal kiezen" description={cur.taalVast ? 'Uit: nieuwe gebruikers blijven in deze taal tot jij het aanpast.' : 'Ze starten in deze taal en kunnen wisselen bij Instellingen.'} />}
+                </div>
             </Card>
         </section>
     );

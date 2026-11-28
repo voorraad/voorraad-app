@@ -129,6 +129,8 @@ export function StoreProvider({ children }) {
                     }
                 }
             }
+            // Standaardtaal geldt altijd, ook als de rest van de standaard uit staat.
+            if (d && d.taal) await ref.set({ taal: d.taal, taalVast: !!d.taalVast }, { merge: true });
         } catch (e) { console.warn('Standaardinstellingen niet toegepast', e); }
         await applyInvite(u);
     }
