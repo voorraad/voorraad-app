@@ -5,7 +5,8 @@ service cloud.firestore {
     // ---------- Hulpfuncties ----------
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
-    function myEmail() { return request.auth.token.email.lower(); }
+    // Enkel een bevestigd e-mailadres telt (wie met e-mail en wachtwoord inlogt, moet het eerst bevestigen).
+    function myEmail() { return request.auth.token.get('email_verified', false) == true ? request.auth.token.email.lower() : '-geen-bevestigd-adres-'; }
     function isAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
@@ -78,9 +79,10 @@ service cloud.firestore {
     // Pakket (abonnement) kan je niet zelf kiezen; enkel bij het eerste inloggen het pakket uit je uitnodiging.
     function pakketOk() {
       let inv = /databases/$(database)/documents/invites/$(myEmail());
-      return !changed(['pakket', 'pakketTot', 'pakketSinds'])
+      return !changed(['abonnement', 'kortingscode', 'proefGehad', 'proefTot'])
+        && (!changed(['pakket', 'pakketTot', 'pakketSinds'])
         || (resource.data.get('pakket', null) == null && !changed(['pakketTot'])
-            && exists(inv) && get(inv).data.get('pakket', '') == request.resource.data.get('pakket', '-'));
+            && exists(inv) && get(inv).data.get('pakket', '') == request.resource.data.get('pakket', '-')));
     }
     // Rechten kan je zelf enkel strenger maken (bv. standaardinstellingen bij het eerste inloggen), nooit ruimer.
     function rechtenOk() {
@@ -90,11 +92,11 @@ service cloud.firestore {
       // Eigen profiel altijd (ook geblokkeerd, voor het blokkeerscherm); profiel van een gedeelde voorraad; admins alles.
       allow get: if signedIn() && (userId == me() || canUse(userId));
       allow list: if isAdmin();
-      allow create: if isAdmin() || (signedIn() && userId == me() && request.resource.data.get('disabled', false) != true && request.resource.data.get('pakket', null) == null);
+      allow create: if isAdmin() || (signedIn() && userId == me() && request.resource.data.get('disabled', false) != true && !request.resource.data.keys().hasAny(['pakket', 'pakketTot', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot']));
       allow update: if isAdmin()
         || (signedIn() && userId == me() && !changed(['disabled']) && meldingenSlotOk() && pakketOk() && rechtenOk())
-        || (canUse(userId) && !changed(['disabled', 'hiddenTabs', 'publicShareEnabled', 'publicShareToken', 'email', 'activeBeheerdeUserId', 'adminKleur', 'meldingen', 'meldingVerzoek', 'pakket', 'pakketTot', 'pakketSinds', 'pakketVraag']));
-      allow delete: if isAdmin();
+        || (canUse(userId) && !changed(['disabled', 'hiddenTabs', 'publicShareEnabled', 'publicShareToken', 'email', 'activeBeheerdeUserId', 'adminKleur', 'meldingen', 'meldingVerzoek', 'pakket', 'pakketTot', 'pakketSinds', 'pakketVraag', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'loginMethode', 'emailBevestigd']));
+      allow delete: if isAdmin() || (signedIn() && userId == me());
     }
     match /admins/{uid} {
       allow get: if signedIn() && (uid == me() || isAdmin());
@@ -147,6 +149,18 @@ service cloud.firestore {
     match /pushTest/{id} {
       allow create: if signedIn() && (request.resource.data.uid == me() || isAdmin());
       allow read, delete: if isAdmin();
+    }
+
+    // ---------- Betalingen (enkel de server schrijft) en supportvragen ----------
+    match /betalingen/{id} {
+      allow read: if signedIn() && (isAdmin() || resource.data.userId == me());
+      allow write: if false;
+    }
+    match /support/{id} {
+      allow read: if signedIn() && (isAdmin() || resource.data.userId == me());
+      allow create: if signedIn() && request.resource.data.userId == me() && request.resource.data.status == 'open';
+      allow update: if isAdmin() || (signedIn() && resource.data.userId == me() && onlyChanged(['gelezenOp']));
+      allow delete: if isAdmin();
     }
 
     // ---------- Prullenbak (30 dagen) ----------

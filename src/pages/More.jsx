@@ -15,6 +15,8 @@ import { PushSettings } from '../components/PushSettings.jsx';
 import { Snelkoppelingen } from './meer/Snelkoppelingen.jsx';
 import { Prullenbak } from './meer/Prullenbak.jsx';
 import { MijnPakket } from './meer/MijnPakket.jsx';
+import { Privacy } from './meer/Privacy.jsx';
+import { Support } from './meer/Support.jsx';
 
 const SUBPAGES = {
     locaties: { title: 'Locaties & lades', C: Locaties, right: 'locaties' },
@@ -28,6 +30,8 @@ const SUBPAGES = {
     prullenbak: { title: 'Prullenbak', C: Prullenbak },
     pakket: { title: 'Mijn pakket', C: MijnPakket },
     meldingen: { title: 'Meldingen', C: Meldingen },
+    privacy: { title: 'Privacy & account', C: Privacy },
+    support: { title: 'Vraag of probleem', C: Support },
     export: { title: 'Exporteren & back-up', C: Exporteren, right: 'export' },
     gebruikers: { title: 'Gebruikers', C: Gebruikers, admin: true },
     dashboard: { title: 'Dashboard', C: Dashboard, admin: true },
@@ -121,12 +125,14 @@ function MoreHome() {
                     {canSee('logboek') && <Row icon="Log" title="Logboek" subtitle="Wie deed wat, en wanneer" onClick={() => go('meer/logboek')} />}
                     <Row icon="Trash" title="Prullenbak" subtitle="30 dagen terug te zetten" onClick={() => go('meer/prullenbak')} />
                     {kanExport && <Row icon="Download" title="Exporteren & back-up" subtitle="Excel, PDF, afdrukken, back-up" onClick={() => go('meer/export')} />}
+                    <Row icon="Lock" title="Privacy & account" subtitle="Je gegevens downloaden of je account verwijderen" onClick={() => go('meer/privacy')} />
                 </Group>
 
                 <Group title="Hulp">
                     {globalSettings.tourSteps && globalSettings.tourSteps.length > 0 && <Row icon="Help" title="Rondleiding bekijken" onClick={() => setShowTour(true)} right={null} />}
                     <Row icon="Zap" title="Snelkoppelingen" subtitle="Scannen of toevoegen vanaf je beginscherm" onClick={() => go('meer/snelkoppelingen')} />
                     <Row icon="Sparkles" title="Wat is er nieuw" subtitle={`Versie ${APP_VERSION}`} onClick={() => setShowNews(true)} right={null} />
+                    <Row icon="Message" title="Vraag of probleem melden" subtitle="Rechtstreeks naar de beheerder, met schermafbeelding" onClick={() => go('meer/support')} />
                 </Group>
 
                 {isAdmin && (

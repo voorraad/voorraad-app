@@ -163,6 +163,28 @@ De server kan elke dag een rapport mailen met alles wat er gebeurde. Daarvoor he
 4. Herstart: `systemctl restart voorraad`
 5. In de app: **Beheerpagina → App-instellingen → Server & meldingen → Dagrapport per mail**: kies ontvangers en uur, en tik op **Stuur nu een testrapport**.
 
+## 9. (Optioneel) Betalen via Mollie
+
+Hiermee kunnen klanten zelf een pakket kopen in de app (Bancontact, kaart…), daarna loopt het abonnement automatisch via domiciliëring.
+
+1. Maak een account op https://www.mollie.com en vul je gegevens in (ondernemingsnummer, bankrekening). Voor echte betalingen moet Mollie je account goedkeuren; testen kan meteen.
+2. Zet in het Mollie-dashboard bij **Betaalmethodes** minstens **Bancontact**, **SEPA-domiciliëring** en **Kaarten** aan (domiciliëring is nodig voor de maandelijkse betalingen).
+3. Kopieer bij **Ontwikkelaars → API-sleutels** de **test**-sleutel (begint met `test_`).
+4. Je server moet een publiek adres hebben (stap 7, `PUBLIC_URL`), want Mollie meldt elke betaling aan `https://jouw-adres/mollie`.
+5. Open de instellingen en vul de sleutel in:
+   ```bash
+   nano /opt/voorraad-server/.env
+   ```
+   ```
+   MOLLIE_API_KEY=test_xxxxxxxxxxxxxxxx
+   ```
+   en herstart: `systemctl restart voorraad`
+6. In de app: **Beheerpagina → App-instellingen → Pakketten**: geef je pakketten een **bedrag** en vul **Je onderneming** in.
+7. Test bij **Instellingen → Mijn pakket** met een testbetaling. Bij **Beheerpagina → Omzet** zie je ze verschijnen.
+8. Werkt alles? Vervang de sleutel door de `live_`-sleutel en herstart.
+
+Laat je prijzen, btw-regeling, algemene voorwaarden en privacyverklaring nakijken door een boekhouder voor je echt verkoopt.
+
 ## Back-ups
 
 Elke nacht om 03:00 maakt de server een volledige back-up in `/opt/voorraad-server/data/backups` (30 dagen bewaard; aan te passen met `BACKUP_UUR` en `BACKUP_DAGEN` in `.env`). Met een publiek adres (stap 7) kan je ze ook downloaden op de beheerpagina. Terugzetten: **Beheerpagina → App-instellingen → Gegevens → Eén gebruiker terugzetten**.
