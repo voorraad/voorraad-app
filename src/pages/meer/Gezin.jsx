@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Icon from '../../lib/icons.jsx';
+import { limiet } from '../../lib/pakketten.js';
 import { useStore } from '../../state/store.jsx';
 import { Card, Button, Input, Sheet, SectionTitle, ColorPicker } from '../../components/ui.jsx';
 import { USER_TONES, USER_TONE_DOTS, USER_TONE_NAMES } from '../../lib/userColors.js';
@@ -12,13 +13,15 @@ export function MemberAvatar({ m, size = 'w-8 h-8 text-xs' }) {
 
 // Instellingen → Gezinsleden
 export function Gezin() {
-    const { gezinsleden, gezinslid, actions } = useStore();
+    const { gezinsleden, gezinslid, actions, eigenPakket, isAdmin } = useStore();
+    const max = isAdmin ? Infinity : limiet(eigenPakket, 'gezinsleden');
     const [naam, setNaam] = useState('');
     const save = (list) => actions.setMine({ gezinsleden: list });
     const kleuren = Object.keys(USER_TONES);
     const add = (e) => {
         e.preventDefault();
         if (!naam.trim()) return;
+        if (gezinsleden.length >= max) { actions.notify(`Je pakket ${eigenPakket.naam} laat ${max} gezinsleden toe. Bekijk je pakket in Instellingen → Mijn pakket.`, 'error'); return; }
         const m = { id: randomToken().slice(0, 8), naam: naam.trim(), kleur: kleuren[gezinsleden.length % kleuren.length] };
         save([...gezinsleden, m]); setNaam('');
         if (!gezinslid) actions.setGezinslid(m.id);

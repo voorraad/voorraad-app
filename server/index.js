@@ -11,7 +11,7 @@ import webpush from 'web-push';
 import { itemStatus, shortText } from './status.js';
 import { maakBackup, lijstBackups, leesBackup, ruimPrullenbakOp, bouwRapport, bouwPersoonlijk, mailer } from './extra.js';
 
-const VERSIE = '1.7.0';
+const VERSIE = '1.8.0';
 const DATA = process.env.DATA_DIR || '/data';
 const CFG = {
     serviceAccount: process.env.SERVICE_ACCOUNT || path.join(DATA, 'service-account.json'),
@@ -94,9 +94,21 @@ const started = new Date();
 // ---------- Meldingvoorkeuren per gebruiker (users/{uid}.meldingen) ----------
 // Zelfde standaarden als in de app (src/lib/meldingen.js).
 const STANDAARD = { tijd: '', verlopen: true, bijna: true, lang: true, menu: true, lijst: false, lijstDag: 6, week: false, uitnodiging: true, bericht: true, wijziging: false, locaties: [], activiteit: false, activiteitVan: [], mail: false, mailUur: '20:00' };
+// Pakketten (settings/pakketten): zitten meldingen / dagrapport in het pakket van deze gebruiker?
+let pakketDoc = {};
+db.collection('settings').doc('pakketten').onSnapshot(d => { pakketDoc = d.exists ? d.data() : {}; }, () => { });
+function extrasVan(u) {
+    const vandaag = new Date().toISOString().slice(0, 10);
+    const id = (u && u.pakket && !(u.pakketTot && String(u.pakketTot) < vandaag)) ? u.pakket : (pakketDoc.standaard || 'onbeperkt');
+    const p = (pakketDoc.lijst || []).find(x => x.id === id);
+    return { meldingen: true, mail: true, ...((p && p.extras) || {}) };
+}
 const prefsOf = (u) => {
     const p = { ...STANDAARD, ...((u && u.meldingen) || {}) };
     if (u && u.notificationsEnabled === false && !(u.meldingen)) { p.verlopen = p.bijna = p.lang = p.menu = false; } // oude schakelaar
+    const x = extrasVan(u);
+    if (!x.meldingen) p.verlopen = p.bijna = p.lang = p.menu = p.lijst = p.week = p.wijziging = false; // niet in het pakket
+    if (!x.mail) p.mail = false;
     return p;
 };
 const shortList = (names, max = 5) => names.slice(0, max).join(', ') + (names.length > max ? ` en nog ${names.length - max}` : '');
@@ -109,6 +121,13 @@ db.collection('users').onSnapshot(s => s.docChanges().forEach(c => {
     if (c.type === 'removed') return users.delete(c.doc.id);
     const u = c.doc.data();
     users.set(c.doc.id, u);
+    // Vraag om een ander pakket → beheerders verwittigen
+    const pv = u.pakketVraag, pvOp = pv && pv.op && (pv.op.toDate ? pv.op.toDate() : new Date(pv.op));
+    if (pvOp && pvOp >= started && !verzoekGemeld.has(c.doc.id + 'pakket' + pvOp.getTime())) {
+        verzoekGemeld.add(c.doc.id + 'pakket' + pvOp.getTime());
+        const naam = ((pakketDoc.lijst || []).find(x => x.id === pv.pakket) || {}).naam || pv.pakket;
+        naarBeheerders({ title: 'Vraag om een ander pakket', body: `${u.displayName || u.email || 'Een gebruiker'} wil het pakket ${naam}.${pv.bericht ? ' "' + pv.bericht + '"' : ''}`, url: CFG.appUrl + '#/admin/app/pakketten', tag: 'pakket-' + c.doc.id });
+    }
     // Vraag om een vergrendelde melding uit te zetten → beheerders verwittigen
     Object.entries(u.meldingVerzoek || {}).forEach(([soort, op]) => {
         const d = op && (op.toDate ? op.toDate() : new Date(op));

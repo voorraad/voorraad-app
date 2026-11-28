@@ -68,12 +68,15 @@ function LocalNotifications() {
 
 // Welke meldingen wil je krijgen, en hoe laat?
 function EigenMeldingen({ standaardUur, pushAan }) {
-    const { me, user, accounts, actions, isAdmin, usersList } = useStore();
+    const { me, user, accounts, actions, isAdmin, usersList, eigenPakket } = useStore();
+    // Wat niet in het pakket zit, tonen we niet (berichten en uitnodigingen blijven altijd).
+    const verbergen = isAdmin ? [] : [...(eigenPakket.extras.meldingen ? [] : ['verlopen', 'bijna', 'lang', 'menu', 'lijst', 'week', 'wijziging']), ...(eigenPakket.extras.mail ? [] : ['mail'])];
     return (
         <div className="pt-2 mt-1 border-t border-stone-100 dark:border-stone-800">
             <p className="text-sm font-semibold mt-2">Welke meldingen wil je?</p>
             {!pushAan && <p className="text-xs text-stone-500 mt-0.5">Meldingen op je gsm staan op dit toestel uit; het dagrapport per mail werkt ook zonder.</p>}
-            <MeldingKeuze prefs={meldingPrefs(me)} standaardUur={standaardUur} uid={user.uid} admin={isAdmin} isBeheerder={isAdmin} gebruikers={usersList}
+            {verbergen.length > 0 && <p className="text-xs text-amber-700 mt-1">Niet alle meldingen zitten in je pakket {eigenPakket.naam}. Zie Instellingen → Mijn pakket.</p>}
+            <MeldingKeuze verbergen={verbergen} prefs={meldingPrefs(me)} standaardUur={standaardUur} uid={user.uid} admin={isAdmin} isBeheerder={isAdmin} gebruikers={usersList}
                 owners={accounts.filter(a => !a.viaAdmin).map(a => a.id)} verzoek={me.meldingVerzoek || {}}
                 onSave={(m) => actions.setMine({ meldingen: m, notificationsEnabled: true })}
                 onVraag={(id) => { actions.setMine({ meldingVerzoek: { [id]: new Date() } }); actions.notify('Gevraagd aan de beheerder'); }}

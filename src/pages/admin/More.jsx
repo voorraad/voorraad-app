@@ -9,6 +9,7 @@ import { userTone, USER_TONE_DOTS, USER_TONE_NAMES } from '../../lib/userColors.
 import { useAllUserData, refreshAllUserData } from './data.js';
 import { MessageComposer } from '../../components/Berichten.jsx';
 import { useGroepen } from './Groepen.jsx';
+import { pakketVan, allePakketten } from '../../lib/pakketten.js';
 import { TYPE_BY_ID } from '../../lib/constants.js';
 import { cx, smartMatch, formatAantal, formatDateTime, euro, plural, itemStatus, statusText, STATUS_TONE, sortLocaties, byName, emojiFor, toDate } from '../../lib/utils.js';
 
@@ -274,6 +275,8 @@ export function Invites() {
     const [naam, setNaam] = useState('');
     const [hidden, setHidden] = useState([]);
     const [kleur, setKleur] = useState('');
+    const [pak, setPak] = useState('');
+    const { globalSettings } = useStore();
     const [made, setMade] = useState(null);
     useEffect(() => db.collection('invites').onSnapshot(s => setList(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.gemaaktOp) || 0) - (toDate(a.gemaaktOp) || 0))), () => { }), []);
     const link = `${location.origin}${location.pathname}`;
@@ -282,9 +285,9 @@ export function Invites() {
     const exists = usersList.find(u => (u.email || '').toLowerCase() === email.trim().toLowerCase());
     const create = async () => {
         const em = email.trim().toLowerCase();
-        const inv = { email: em, naam: naam.trim(), hiddenTabs: hidden, ...(kleur ? { adminKleur: kleur } : {}), gemaaktOp: new Date(), door: user.email || '' };
+        const inv = { email: em, naam: naam.trim(), hiddenTabs: hidden, ...(kleur ? { adminKleur: kleur } : {}), ...(pak ? { pakket: pak } : {}), gemaaktOp: new Date(), door: user.email || '' };
         await db.collection('invites').doc(em).set(inv);
-        setMade(inv); setEmail(''); setNaam(''); setHidden([]); setKleur('');
+        setMade(inv); setEmail(''); setNaam(''); setHidden([]); setKleur(''); setPak('');
     };
     const share = async (inv) => {
         const text = message(inv);
@@ -301,6 +304,13 @@ export function Invites() {
                     <Input placeholder="Naam (optioneel)" value={naam} onChange={e => setNaam(e.target.value)} />
                 </div>
                 {exists && <p className="text-xs text-amber-700 dark:text-amber-300">{exists.email} heeft al een account.</p>}
+                <label className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-stone-500">Pakket</span>
+                    <Select className="h-9 w-48 text-sm" value={pak} onChange={e => setPak(e.target.value)}>
+                        <option value="">Standaard ({pakketVan({}, globalSettings.pakketten).naam})</option>
+                        {allePakketten(globalSettings.pakketten).map(p => <option key={p.id} value={p.id}>{p.naam}</option>)}
+                    </Select>
+                </label>
                 <div>
                     <p className="text-xs font-semibold text-stone-500 mb-1.5">Meteen verbergen bij de eerste keer inloggen</p>
                     <div className="flex flex-wrap gap-1.5">

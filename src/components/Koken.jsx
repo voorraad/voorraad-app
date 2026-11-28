@@ -76,11 +76,12 @@ export function RestjeSheet() {
         if (!s.naam.trim() || !s.vriezerId) return;
         setBusy(true);
         try {
-            await actions.saveItem({
+            const ok = await actions.saveItem({
                 naam: s.naam.trim(), aantal: s.porties, eenheid: 'porties', vriezerId: s.vriezerId, ladeId: s.ladeId, categorie: 'Restjes', emoji: '🥡',
                 ingevrorenOp: todayKey(), houdbaarheidsDatum: inVriezer ? dateKey(addDays(new Date(), 90)) : dateKey(addDays(new Date(), s.dagen)),
                 foto: s.foto, tags: ['restje'], notitie: ''
             });
+            if (ok === false) { setBusy(false); return; }
             actions.track('restjes');
             close();
         } catch (e) { actions.notify('Bewaren mislukt: ' + e.message, 'error'); }

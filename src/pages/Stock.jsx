@@ -84,6 +84,7 @@ export default function Stock({ type: typeProp, embedded } = {}) {
         try {
             let loc = vriezers.find(v => v.type === type && (v.locatieGroep || 'Thuis') === group && v.naam.toLowerCase() === 'ongesorteerd');
             const locId = loc ? loc.id : await actions.addLocatie({ naam: 'Ongesorteerd', type, color: 'gray', locatieGroep: group });
+            if (!locId) { setQuick(naam); return; }
             const g = guessProduct(naam);
             await actions.saveItem({
                 _locNaam: 'Ongesorteerd', naam, aantal: 1, eenheid: 'stuks', vriezerId: locId, ladeId: '', categorie: g ? g.cat : 'Ander',

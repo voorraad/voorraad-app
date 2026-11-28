@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { db, auth, GoogleAuthProvider, serverTimestamp, increment, runBatched } from '../lib/firebase.js';
 import { forgetPhoto } from '../lib/push.js';
+import { pakketVan, limiet } from '../lib/pakketten.js';
 import { CATEGORIEEN_VRIES, DEFAULT_TOUR_STEPS, MENU_LOCATION_ID, UNIT_FIELD } from '../lib/constants.js';
 import { isMenuEntry, num, round2, randomToken, sortLocaties, todayKey, emojiForCategory, normalize, formatAantal } from '../lib/utils.js';
 
@@ -133,6 +134,7 @@ export function StoreProvider({ children }) {
             if (Array.isArray(d.hiddenTabs)) preset.hiddenTabs = d.hiddenTabs;
             if (d.adminKleur) preset.adminKleur = d.adminKleur;
             if (d.naam && !u.displayName) preset.displayName = d.naam;
+            if (d.pakket) { preset.pakket = d.pakket; preset.pakketSinds = new Date(); }
             await ref.set(preset, { merge: true });
             await inv.ref.set({ gebruiktOp: new Date(), uid: u.uid }, { merge: true });
         } catch (e) { /* geen uitnodiging */ }
@@ -251,7 +253,8 @@ export function StoreProvider({ children }) {
             s.doc('maintenance').onSnapshot(d => setGlobalSettings(g => ({ ...g, maintenance: d.exists && d.data().active === true })), () => { }),
             s.doc('barcodes').onSnapshot(d => setGlobalSettings(g => ({ ...g, barcodesDelen: !(d.exists && d.data().gedeeld === false) })), () => { }),
             s.doc('push').onSnapshot(d => setGlobalSettings(g => ({ ...g, push: d.exists ? d.data() : null })), () => { }),
-            s.doc('mededeling').onSnapshot(d => setGlobalSettings(g => ({ ...g, mededeling: d.exists ? d.data() : null })), () => { })
+            s.doc('mededeling').onSnapshot(d => setGlobalSettings(g => ({ ...g, mededeling: d.exists ? d.data() : null })), () => { }),
+            s.doc('pakketten').onSnapshot(d => setGlobalSettings(g => ({ ...g, pakketten: d.exists ? d.data() : null })), () => { })
         ];
         return () => subs.forEach(u => u());
     }, []);
@@ -273,7 +276,19 @@ export function StoreProvider({ children }) {
 
     const dataLoaded = loaded.vriezers && loaded.lades && loaded.items;
     const hiddenTabs = (effMe && effMe.hiddenTabs) || [];
-    const canSee = (tab) => (isAdmin && !als) || !hiddenTabs.includes(tab);
+    // Pakket: dat van de eigenaar van de voorraad die je bekijkt (een gezinsabonnement geldt ook voor wie meebeheert).
+    const eigenPakket = pakketVan(effMe, globalSettings.pakketten);
+    const pakket = ownerId && effUid && ownerId !== effUid ? pakketVan(owner, globalSettings.pakketten) : eigenPakket;
+    const canSee = (tab) => (isAdmin && !als) || (!hiddenTabs.includes(tab) && !pakket.verborgen.includes(tab));
+    // Past er nog iets bij binnen het pakket? Zo niet: melding met uitleg en false.
+    const binnenLimiet = (id, erbij = 1, nu) => {
+        if (isAdmin && !als) return true;
+        const max = limiet(pakket, id);
+        const huidig = nu !== undefined ? nu : id === 'locaties' ? vriezers.length : id === 'producten' ? allItems.filter(i => !isMenuEntry(i)).length : 0;
+        if (huidig + erbij <= max) return true;
+        notify(`Je pakket ${pakket.naam} laat ${max} ${({ locaties: max === 1 ? 'locatie' : 'locaties', producten: 'producten', delen: max === 1 ? 'persoon om mee te delen' : 'personen om mee te delen', gezinsleden: 'gezinsleden' })[id]} toe. Bekijk je pakket in Instellingen → Mijn pakket.`, 'error');
+        return false;
+    };
     const stats = { wasted: 0, consumed: 0, wastedValue: 0, consumedValue: 0, ...(owner.stats || {}) };
     const isOwnAccount = user && ownerId === effUid;
 
@@ -377,6 +392,7 @@ export function StoreProvider({ children }) {
                 notify(`${data.naam} bijgewerkt`);
             } else {
                 const n = Math.min(50, Math.max(1, parseInt(times) || 1));
+                if (!binnenLimiet('producten', n)) return false;
                 const refs = await Promise.all(Array.from({ length: n }, () => db.collection('items').add(data)));
                 touchLade(data.ladeId);
                 log('Toevoegen', data.naam, `${n > 1 ? n + ' losse items' : data.aantal + ' ' + data.eenheid} in ${where}${values.viaBalans ? ' (via Controle)' : ''}`, data.vriezerId, null,
@@ -527,6 +543,7 @@ export function StoreProvider({ children }) {
 
         // ----- Locaties & lades -----
         async addLocatie({ naam, type, color = 'blue', locatieGroep = 'Thuis' }) {
+            if (!binnenLimiet('locaties')) return null;
             const order = vriezers.filter(v => v.type === type).length;
             const ref = await db.collection('vriezers').add({ naam: naam.trim(), type, userId: ownerId, color, order, locatieGroep });
             log('Locatie', naam.trim(), 'Nieuwe locatie aangemaakt', ref.id, null, { soort: 'weg', coll: 'vriezers', ids: [ref.id] });
@@ -718,6 +735,7 @@ export function StoreProvider({ children }) {
             if (!email) return;
             if (email === (user.email || '').toLowerCase()) { notify('Je kan jezelf niet uitnodigen.', 'error'); return; }
             if (outgoingShares.some(s => s.sharedWithEmail === email && s.status !== 'declined')) { notify('Deze persoon is al uitgenodigd of heeft al toegang.', 'error'); return; }
+            if (!binnenLimiet('delen', 1, outgoingShares.filter(s => s.status !== 'declined').length)) return;
             await db.collection('shares').add({ ownerId: user.uid, ownerEmail: user.email, sharedWithEmail: email, role: 'editor', status: 'pending', createdAt: new Date().toISOString() });
             log('Delen', email, 'Uitgenodigd om samen te beheren', null, user.uid);
             notify('Uitnodiging verstuurd');
@@ -800,7 +818,7 @@ export function StoreProvider({ children }) {
     const value = {
         authState, user, me: effMe || {}, meLoaded: me !== null, isAdmin: isAdmin && !als, echteAdmin: isAdmin, als, ownerId, owner, isOwnAccount, accounts,
         vriezers, lades, allItems, shopping, recepten, incomingShares: als ? alsShares.filter(s => s.status === 'accepted') : incomingShares, outgoingShares: als ? [] : outgoingShares, usersList, globalSettings,
-        ...derived, dataLoaded, loaded, hiddenTabs, canSee, stats, gezinsleden, gezinslid,
+        ...derived, dataLoaded, loaded, hiddenTabs, canSee, stats, gezinsleden, gezinslid, pakket, eigenPakket, binnenLimiet,
         opVakantie: !!(effMe && effMe.vakantieTot && effMe.vakantieTot >= todayKey()),
         toast, setToast, actions
     };
