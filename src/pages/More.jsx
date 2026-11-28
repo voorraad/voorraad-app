@@ -105,9 +105,11 @@ function MoreHome() {
                     <div className="px-4 py-1">
                         <div className="flex items-center justify-between gap-3 py-2">
                             <span className="text-sm font-medium">{T("Taal")}</span>
-                            <select value={taal} onChange={e => actions.setTaal(e.target.value)} aria-label={T("Taal")} className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-1.5 text-sm">
-                                {TALEN.map(x => <option key={x.id} value={x.id}>{x.vlag} {x.naam}</option>)}
-                            </select>
+                            {me.taalVast
+                                ? <span className="text-right text-sm text-stone-500">{(TALEN.find(x => x.id === taal) || TALEN[0]).vlag} {(TALEN.find(x => x.id === taal) || TALEN[0]).naam}<span className="block text-[11px]">{T("Ingesteld door de beheerder")}</span></span>
+                                : <select value={taal} onChange={e => actions.setTaal(e.target.value)} aria-label={T("Taal")} className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-1.5 text-sm">
+                                    {TALEN.map(x => <option key={x.id} value={x.id}>{x.vlag} {x.naam}</option>)}
+                                </select>}
                         </div>
                         <Toggle checked={!!me.darkMode} onChange={() => actions.toggleDark()} label={T("Donker thema")} />
                         {canSee('balans') && <Toggle checked={!!me.showBalans} onChange={c => actions.setMine({ showBalans: c })} label={T("Controle-modus")} description={T("Een Controle-knop bij elke lade om snel na te tellen")} />}

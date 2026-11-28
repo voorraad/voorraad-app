@@ -129,6 +129,8 @@ export function StoreProvider({ children }) {
                     }
                 }
             }
+            // Standaardtaal geldt altijd, ook als de rest van de standaard uit staat.
+            if (d && d.taal) await ref.set({ taal: d.taal, taalVast: !!d.taalVast }, { merge: true });
         } catch (e) { console.warn('Standaardinstellingen niet toegepast', e); }
         await applyInvite(u);
     }
@@ -147,6 +149,7 @@ export function StoreProvider({ children }) {
             if (d.naam && !u.displayName) preset.displayName = d.naam;
             if (Object.keys(preset).length) await ref.set(preset, { merge: true });
             if (d.pakket) await ref.set({ pakket: d.pakket, pakketSinds: new Date() }, { merge: true }).catch(() => { }); // de server zet het anders
+            if (d.taal) await ref.set({ taal: d.taal, taalVast: !!d.taalVast }, { merge: true }).catch(() => { });
             await inv.ref.set({ gebruiktOp: new Date(), uid: u.uid }, { merge: true });
         } catch (e) { /* geen uitnodiging */ }
     }
@@ -387,7 +390,7 @@ export function StoreProvider({ children }) {
         },
         setMine,
         toggleDark: () => setMine({ darkMode: !(me && me.darkMode) }),
-        setTaal: async (id) => { if (user && !als) await db.collection('users').doc(user.uid).set({ taal: id }, { merge: true }).catch(() => { }); kiesTaal(id); },
+        setTaal: async (id) => { if (me && me.taalVast) return; if (user && !als) await db.collection('users').doc(user.uid).set({ taal: id }, { merge: true }).catch(() => { }); kiesTaal(id); },
 
         switchAccount: (id, silent) => switchAccount(id, silent),
 

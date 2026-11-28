@@ -11,6 +11,7 @@ import { MessageComposer } from '../../components/Berichten.jsx';
 import { useGroepen } from './Groepen.jsx';
 import { pakketVan, allePakketten } from '../../lib/pakketten.js';
 import { TYPE_BY_ID } from '../../lib/constants.js';
+import { TALEN } from '../../lib/i18n.js';
 import { cx, smartMatch, formatAantal, formatDateTime, euro, plural, itemStatus, statusText, STATUS_TONE, sortLocaties, byName, emojiFor, toDate } from '../../lib/utils.js';
 
 const nameOf = (u) => (u && (u.displayName || (u.email || '').split('@')[0])) || '?';
@@ -250,6 +251,15 @@ export function BulkRights() {
                                 </div>
                             );
                         })}
+                        <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                            <span className="flex-1 text-sm">Taal</span>
+                            {TALEN.map(x => <Button key={x.id} size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => apply(() => ({ taal: x.id }), 'Taal ' + x.naam)}>{x.vlag} {x.id.toUpperCase()}</Button>)}
+                        </div>
+                        <div className="flex items-center gap-2 px-3 py-2">
+                            <span className="flex-1 text-sm">Zelf een taal kiezen<span className="text-xs text-stone-400 ml-2">{chosen.length ? `nu vast bij ${chosen.filter(u => u.taalVast).length}/${chosen.length}` : ''}</span></span>
+                            <Button size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => apply(() => ({ taalVast: true }), 'Taal vastgezet')}>Vastzetten</Button>
+                            <Button size="sm" variant="soft" disabled={!chosen.length || busy} onClick={() => apply(() => ({ taalVast: false }), 'Zelf kiezen toegestaan')}>Toestaan</Button>
+                        </div>
                         <div className="flex items-center gap-2 px-3 py-2">
                             <span className="flex-1 text-sm">Toegang tot de app</span>
                             <Button size="sm" variant="danger-soft" disabled={!chosen.length || busy} onClick={() => apply(() => ({ disabled: true }), 'Geblokkeerd')}>Blokkeer</Button>
@@ -276,18 +286,25 @@ export function Invites() {
     const [hidden, setHidden] = useState([]);
     const [kleur, setKleur] = useState('');
     const [pak, setPak] = useState('');
+    const [taalNieuw, setTaalNieuw] = useState('');
+    const [taalVast, setTaalVast] = useState(false);
     const { globalSettings } = useStore();
     const [made, setMade] = useState(null);
     useEffect(() => db.collection('invites').onSnapshot(s => setList(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.gemaaktOp) || 0) - (toDate(a.gemaaktOp) || 0))), () => { }), []);
     const link = `${location.origin}${location.pathname}`;
-    const message = (inv) => `Hoi${inv.naam ? ' ' + inv.naam : ''}!\n\nIk nodig je uit voor Voorraad., de app om je vriezer, frigo en voorraadkast bij te houden.\n\nOpen ${link} en log in met je Google-account (${inv.email}).\n\nTip: zet de app op je beginscherm via Deel → Zet op beginscherm.`;
+    // De uitnodiging zelf in de taal van de nieuwe gebruiker.
+    const message = (inv) => inv.taal === 'fr'
+        ? `Bonjour${inv.naam ? ' ' + inv.naam : ''} !\n\nJe t'invite sur Voorraad., l'app pour suivre ton congélateur, ton frigo et ton armoire à provisions.\n\nOuvre ${link} et connecte-toi avec ton adresse e-mail (${inv.email}).\n\nAstuce : mets l'app sur ton écran d'accueil via Partager → Sur l'écran d'accueil.`
+        : inv.taal === 'en'
+        ? `Hi${inv.naam ? ' ' + inv.naam : ''}!\n\nI'm inviting you to Voorraad., the app to keep track of your freezer, fridge and pantry.\n\nOpen ${link} and sign in with your email address (${inv.email}).\n\nTip: add the app to your home screen via Share → Add to Home Screen.`
+        : `Hoi${inv.naam ? ' ' + inv.naam : ''}!\n\nIk nodig je uit voor Voorraad., de app om je vriezer, frigo en voorraadkast bij te houden.\n\nOpen ${link} en log in met je e-mailadres (${inv.email}).\n\nTip: zet de app op je beginscherm via Deel → Zet op beginscherm.`;
     const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
     const exists = usersList.find(u => (u.email || '').toLowerCase() === email.trim().toLowerCase());
     const create = async () => {
         const em = email.trim().toLowerCase();
-        const inv = { email: em, naam: naam.trim(), hiddenTabs: hidden, ...(kleur ? { adminKleur: kleur } : {}), ...(pak ? { pakket: pak } : {}), gemaaktOp: new Date(), door: user.email || '' };
+        const inv = { email: em, naam: naam.trim(), hiddenTabs: hidden, ...(kleur ? { adminKleur: kleur } : {}), ...(pak ? { pakket: pak } : {}), ...(taalNieuw ? { taal: taalNieuw, taalVast } : {}), gemaaktOp: new Date(), door: user.email || '' };
         await db.collection('invites').doc(em).set(inv);
-        setMade(inv); setEmail(''); setNaam(''); setHidden([]); setKleur(''); setPak('');
+        setMade(inv); setEmail(''); setNaam(''); setHidden([]); setKleur(''); setPak(''); setTaalNieuw(''); setTaalVast(false);
     };
     const share = async (inv) => {
         const text = message(inv);
@@ -311,6 +328,16 @@ export function Invites() {
                         {allePakketten(globalSettings.pakketten).map(p => <option key={p.id} value={p.id}>{p.naam}</option>)}
                     </Select>
                 </label>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <label className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-stone-500">Taal</span>
+                        <Select className="h-9 w-48 text-sm" value={taalNieuw} onChange={e => setTaalNieuw(e.target.value)}>
+                            <option value="">Taal van hun toestel</option>
+                            {TALEN.map(x => <option key={x.id} value={x.id}>{x.vlag} {x.naam}</option>)}
+                        </Select>
+                    </label>
+                    {taalNieuw && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!taalVast} onChange={e => setTaalVast(!e.target.checked)} className="accent-teal-600 w-4 h-4" />Mag zelf een andere taal kiezen</label>}
+                </div>
                 <div>
                     <p className="text-xs font-semibold text-stone-500 mb-1.5">Meteen verbergen bij de eerste keer inloggen</p>
                     <div className="flex flex-wrap gap-1.5">

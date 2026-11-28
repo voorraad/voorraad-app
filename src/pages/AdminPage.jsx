@@ -476,6 +476,7 @@ function AdminUser() {
                         <div className="flex flex-wrap gap-1.5 mt-2 text-[11px] font-bold">
                             {isAdminUser && <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-200">Admin</span>}
                             {u.disabled ? <span className="px-2 py-0.5 rounded bg-red-100 text-red-700">Geblokkeerd</span> : <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Actief</span>}
+                            {(u.taal && u.taal !== 'nl' || u.taalVast) && <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300 inline-flex items-center gap-1">{(u.taal || 'nl').toUpperCase()}{u.taalVast && <Icon name="Lock" size={11} />}</span>}
                             {(u.hiddenTabs || []).length > 0 && <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300 inline-flex items-center gap-1"><Icon name="Lock" size={11} />Verborgen: {(u.hiddenTabs || []).map(t => (TAB_OPTIONS.find(o => o[0] === t) || [t, t])[1]).join(', ')}</span>}
                             {u.publicShareEnabled && <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">bekijk-link aan</span>}
                         </div>

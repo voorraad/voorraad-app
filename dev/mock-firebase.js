@@ -29,7 +29,7 @@
         const add = (c, data, id = newId()) => { coll(c).set(id, data); return id; };
         coll('users').set(U, {
             email: 'jaiderjannis@gmail.com', displayName: 'Jaider Jannis', darkMode: params.get('dark') === '1', hasSeenTutorial: scenario !== 'tour',
-            showBalans: true, notificationsEnabled: true, openLades: [], hiddenTabs: [],
+            showBalans: true, notificationsEnabled: true, openLades: [], hiddenTabs: [], ...(params.get('taal') ? { taal: params.get('taal'), taalVast: params.get('vast') === '1' } : {}),
             customCategories: [{ name: 'Vlees', color: 'red' }, { name: 'Vis', color: 'blue' }, { name: 'Groenten', color: 'green' }, { name: 'Fruit', color: 'yellow' }, { name: 'Brood', color: 'yellow' }, { name: 'IJs', color: 'pink' }, { name: 'Restjes', color: 'gray' }, { name: 'Saus', color: 'red' }, { name: 'Friet', color: 'yellow' }, { name: 'Pizza', color: 'orange' }, { name: 'Soep', color: 'orange' }, { name: 'Ander', color: 'gray' }],
             stats: { consumed: 42, wasted: 6, consumedValue: 118.4, wastedValue: 14.2 }
         });

@@ -11,8 +11,8 @@ export const LIMIETEN = [
 ];
 // Extra's die geen 'recht' zijn maar wel in een pakket kunnen zitten
 export const EXTRAS = [
-    { id: 'meldingen', label: T("Meldingen op de gsm"), icon: 'Bell' },
-    { id: 'mail', label: T("Dagrapport per mail"), icon: 'Message' }
+    { id: 'meldingen', label: "Meldingen op de gsm", icon: 'Bell' },
+    { id: 'mail', label: "Dagrapport per mail", icon: 'Message' }
 ];
 
 // Ingebouwd pakket: alles, zonder limieten (voor wie nog geen pakket heeft, zodat er niets verandert)

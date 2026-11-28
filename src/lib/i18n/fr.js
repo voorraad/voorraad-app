@@ -1,5 +1,6 @@
 // Vertalingen: Nederlandse tekst → fr. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Ingesteld door de beheerder": "Défini par l'administrateur",
 "Minimum": "Minimum",
 "ingevroren {0}": "congelé le {0}",
 "weggegooid": "jeté",
