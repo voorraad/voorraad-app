@@ -96,7 +96,7 @@ export function MijnPakket() {
             <Card className="p-4">
                 <p className="font-semibold mb-2">{T("Wat zit erin?")}</p>
                 <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-1.5">
-                    {[...RIGHTS.map(r => ({ id: r.id, label: r.label, icon: r.icon, in: !p.verborgen.includes(r.id) })), ...EXTRAS.map(x => ({ id: x.id, label: x.label, icon: x.icon, in: p.extras[x.id] !== false }))].map(x => (
+                    {[...RIGHTS.map(r => ({ id: r.id, label: T(r.label), icon: r.icon, in: !p.verborgen.includes(r.id) })), ...EXTRAS.map(x => ({ id: x.id, label: T(x.label), icon: x.icon, in: p.extras[x.id] !== false }))].map(x => (
                         <li key={x.id} className={cx('flex items-center gap-2 text-sm', !x.in && 'text-stone-400')}>
                             <Icon name={x.in ? 'Check' : 'X'} size={15} className={x.in ? 'text-emerald-600' : 'text-stone-300'} />{x.label}
                         </li>

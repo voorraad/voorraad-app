@@ -7,6 +7,7 @@ import { Card, Button, Toggle, Select, Input, Textarea, Field, IconButton, Empty
 import { TYPES, TOUR_COLORS, TOUR_TONE, DEFAULT_TOUR_STEPS, TOUR_VERSION, RIGHTS, RIGHT_GROUPS, RIGHT_PRESETS } from '../../lib/constants.js';
 
 const TOUR_PAGES = [['', 'Geen'], ['voorraad/vriezer', 'Vriezer'], ['voorraad/frig', 'Frigo'], ['voorraad/voorraad', 'Stock'], ['lijst', 'Boodschappen'], ['menu/week', 'Weekmenu'], ['menu/recepten', 'Recepten'], ['meer', 'Instellingen']];
+import { TALEN } from '../../lib/i18n.js';
 import { cx, formatDateTime, sortLocaties, byName, emojiFor, formatAantal, smartMatch, tourKey } from '../../lib/utils.js';
 
 export const TAB_OPTIONS = RIGHTS.map(r => [r.id, r.label]);
@@ -106,6 +107,19 @@ export function UserRights({ u }) {
                     </div>
                 </div>
             ))}
+            <div>
+                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Taal</p>
+                <div className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium">Taal van de app</p>
+                        <p className="text-xs text-stone-500">Wordt meteen toegepast op al de toestellen van deze gebruiker.</p>
+                    </div>
+                    <Select className="h-9 w-40 text-sm" value={u.taal || 'nl'} onChange={e => actions.setUserField(u.id, { taal: e.target.value })}>
+                        {TALEN.map(x => <option key={x.id} value={x.id}>{x.vlag} {x.naam}</option>)}
+                    </Select>
+                </div>
+                <Toggle checked={!u.taalVast} onChange={c => actions.setUserField(u.id, { taalVast: !c })} label="Mag zelf een taal kiezen" description={u.taalVast ? 'Uit: de keuzelijst bij Instellingen is weg en de app blijft in de taal hierboven.' : 'De gebruiker kan wisselen bij Instellingen → Jouw app.'} />
+            </div>
             <div>
                 <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Weergave & account</p>
                 <Toggle checked={!!u.showBalans} onChange={c => actions.setUserField(u.id, { showBalans: c })} label="Controle-modus aan" />
