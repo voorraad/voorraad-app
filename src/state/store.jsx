@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { db, auth, GoogleAuthProvider, serverTimestamp, increment, runBatched } from '../lib/firebase.js';
+import { db, auth, GoogleAuthProvider, OAuthProvider, serverTimestamp, increment, runBatched } from '../lib/firebase.js';
+import { authFout } from '../lib/authFout.js';
 import { forgetPhoto } from '../lib/push.js';
 import { pakketVan, limiet } from '../lib/pakketten.js';
 import { CATEGORIEEN_VRIES, DEFAULT_TOUR_STEPS, MENU_LOCATION_ID, UNIT_FIELD } from '../lib/constants.js';
@@ -97,6 +98,10 @@ export function StoreProvider({ children }) {
                 }
             }, () => setMe(m => m || {}));
             setAuthState('in');
+            // Hoe logt deze gebruiker in? (beheerpagina) + uitnodiging alsnog toepassen na het bevestigen van het e-mailadres
+            const methode = ((u.providerData || [])[0] || {}).providerId || 'google.com';
+            db.collection('users').doc(u.uid).set({ loginMethode: methode, emailBevestigd: !!u.emailVerified, ...(u.email ? { email: u.email.toLowerCase() } : {}) }, { merge: true }).catch(() => { });
+            if (u.emailVerified) applyInvite(u);
         });
         return () => { unsub(); if (meUnsub.current) meUnsub.current(); };
     }, []);
@@ -124,8 +129,13 @@ export function StoreProvider({ children }) {
                 }
             }
         } catch (e) { console.warn('Standaardinstellingen niet toegepast', e); }
+        await applyInvite(u);
+    }
+    // Persoonlijke uitnodiging toepassen (enkel met een bevestigd e-mailadres; ook later, na het bevestigen).
+    async function applyInvite(u) {
         const em = (u.email || '').toLowerCase();
-        if (!em) return;
+        if (!em || !u.emailVerified) return;
+        const ref = db.collection('users').doc(u.uid);
         try {
             const inv = await db.collection('invites').doc(em).get();
             if (!inv.exists || inv.data().gebruiktOp) return;
@@ -134,8 +144,8 @@ export function StoreProvider({ children }) {
             if (Array.isArray(d.hiddenTabs)) preset.hiddenTabs = d.hiddenTabs;
             if (d.adminKleur) preset.adminKleur = d.adminKleur;
             if (d.naam && !u.displayName) preset.displayName = d.naam;
-            if (d.pakket) { preset.pakket = d.pakket; preset.pakketSinds = new Date(); }
-            await ref.set(preset, { merge: true });
+            if (Object.keys(preset).length) await ref.set(preset, { merge: true });
+            if (d.pakket) await ref.set({ pakket: d.pakket, pakketSinds: new Date() }, { merge: true }).catch(() => { }); // de server zet het anders
             await inv.ref.set({ gebruiktOp: new Date(), uid: u.uid }, { merge: true });
         } catch (e) { /* geen uitnodiging */ }
     }
@@ -254,6 +264,8 @@ export function StoreProvider({ children }) {
             s.doc('barcodes').onSnapshot(d => setGlobalSettings(g => ({ ...g, barcodesDelen: !(d.exists && d.data().gedeeld === false) })), () => { }),
             s.doc('push').onSnapshot(d => setGlobalSettings(g => ({ ...g, push: d.exists ? d.data() : null })), () => { }),
             s.doc('mededeling').onSnapshot(d => setGlobalSettings(g => ({ ...g, mededeling: d.exists ? d.data() : null })), () => { }),
+            s.doc('bedrijf').onSnapshot(d => setGlobalSettings(g => ({ ...g, bedrijf: d.exists ? d.data() : {} })), () => { }),
+            s.doc('login').onSnapshot(d => setGlobalSettings(g => ({ ...g, login: d.exists ? d.data() : {} })), () => { }),
             s.doc('pakketten').onSnapshot(d => setGlobalSettings(g => ({ ...g, pakketten: d.exists ? d.data() : null })), () => { })
         ];
         return () => subs.forEach(u => u());
@@ -345,6 +357,26 @@ export function StoreProvider({ children }) {
             catch (e) { if (e && e.code !== 'auth/popup-closed-by-user') notify('Inloggen mislukt: ' + (e.message || e), 'error'); }
         },
         logout: () => auth.signOut(),
+        // ----- Inloggen met e-mail en wachtwoord, of Microsoft -----
+        async loginEmail(email, pw) { await auth.signInWithEmailAndPassword(email.trim(), pw); },
+        async registreer(naam, email, pw) {
+            const r = await auth.createUserWithEmailAndPassword(email.trim(), pw);
+            if (naam.trim() && r.user.updateProfile) await r.user.updateProfile({ displayName: naam.trim() });
+            if (r.user.sendEmailVerification) await r.user.sendEmailVerification({ url: location.origin + location.pathname }).catch(() => { });
+        },
+        wachtwoordVergeten: (email) => auth.sendPasswordResetEmail(email.trim(), { url: location.origin + location.pathname }),
+        async loginMicrosoft() {
+            try { const p = new OAuthProvider('microsoft.com'); p.setCustomParameters && p.setCustomParameters({ prompt: 'select_account' }); await auth.signInWithPopup(p); }
+            catch (e) { if (e && e.code !== 'auth/popup-closed-by-user') notify(authFout(e), 'error'); }
+        },
+        stuurBevestiging: () => auth.currentUser.sendEmailVerification({ url: location.origin + location.pathname }),
+        async controleerBevestiging() {
+            await auth.currentUser.reload();
+            if (!auth.currentUser.emailVerified) return false;
+            await auth.currentUser.getIdToken(true); // nieuw token met email_verified voor de regels
+            location.reload();
+            return true;
+        },
         setMine,
         toggleDark: () => setMine({ darkMode: !(me && me.darkMode) }),
 

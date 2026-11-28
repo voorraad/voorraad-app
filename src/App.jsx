@@ -4,6 +4,7 @@ import { useStore } from './state/store.jsx';
 import { useUi } from './state/ui.jsx';
 import { Toast, Button, IconButton, Sheet, metPunt } from './components/ui.jsx';
 import { isIos, standalone } from './lib/push.js';
+import { authFout } from './lib/authFout.js';
 const ICOON_VERSIE = '14'; // verhogen bij een nieuw app-icoon
 import { ItemSheet, ConsumeSheet } from './components/items.jsx';
 import { UrgentSheet } from './components/Urgent.jsx';
@@ -168,6 +169,7 @@ function Shell() {
     return (
         <div className="min-h-dvh">
             {store.als && <AlsBalk />}
+            <BevestigBalk />
             {/* Hamburgermenu */}
             {drawer && (
                 <div className="fixed inset-0 z-50 print:hidden" role="dialog" aria-modal="true" aria-label="Menu">
@@ -394,17 +396,80 @@ function Splash() {
 }
 
 function Login() {
-    const { actions } = useStore();
+    const { actions, globalSettings } = useStore();
+    const [modus, setModus] = useState(null); // null | 'in' | 'nieuw' | 'vergeten'
+    const [naam, setNaam] = useState('');
+    const [email, setEmail] = useState('');
+    const [pw, setPw] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [fout, setFout] = useState('');
+    const [info, setInfo] = useState('');
+    const doe = async (fn) => { setBusy(true); setFout(''); setInfo(''); try { await fn(); } catch (e) { setFout(authFout(e)); } setBusy(false); };
+    const submit = (e) => {
+        e.preventDefault();
+        if (modus === 'in') doe(() => actions.loginEmail(email, pw));
+        else if (modus === 'nieuw') { if (pw.length < 8) { setFout('Kies een wachtwoord van minstens 8 tekens.'); return; } doe(() => actions.registreer(naam, email, pw)); }
+        else if (modus === 'vergeten') doe(async () => { await actions.wachtwoordVergeten(email); setInfo('Als er een account met dit adres bestaat, krijg je zo een mail om een nieuw wachtwoord te kiezen. Kijk ook in je spam.'); });
+    };
+    const veld = 'w-full h-12 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 outline-none focus:border-teal-500 text-[15px]';
+    const knop = 'w-full h-12 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 font-semibold flex items-center justify-center gap-3 shadow-sm hover:shadow';
     return (
         <CenterCard>
             <div className="flex justify-center mb-6"><img src="./icon_512x512.png" alt="" className="w-20 h-20 rounded-3xl shadow-lg" /></div>
             <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-white">Voorraad<span className="text-teal-600">.</span></h1>
             <p className="text-stone-500 dark:text-stone-400 mt-2 mb-8">Weet wat er in je vriezer, frigo en kast zit, en gooi minder weg.</p>
-            <button type="button" onClick={actions.login} className="w-full h-12 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 font-semibold flex items-center justify-center gap-3 shadow-sm hover:shadow">
-                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" /><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" /><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" /><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" /></svg>
-                Inloggen met Google
-            </button>
+            {!modus ? (
+                <div className="space-y-3">
+                    <button type="button" onClick={actions.login} className={knop}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" /><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" /><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" /><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" /></svg>
+                        Inloggen met Google
+                    </button>
+                    {globalSettings.login && globalSettings.login.microsoft && (
+                        <button type="button" onClick={actions.loginMicrosoft} className={knop}>
+                            <svg width="18" height="18" viewBox="0 0 23 23" aria-hidden="true"><path fill="#f35325" d="M1 1h10v10H1z" /><path fill="#81bc06" d="M12 1h10v10H12z" /><path fill="#05a6f0" d="M1 12h10v10H1z" /><path fill="#ffba08" d="M12 12h10v10H12z" /></svg>
+                            Inloggen met Microsoft
+                        </button>
+                    )}
+                    <button type="button" onClick={() => setModus('in')} className={knop}><Icon name="Message" size={19} className="text-stone-500" />Inloggen met e-mail</button>
+                    <p className="text-sm text-stone-500 pt-2">Nog geen account? <button type="button" onClick={() => setModus('nieuw')} className="font-semibold text-teal-700 dark:text-teal-300">Maak er een</button></p>
+                </div>
+            ) : (
+                <form onSubmit={submit} className="space-y-3 text-left">
+                    <p className="font-semibold text-stone-800 dark:text-stone-100 text-center">{modus === 'in' ? 'Inloggen met e-mail' : modus === 'nieuw' ? 'Account maken' : 'Wachtwoord vergeten'}</p>
+                    {modus === 'nieuw' && <input className={veld} value={naam} onChange={e => setNaam(e.target.value)} placeholder="Je naam" autoComplete="name" />}
+                    <input className={veld} type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="E-mailadres" autoComplete="email" />
+                    {modus !== 'vergeten' && <input className={veld} type="password" required value={pw} onChange={e => setPw(e.target.value)} placeholder={modus === 'nieuw' ? 'Kies een wachtwoord (min. 8 tekens)' : 'Wachtwoord'} autoComplete={modus === 'nieuw' ? 'new-password' : 'current-password'} />}
+                    {fout && <p className="text-sm text-red-600" role="alert">{fout}</p>}
+                    {info && <p className="text-sm text-teal-700 dark:text-teal-300">{info}</p>}
+                    <Button type="submit" block disabled={busy}>{busy ? 'Even geduld…' : modus === 'in' ? 'Inloggen' : modus === 'nieuw' ? 'Account maken' : 'Stuur me een mail'}</Button>
+                    <div className="flex justify-between text-sm pt-1">
+                        <button type="button" onClick={() => { setModus(null); setFout(''); setInfo(''); }} className="text-stone-500">← Terug</button>
+                        {modus === 'in' && <button type="button" onClick={() => { setModus('vergeten'); setFout(''); }} className="font-semibold text-teal-700 dark:text-teal-300">Wachtwoord vergeten?</button>}
+                        {modus === 'vergeten' && <button type="button" onClick={() => { setModus('in'); setInfo(''); }} className="font-semibold text-teal-700 dark:text-teal-300">Inloggen</button>}
+                        {modus === 'nieuw' && <button type="button" onClick={() => setModus('in')} className="font-semibold text-teal-700 dark:text-teal-300">Ik heb al een account</button>}
+                    </div>
+                    {modus === 'nieuw' && <p className="text-xs text-stone-400">Je krijgt een mail om je e-mailadres te bevestigen.</p>}
+                </form>
+            )}
         </CenterCard>
+    );
+}
+
+// Bevestig je e-mailadres (enkel bij inloggen met e-mail en wachtwoord)
+function BevestigBalk() {
+    const { user, actions } = useStore();
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState('');
+    if (!user || user.emailVerified || ((user.providerData || [])[0] || {}).providerId !== 'password') return null;
+    return (
+        <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 text-sm print:hidden">
+            <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Icon name="Message" size={16} className="text-amber-600 flex-shrink-0" />
+                <p className="flex-1 min-w-[12rem]"><b>Bevestig je e-mailadres.</b> We stuurden een mail naar {user.email}. Pas daarna kan je uitnodigingen en gedeelde voorraden gebruiken.{msg && <span className="block text-xs text-amber-800 dark:text-amber-200">{msg}</span>}</p>
+                <button type="button" disabled={busy} className="font-semibold text-amber-800 dark:text-amber-200" onClick={async () => { setBusy(true); try { await actions.stuurBevestiging(); setMsg('Opnieuw verstuurd. Kijk ook in je spam.'); } catch (e) { setMsg(authFout(e)); } setBusy(false); }}>Opnieuw sturen</button>
+                <button type="button" disabled={busy} className="h-8 px-3 rounded-lg bg-amber-600 text-white font-semibold" onClick={async () => { setBusy(true); const ok = await actions.controleerBevestiging().catch(() => false); if (!ok) setMsg('Nog niet bevestigd. Klik eerst op de link in de mail.'); setBusy(false); }}>Ik heb bevestigd</button>
+            </div>
+        </div>
     );
 }
 

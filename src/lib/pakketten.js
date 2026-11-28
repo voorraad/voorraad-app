@@ -37,7 +37,8 @@ export function pakketVan(user, doc) {
     const verlopen = user && user.pakketTot && String(user.pakketTot) < new Date().toISOString().slice(0, 10);
     const id = (user && user.pakket && !verlopen) ? user.pakket : standaardId(doc);
     const p = lijst.find(x => x.id === id) || lijst.find(x => x.id === standaardId(doc)) || ONBEPERKT;
-    return { ...ONBEPERKT, ...p, limieten: { ...(p.limieten || {}) }, extras: { meldingen: true, mail: true, ...(p.extras || {}) }, verlopen: !!verlopen };
+    const basis = p.id === ONBEPERKT.id ? ONBEPERKT : { ...ONBEPERKT, beschrijving: '', prijs: '' };
+    return { ...basis, ...p, limieten: { ...(p.limieten || {}) }, extras: { meldingen: true, mail: true, ...(p.extras || {}) }, verlopen: !!verlopen };
 }
 
 // Limiet: undefined/'' = onbeperkt

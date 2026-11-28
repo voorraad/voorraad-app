@@ -53,8 +53,109 @@ export function PakkettenBeheer() {
                     </div>
                 </Card>
             </section>
-            <PakketVragen />
+            <div className="space-y-6">
+                <Proefperiode />
+                <Kortingscodes />
+                <Bedrijf />
+                <PakketVragen />
+            </div>
         </div>
+    );
+}
+
+// ---------- Proefperiode voor nieuwe gebruikers ----------
+function Proefperiode() {
+    const { globalSettings } = useStore();
+    const doc = globalSettings.pakketten || {};
+    const pr = doc.proef || {};
+    const zet = (patch) => db.collection('settings').doc('pakketten').set({ proef: { ...pr, ...patch } }, { merge: true });
+    const betaald = (doc.lijst || []);
+    return (
+        <section className="space-y-3">
+            <SectionTitle>Proefperiode</SectionTitle>
+            <Card className="p-4 space-y-3">
+                <label className="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" checked={!!pr.actief} onChange={e => zet({ actief: e.target.checked })} className="w-4 h-4 accent-teal-600" />
+                    <span className="text-sm font-medium">Nieuwe gebruikers krijgen eerst een proefperiode</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                    <Field label="Pakket"><Select value={pr.pakket || ''} onChange={e => zet({ pakket: e.target.value })}><option value="">Kies…</option>{betaald.map(p => <option key={p.id} value={p.id}>{p.naam}</option>)}</Select></Field>
+                    <Field label="Aantal dagen"><Input type="number" min="1" defaultValue={pr.dagen || 30} onBlur={e => zet({ dagen: Math.max(1, parseInt(e.target.value) || 30) })} /></Field>
+                </div>
+                <p className="text-xs text-stone-500">Daarna krijgen ze het standaardpakket ({pakketVan({}, doc).naam}). Drie dagen en één dag voor het einde krijgen ze een herinnering. Werkt via je server.</p>
+            </Card>
+        </section>
+    );
+}
+
+// ---------- Kortingscodes (beheer/codes) ----------
+function Kortingscodes() {
+    const { globalSettings, actions } = useStore();
+    const doc = globalSettings.pakketten || {};
+    const [d, setD] = useState(null);
+    const [n, setN] = useState({ code: '', soort: 'gratis', pakket: '', maanden: 1, procent: 20, max: '', geldigTot: '' });
+    React.useEffect(() => db.collection('beheer').doc('codes').onSnapshot(x => setD(x.exists ? x.data() : {}), () => setD({})), []);
+    const lijst = (d && d.lijst) || [];
+    const opslaan = (l) => db.collection('beheer').doc('codes').set({ lijst: l }, { merge: true });
+    const maak = async () => {
+        const code = n.code.trim().toUpperCase().replace(/\s+/g, '');
+        if (!code || lijst.some(x => x.code === code)) { actions.notify(code ? 'Deze code bestaat al' : 'Geef een code in', 'error'); return; }
+        if (n.soort === 'gratis' && !n.pakket) { actions.notify('Kies een pakket', 'error'); return; }
+        await opslaan([...lijst, { code, soort: n.soort, pakket: n.pakket || null, maanden: Number(n.maanden) || 1, procent: Number(n.procent) || 0, max: n.max ? Number(n.max) : null, geldigTot: n.geldigTot || null, gebruikt: 0, gebruikers: [], gemaaktOp: new Date() }]);
+        setN({ ...n, code: '' }); actions.notify('Code ' + code + ' gemaakt');
+    };
+    const naam = (id) => (allePakketten(doc).find(p => p.id === id) || {}).naam || 'elk pakket';
+    return (
+        <section className="space-y-3">
+            <SectionTitle>Kortingscodes</SectionTitle>
+            <Card className="divide-y divide-stone-100 dark:divide-stone-800">
+                {lijst.map(x => (
+                    <div key={x.code} className="flex items-center gap-3 px-4 py-2.5">
+                        <code className={cx('font-bold text-sm', x.uit && 'line-through text-stone-400')}>{x.code}</code>
+                        <span className="flex-1 min-w-0 text-xs text-stone-500 truncate">{x.soort === 'gratis' ? `${x.maanden} mnd ${naam(x.pakket)} gratis` : `${x.procent}% korting op ${naam(x.pakket)}`} · {x.gebruikt || 0}{x.max ? '/' + x.max : ''} gebruikt{x.geldigTot ? ' · tot ' + formatDate(x.geldigTot) : ''}</span>
+                        <button type="button" className="text-xs font-semibold text-stone-500" onClick={() => opslaan(lijst.map(y => y.code === x.code ? { ...y, uit: !y.uit } : y))}>{x.uit ? 'Aanzetten' : 'Uitzetten'}</button>
+                    </div>
+                ))}
+                <div className="p-4 space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                        <Input value={n.code} onChange={e => setN({ ...n, code: e.target.value.toUpperCase() })} placeholder="Code, bv. WELKOM" />
+                        <Select value={n.soort} onChange={e => setN({ ...n, soort: e.target.value })}><option value="gratis">Gratis maanden</option><option value="korting">% korting</option></Select>
+                        <Select value={n.pakket} onChange={e => setN({ ...n, pakket: e.target.value })}><option value="">{n.soort === 'gratis' ? 'Kies pakket…' : 'Elk pakket'}</option>{(doc.lijst || []).map(p => <option key={p.id} value={p.id}>{p.naam}</option>)}</Select>
+                        {n.soort === 'gratis'
+                            ? <Input type="number" min="1" value={n.maanden} onChange={e => setN({ ...n, maanden: e.target.value })} placeholder="Maanden" />
+                            : <Input type="number" min="1" max="100" value={n.procent} onChange={e => setN({ ...n, procent: e.target.value })} placeholder="% korting" />}
+                        <Input type="number" min="1" value={n.max} onChange={e => setN({ ...n, max: e.target.value })} placeholder="Max. aantal keer (leeg = onbeperkt)" />
+                        <input type="date" value={n.geldigTot} onChange={e => setN({ ...n, geldigTot: e.target.value })} className="h-11 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm" title="Geldig tot" />
+                    </div>
+                    <Button icon="Plus" onClick={maak}>Code maken</Button>
+                    <p className="text-xs text-stone-500">Gebruikers wisselen een code in bij Mijn pakket. Korting geldt voor elke betaling van dat abonnement.</p>
+                </div>
+            </Card>
+        </section>
+    );
+}
+
+// ---------- Gegevens van je onderneming (voor betalingsbewijzen) ----------
+function Bedrijf() {
+    const { globalSettings } = useStore();
+    const b = globalSettings.bedrijf || {};
+    const zet = (patch) => db.collection('settings').doc('bedrijf').set(patch, { merge: true });
+    return (
+        <section className="space-y-3">
+            <SectionTitle>Je onderneming</SectionTitle>
+            <Card className="p-4 space-y-2">
+                <p className="text-xs text-stone-500">Staat op de betalingsbewijzen die klanten kunnen downloaden. Laat dit nakijken door je boekhouder.</p>
+                <Input defaultValue={b.naam} placeholder="Naam onderneming" onBlur={e => zet({ naam: e.target.value.trim() })} />
+                <Textarea rows={2} defaultValue={b.adres} placeholder="Adres" onBlur={e => zet({ adres: e.target.value.trim() })} />
+                <div className="grid grid-cols-2 gap-2">
+                    <Input defaultValue={b.ondernemingsnummer} placeholder="Ondernemingsnummer" onBlur={e => zet({ ondernemingsnummer: e.target.value.trim() })} />
+                    <Input defaultValue={b.email} placeholder="E-mail voor klanten" onBlur={e => zet({ email: e.target.value.trim() })} />
+                    <Select value={String(b.btw || 0)} onChange={e => zet({ btw: Number(e.target.value) })}><option value="0">Geen btw (vrijstelling)</option><option value="21">21% btw inbegrepen</option><option value="6">6% btw inbegrepen</option></Select>
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!b.factuur} onChange={e => zet({ factuur: e.target.checked })} className="w-4 h-4 accent-teal-600" />Noem het "factuur"</label>
+                </div>
+                {!b.btw && <Input defaultValue={b.btwVermelding} placeholder="Vermelding, bv. Bijzondere vrijstellingsregeling kleine ondernemingen" onBlur={e => zet({ btwVermelding: e.target.value.trim() })} />}
+            </Card>
+        </section>
     );
 }
 
@@ -79,7 +180,15 @@ function PakketRij({ p, open, toggle, zet, verwijder, aantal, standaard }) {
                         <Field label="Naam"><Input defaultValue={p.naam} onBlur={e => e.target.value.trim() && zet({ naam: e.target.value.trim() })} /></Field>
                         <ColorPicker value={p.kleur} colors={DOT} onChange={k => zet({ kleur: k })} label={`Kleur van ${p.naam}`} />
                     </div>
-                    <Field label="Prijs (zoals op de verkoopsite)"><Input defaultValue={p.prijs} placeholder="Bv. € 2 / maand" onBlur={e => zet({ prijs: e.target.value.trim() })} /></Field>
+                    <div className="grid grid-cols-2 gap-2">
+                        <Field label="Bedrag in € (voor betalen)"><Input type="number" min="0" step="0.01" inputMode="decimal" defaultValue={p.bedrag || ''} placeholder="0 = gratis" onBlur={e => { const v = Math.max(0, Math.round(parseFloat(String(e.target.value).replace(',', '.')) * 100) / 100 || 0); zet({ bedrag: v }); }} /></Field>
+                        <Field label="Betalen per">
+                            <Select value={p.interval || '1 month'} onChange={e => zet({ interval: e.target.value })}>
+                                <option value="1 month">maand</option><option value="3 months">3 maanden</option><option value="12 months">jaar</option>
+                            </Select>
+                        </Field>
+                    </div>
+                    <Field label="Prijs zoals je hem toont"><Input defaultValue={p.prijs} placeholder="Bv. € 2 / maand" onBlur={e => zet({ prijs: e.target.value.trim() })} /></Field>
                     <Field label="Korte uitleg"><Textarea rows={2} defaultValue={p.beschrijving} onBlur={e => zet({ beschrijving: e.target.value.trim() })} /></Field>
                     <div>
                         <p className="text-sm font-semibold mb-1">Wat zit erin?</p>

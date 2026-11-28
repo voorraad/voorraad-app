@@ -1,8 +1,18 @@
 // Vaste configuratie van de app. Alles wat hier staat is statisch (geen Firestore).
 
-export const APP_VERSION = '12.2';
+export const APP_VERSION = '13.0';
 
 export const VERSION_HISTORY = [
+    {
+        version: '13.0',
+        changes: [
+            'Inloggen met e-mail: naast Google kan je nu ook een account maken met je e-mailadres en een wachtwoord, met "Wachtwoord vergeten".',
+            'Je pakket kiezen: bij Mijn pakket kan je een pakket kiezen en betalen (als de beheerder dat aanzet), een kortingscode inwisselen en je betalingsbewijzen downloaden.',
+            'Vraag of probleem melden: stuur rechtstreeks een vraag, probleem of idee, met een schermafbeelding. Het antwoord krijg je in de app.',
+            'Privacy & account: download al je gegevens, of verwijder je account.',
+            'Instellingen zijn netter ingedeeld, met Meldingen en Exporteren op een eigen pagina.'
+        ]
+    },
     {
         version: '12.2',
         changes: [

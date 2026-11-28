@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { db } from '../../lib/firebase.js';
+import { serverApi, betalingsbewijs } from '../../lib/serverApi.js';
+import { Input } from '../../components/ui.jsx';
 import Icon from '../../lib/icons.jsx';
 import { useStore } from '../../state/store.jsx';
 import { useUi } from '../../state/ui.jsx';
@@ -9,7 +12,27 @@ import { cx, formatDate, isMenuEntry } from '../../lib/utils.js';
 
 // Instellingen → Mijn pakket: wat zit erin, hoeveel ruimte gebruik je, en een ander pakket vragen.
 export function MijnPakket() {
-    const { eigenPakket: p, me, vriezers, allItems, outgoingShares, gezinsleden, globalSettings, actions, isOwnAccount } = useStore();
+    const { eigenPakket: p, me, user, vriezers, allItems, outgoingShares, gezinsleden, globalSettings, actions, isOwnAccount } = useStore();
+    const server = globalSettings.push && globalSettings.push.fotoUrl;
+    const st = (globalSettings.push && globalSettings.push.status) || {};
+    const kanBetalen = !!(server && st.mollie);
+    const ab = me.abonnement || {};
+    const [busy, setBusy] = useState('');
+    const [codeTxt, setCodeTxt] = useState('');
+    const [betalingen, setBetalingen] = useState([]);
+    useEffect(() => db.collection('betalingen').where('userId', '==', user.uid).onSnapshot(s => setBetalingen(s.docs.map(d => ({ id: d.id, ...d.data() })).filter(b => b.status === 'paid').sort((a, b) => (b.op && b.op.seconds || 0) - (a.op && a.op.seconds || 0))), () => { }), [user.uid]);
+    const koop = async (x) => { setBusy('koop'); try { const r = await serverApi(server, '/betalen', 'POST', { pakket: x.id }); location.href = r.checkoutUrl; } catch (e) { actions.notify(e.message, 'error'); setBusy(''); } };
+    const stop = async () => {
+        if (!(await confirm({ title: 'Abonnement stopzetten?', message: `Je betaalt niets meer. Je houdt ${p.naam} tot ${me.pakketTot ? formatDate(me.pakketTot) : 'het einde van de periode'}, daarna krijg je het standaardpakket.`, confirmLabel: 'Stopzetten', danger: true }))) return;
+        setBusy('stop'); try { await serverApi(server, '/abonnement', 'DELETE'); actions.notify('Abonnement stopgezet'); } catch (e) { actions.notify(e.message, 'error'); } setBusy('');
+    };
+    const wissel = async () => {
+        if (!codeTxt.trim()) return;
+        setBusy('code');
+        try { const r = await serverApi(server, '/code', 'POST', { code: codeTxt }); setCodeTxt(''); actions.notify(r.soort === 'gratis' ? `Gelukt! Je hebt nu ${(allePakketten(globalSettings.pakketten).find(x => x.id === r.pakket) || {}).naam || r.pakket} tot ${formatDate(r.tot)}.` : `Gelukt! Je krijgt ${r.procent}% korting als je een pakket kiest.`); }
+        catch (e) { actions.notify(e.message, 'error'); }
+        setBusy('');
+    };
     const { confirm } = useUi();
     const [kies, setKies] = useState(null);
     const [bericht, setBericht] = useState('');
@@ -39,6 +62,16 @@ export function MijnPakket() {
                 </div>
                 {p.beschrijving && <p className="text-sm text-stone-600 dark:text-stone-300 mt-3">{p.beschrijving}</p>}
                 {p.verlopen && <p className="text-sm text-red-600 mt-2">Je vorige pakket is verlopen. Je hebt nu het standaardpakket.</p>}
+                {me.proefTot && me.pakketTot === me.proefTot && !p.verlopen && <p className="text-sm text-teal-700 dark:text-teal-300 mt-2 flex items-center gap-1.5"><Icon name="Sparkles" size={14} />Proefperiode tot {formatDate(me.proefTot)}. Daarna krijg je het gratis pakket, tenzij je er een kiest.</p>}
+                {ab.status && ab.status !== 'geen' && ab.status !== 'wacht' && (
+                    <div className="mt-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 px-3 py-2.5 text-sm space-y-1">
+                        <p className="flex items-center gap-2"><Icon name={ab.status === 'actief' ? 'Check' : ab.status === 'mislukt' ? 'Alert' : 'X'} size={15} className={ab.status === 'actief' ? 'text-emerald-600' : ab.status === 'mislukt' ? 'text-red-600' : 'text-stone-400'} />
+                            {ab.status === 'actief' ? `Abonnement loopt · € ${Number(ab.bedrag || 0).toFixed(2).replace('.', ',')} ${ab.interval === '12 months' ? 'per jaar' : 'per maand'}` : ab.status === 'mislukt' ? 'De laatste betaling is mislukt' : `Abonnement stopgezet${me.pakketTot ? ', je houdt je pakket tot ' + formatDate(me.pakketTot) : ''}`}</p>
+                        {ab.status === 'actief' && ab.volgendeBetaling && <p className="text-xs text-stone-500 pl-6">Volgende betaling op {formatDate(ab.volgendeBetaling)}, automatisch via domiciliëring of je kaart.</p>}
+                        {ab.status === 'mislukt' && <p className="text-xs text-red-600 pl-6">Zorg dat er geld op je rekening staat, of kies je pakket opnieuw hieronder. Je pakket blijft nog enkele dagen actief.</p>}
+                        {(ab.status === 'actief' || ab.status === 'mislukt') && kanBetalen && <button type="button" disabled={!!busy} onClick={stop} className="text-xs font-semibold text-red-600 pl-6">Abonnement stopzetten</button>}
+                    </div>
+                )}
             </Card>
 
             {LIMIETEN.some(l => limiet(p, l.id) !== Infinity) && (
@@ -76,18 +109,54 @@ export function MijnPakket() {
                     {vraag && <p className="text-sm text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><Icon name="Clock" size={14} />Je vroeg {vraag.naam} aan. De beheerder bekijkt het.</p>}
                     <div className="grid sm:grid-cols-2 gap-2">
                         {andere.map(x => (
-                            <button key={x.id} type="button" onClick={() => setKies(x.id)} className={cx('text-left rounded-2xl border-2 p-3', kies === x.id ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/40' : 'border-stone-200 dark:border-stone-700')}>
+                            <button key={x.id} type="button" onClick={() => setKies(x.id)} aria-pressed={kies === x.id} className={cx('text-left rounded-2xl border-2 p-3', kies === x.id ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/40' : 'border-stone-200 dark:border-stone-700')}>
                                 <span className="flex items-center gap-2 font-semibold"><span className={cx('w-2.5 h-2.5 rounded-full', DOT[x.kleur] || DOT.gray)} />{x.naam}</span>
                                 {x.prijs && <span className="block text-sm text-stone-500">{x.prijs}</span>}
                                 {x.beschrijving && <span className="block text-xs text-stone-500 mt-1">{x.beschrijving}</span>}
                             </button>
                         ))}
                     </div>
-                    {kies && <>
-                        <Textarea rows={2} value={bericht} onChange={e => setBericht(e.target.value)} placeholder="Wil je er iets bij zeggen? (optioneel)" />
-                        <Button icon="Message" onClick={stuur}>Vraag {andere.find(x => x.id === kies).naam} aan</Button>
-                    </>}
-                    <p className="text-xs text-stone-500">Betalen in de app komt later. Nu bekijkt de beheerder je vraag.</p>
+                    {kies && (() => {
+                        const x = andere.find(y => y.id === kies);
+                        const betaal = kanBetalen && Number(x.bedrag) > 0 && ab.status !== 'actief';
+                        const korting = me.kortingscode && (!me.kortingscode.pakket || me.kortingscode.pakket === x.id) ? Number(me.kortingscode.procent) || 0 : 0;
+                        return betaal ? (
+                            <div className="space-y-1.5">
+                                <Button icon="Check" disabled={!!busy} onClick={() => koop(x)}>{busy === 'koop' ? 'Even geduld…' : `Kies ${x.naam} · € ${(Number(x.bedrag) * (1 - korting / 100)).toFixed(2).replace('.', ',')} ${x.interval === '12 months' ? 'per jaar' : 'per maand'}`}</Button>
+                                {korting > 0 && <p className="text-xs text-emerald-700">Met je kortingscode ({korting}% korting).</p>}
+                                <p className="text-xs text-stone-500">Je betaalt veilig via Mollie (Bancontact, kaart…). Daarna gebeurt het automatisch; je kan op elk moment stopzetten.{st.mollieTest ? ' (Testmodus: er wordt niets echt betaald.)' : ''}</p>
+                            </div>
+                        ) : (<>
+                            <Textarea rows={2} value={bericht} onChange={e => setBericht(e.target.value)} placeholder="Wil je er iets bij zeggen? (optioneel)" />
+                            <Button icon="Message" onClick={stuur}>Vraag {x.naam} aan</Button>
+                            <p className="text-xs text-stone-500">{ab.status === 'actief' ? 'Wil je van pakket wisselen? Dat regelt de beheerder voor je.' : 'De beheerder bekijkt je vraag.'}</p>
+                        </>);
+                    })()}
+                </Card>
+            )}
+
+            {kanBetalen && (
+                <Card className="p-4 space-y-2">
+                    <p className="font-semibold">Heb je een code?</p>
+                    <div className="flex gap-2">
+                        <Input value={codeTxt} onChange={e => setCodeTxt(e.target.value.toUpperCase())} placeholder="Bv. WELKOM" onKeyDown={e => e.key === 'Enter' && wissel()} />
+                        <Button variant="secondary" disabled={!codeTxt.trim() || !!busy} onClick={wissel}>Inwisselen</Button>
+                    </div>
+                    {me.kortingscode && me.kortingscode.procent > 0 && <p className="text-xs text-emerald-700">Code {me.kortingscode.code}: {me.kortingscode.procent}% korting op je volgende pakket.</p>}
+                </Card>
+            )}
+
+            {betalingen.length > 0 && (
+                <Card className="overflow-hidden">
+                    <p className="font-semibold px-4 pt-4 pb-2">Betalingen</p>
+                    <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+                        {betalingen.map(b => (
+                            <li key={b.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                                <span className="flex-1 min-w-0"><span className="block font-medium">{b.pakketNaam || b.pakket}{b.test ? ' (test)' : ''}</span><span className="block text-xs text-stone-500">{formatDate(b.op)} · € {Number(b.bedrag).toFixed(2).replace('.', ',')}</span></span>
+                                <button type="button" onClick={() => betalingsbewijs(b, globalSettings.bedrijf || {}, { displayName: user.displayName, email: user.email })} className="text-xs font-semibold text-teal-700 dark:text-teal-300">Bewijs</button>
+                            </li>
+                        ))}
+                    </ul>
                 </Card>
             )}
         </div>

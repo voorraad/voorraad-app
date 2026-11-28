@@ -15,6 +15,8 @@ import { UserRondleiding } from './admin/Rondleiding.jsx';
 import { Groepen, useGroepen, GroepBadges } from './admin/Groepen.jsx';
 import { ServerOfflineBanner } from './admin/ServerExtra.jsx';
 import { PakkettenBeheer, UserPakket, PakketBadge } from './admin/Pakketten.jsx';
+import { Omzet } from './admin/Omzet.jsx';
+import { SupportBeheer } from './meer/Support.jsx';
 import { pakketVan, allePakketten } from '../lib/pakketten.js';
 import { NewUsersBanner, InactiveUsers, inactiveUsers, ActivityChart, WasteRanking, AnnouncementEditor, BackupAll, AdminNote, Cleanup } from './admin/Extra.jsx';
 import { userToneKey, USER_TONE_DOTS, USER_TONE_NAMES } from '../lib/userColors.js';
@@ -36,12 +38,20 @@ const TABS = [
     { id: 'verlopen', label: 'Verlopen', icon: 'Alert' },
     { id: 'inzicht', label: 'Inzicht', icon: 'Chart' },
     { id: 'logboek', label: 'Logboek', icon: 'Log' },
+    { id: 'omzet', label: 'Omzet', icon: 'Tag' },
+    { id: 'support', label: 'Support', icon: 'Message' },
     { id: 'app', label: 'App-instellingen', short: 'Instellingen', icon: 'Settings' }
 ];
+// Onderaan op de gsm: de belangrijkste vier + 'Meer'
+const MOBIEL = ['overzicht', 'dashboard', 'support', 'app'];
 
 export default function AdminPage() {
     const { user, me, actions } = useStore();
     const { route, go } = useUi();
+    const [meer, setMeer] = useState(false);
+    const [openSupport, setOpenSupport] = useState(0);
+    useEffect(() => db.collection('support').where('status', '==', 'open').onSnapshot(s => setOpenSupport(s.size), () => { }), []);
+    useEffect(() => { setMeer(false); }, [route.sub]);
     const sub = route.sub === 'gebruikers' ? 'dashboard' : route.sub; // oude link
     const tab = TABS.some(t => t.id === sub) ? sub : 'overzicht';
 
@@ -63,7 +73,7 @@ export default function AdminPage() {
                         <a key={t.id} href={'#/admin/' + t.id}
                             className={cx('h-10 px-3.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors',
                                 tab === t.id ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-200' : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800')}>
-                            <Icon name={t.icon} size={18} />{t.label}
+                            <Icon name={t.icon} size={18} />{t.label}{t.id === 'support' && openSupport > 0 && <span className="text-[11px] bg-amber-500 text-white rounded-full px-1.5">{openSupport}</span>}
                         </a>
                     ))}
                 </nav>
@@ -74,18 +84,33 @@ export default function AdminPage() {
                 {tab === 'verlopen' && <AllExpired />}
                 {tab === 'inzicht' && <div className="space-y-6"><ActivityChart /><WasteRanking /><div className="grid gap-6 lg:grid-cols-2 items-start"><MonthReport /><StorageUsage /></div><div className="grid gap-6 lg:grid-cols-2 items-start"><StockValue /><FeatureUsage /></div><div className="grid gap-6 lg:grid-cols-2 items-start"><InactiveUsers /><BlockedAttempts /></div></div>}
                 {tab === 'logboek' && <Logboek defaultAll />}
+                {tab === 'omzet' && <Omzet />}
+                {tab === 'support' && <SupportBeheer />}
                 {tab === 'app' && <AppSettings />}
                 <p className="text-xs text-stone-400 mt-10">Ingelogd als {user.email}</p>
             </main>
             {/* Zwevende navigatie onderaan op gsm/tablet, zoals in de app */}
             <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 pb-[env(safe-area-inset-bottom)] print:hidden">
-                <div className="max-w-md mx-auto grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
-                    {TABS.map(t => (
+                {meer && (
+                    <div className="absolute bottom-full right-3 mb-2 w-56 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl p-1.5">
+                        {TABS.filter(t => !MOBIEL.includes(t.id)).map(t => (
+                            <a key={t.id} href={'#/admin/' + t.id} onClick={() => setMeer(false)} className={cx('flex items-center gap-3 h-11 px-3 rounded-xl text-sm font-semibold', tab === t.id ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-200' : 'text-stone-700 dark:text-stone-200')}>
+                                <Icon name={t.icon} size={18} />{t.label}{t.id === 'support' && openSupport > 0 && <span className="ml-auto text-xs bg-amber-500 text-white rounded-full px-1.5">{openSupport}</span>}
+                            </a>
+                        ))}
+                    </div>
+                )}
+                <div className="max-w-md mx-auto grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${MOBIEL.length + 1}, minmax(0, 1fr))` }}>
+                    {TABS.filter(t => MOBIEL.includes(t.id)).map(t => (
                         <a key={t.id} href={'#/admin/' + t.id} className={cx('flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-semibold', tab === t.id ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400 dark:text-stone-500')}>
                             <span className={cx('w-12 h-7 rounded-full flex items-center justify-center transition-colors', tab === t.id && 'bg-teal-50 dark:bg-teal-950/60')}><Icon name={t.icon} size={21} /></span>
                             {t.short || t.label}
                         </a>
                     ))}
+                    <button type="button" onClick={() => setMeer(!meer)} className={cx('flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-semibold', !MOBIEL.includes(tab) ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400 dark:text-stone-500')}>
+                        <span className={cx('relative w-12 h-7 rounded-full flex items-center justify-center', !MOBIEL.includes(tab) && 'bg-teal-50 dark:bg-teal-950/60')}><Icon name="Menu" size={20} /></span>
+                        Meer
+                    </button>
                 </div>
             </nav>
         </div>
@@ -324,6 +349,11 @@ function AppSettings() {
                         <Card className="px-4 py-2">
                             <Toggle checked={globalSettings.maintenance} onChange={c => actions.setGlobal('maintenance', { active: c })} label="Onderhoudsmodus" description="Gewone gebruikers zien een onderhoudsscherm. Admins kunnen de app blijven gebruiken." />
                         </Card>
+                        <SectionTitle className="mt-6">Inloggen</SectionTitle>
+                        <Card className="px-4 py-2 space-y-1">
+                            <p className="text-sm text-stone-600 dark:text-stone-300 pt-2">Google en e-mail met wachtwoord staan altijd op het inlogscherm. Zet in de <a className="font-semibold text-teal-700 dark:text-teal-300" href="https://console.firebase.google.com/project/voorraad-7a7b2/authentication/providers" target="_blank" rel="noopener">Firebase-console → Authentication → Sign-in method</a> ook <b>E-mail/wachtwoord</b> aan.</p>
+                            <Toggle checked={!!(globalSettings.login && globalSettings.login.microsoft)} onChange={c => actions.setGlobal('login', { microsoft: c })} label="Inloggen met Microsoft tonen" description="Eerst Microsoft aanzetten in de Firebase-console (met een app-registratie in Azure), anders mislukt het inloggen." />
+                        </Card>
                         <SectionTitle className="mt-6">Rondleiding</SectionTitle>
                         <Card className="px-4 py-2">
                             <Toggle checked={globalSettings.onboardingActive} onChange={c => actions.setGlobal('onboarding', { isActive: c })} label="Tonen aan nieuwe gebruikers" />
@@ -452,6 +482,7 @@ function AdminUser() {
                     </div>
                     <div className="w-full sm:w-auto text-xs text-stone-500 space-y-0.5 sm:text-right">
                         <p>Laatst gezien: <b className="text-stone-700 dark:text-stone-200">{u.laatstGezien ? formatDateTime(u.laatstGezien) : 'nooit'}</b></p>
+                        {u.loginMethode && <p>Logt in met <b className="text-stone-700 dark:text-stone-200">{({ 'google.com': 'Google', password: 'e-mail en wachtwoord', 'microsoft.com': 'Microsoft' })[u.loginMethode] || u.loginMethode}</b>{u.loginMethode === 'password' && <span className={u.emailBevestigd ? 'text-emerald-600' : 'text-amber-600'}> · {u.emailBevestigd ? 'bevestigd' : 'niet bevestigd'}</span>}</p>}
                         <p className="font-mono break-all">{u.id}</p>
                     </div>
                 </div>

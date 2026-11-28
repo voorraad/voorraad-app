@@ -9,9 +9,10 @@ import crypto from 'node:crypto';
 import admin from 'firebase-admin';
 import webpush from 'web-push';
 import { itemStatus, shortText } from './status.js';
+import { maakBetalen } from './betalen.js';
 import { maakBackup, lijstBackups, leesBackup, ruimPrullenbakOp, bouwRapport, bouwPersoonlijk, mailer } from './extra.js';
 
-const VERSIE = '1.8.0';
+const VERSIE = '2.0.0';
 const DATA = process.env.DATA_DIR || '/data';
 const CFG = {
     serviceAccount: process.env.SERVICE_ACCOUNT || path.join(DATA, 'service-account.json'),
@@ -53,7 +54,7 @@ const pushDoc = db.collection('settings').doc('push');
 const gestart = new Date();
 async function heartbeat(extra = {}) {
     await pushDoc.set({ publicKey: vapid.publicKey, serverOp: FV.serverTimestamp(), versie: VERSIE, meldingUur: CFG.uur, fotoUrl: CFG.publicUrl,
-        status: { ...stats, gestartOp: gestart.toISOString(), backupUur: CFG.backupUur, mail: !!(process.env.SMTP_HOST && process.env.SMTP_USER) }, ...extra }, { merge: true })
+        status: { ...stats, gestartOp: gestart.toISOString(), backupUur: CFG.backupUur, mail: !!(process.env.SMTP_HOST && process.env.SMTP_USER), mollie: !!process.env.MOLLIE_API_KEY && !!CFG.publicUrl, mollieTest: (process.env.MOLLIE_API_KEY || '').startsWith('test_') }, ...extra }, { merge: true })
         .catch(e => log('Status bijwerken mislukt:', e.message));
 }
 
@@ -90,6 +91,7 @@ const dateKey = (d) => d.toLocaleDateString('sv-SE');
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
 
 const started = new Date();
+let betalen; // zie onder (maakBetalen)
 
 // ---------- Meldingvoorkeuren per gebruiker (users/{uid}.meldingen) ----------
 // Zelfde standaarden als in de app (src/lib/meldingen.js).
@@ -118,9 +120,10 @@ const plural = (n, een, meer) => `${n} ${n === 1 ? een : meer}`;
 const users = new Map();
 const verzoekGemeld = new Set();
 db.collection('users').onSnapshot(s => s.docChanges().forEach(c => {
-    if (c.type === 'removed') return users.delete(c.doc.id);
+    if (c.type === 'removed') { users.delete(c.doc.id); if (usersGeladen) opruimenNaVerwijderen(c.doc.id).catch(() => { }); return; }
     const u = c.doc.data();
     users.set(c.doc.id, u);
+    if (usersGeladen && c.type === 'added') betalen.nieuweGebruiker(c.doc.id, u).catch(e => log('Proef starten mislukt', e.message));
     // Vraag om een ander pakket → beheerders verwittigen
     const pv = u.pakketVraag, pvOp = pv && pv.op && (pv.op.toDate ? pv.op.toDate() : new Date(pv.op));
     if (pvOp && pvOp >= started && !verzoekGemeld.has(c.doc.id + 'pakket' + pvOp.getTime())) {
@@ -137,6 +140,16 @@ db.collection('users').onSnapshot(s => s.docChanges().forEach(c => {
         naarBeheerders({ title: 'Vraag over meldingen', body: `${u.displayName || u.email || 'Een gebruiker'} vraagt om ${soort === 'bericht' ? 'berichten' : 'uitnodigingen'} uit te zetten.`, url: CFG.appUrl + '#/admin/dashboard/' + c.doc.id + '/meldingen', tag: 'verzoek-' + c.doc.id });
     });
 }), e => log('Gebruikers volgen mislukt:', e.message));
+betalen = maakBetalen({ db, FV, CFG, log, users, sendToUser, naarBeheerders, mailer });
+let usersGeladen = false;
+setTimeout(() => { usersGeladen = true; }, 15000);
+// Account verwijderd: logboek anoniem maken, berichten en supportvragen weg (privacy)
+async function opruimenNaVerwijderen(uid) {
+    const logs = await db.collection('logs').where('actorId', '==', uid).get();
+    for (const d of logs.docs) await d.ref.update({ actorName: 'Verwijderde gebruiker', gezinslid: FV.delete(), gezinslidKleur: FV.delete() }).catch(() => { });
+    for (const c of ['berichten', 'support']) { const s = await db.collection(c).where('userId', '==', uid).get(); for (const d of s.docs) await d.ref.delete().catch(() => { }); }
+    log('Account verwijderd, gegevens opgeruimd', uid);
+}
 async function naarBeheerders(msg) {
     const a = await db.collection('admins').get().catch(() => ({ docs: [] }));
     for (const d of a.docs) await sendToUser(d.id, msg);
@@ -276,6 +289,14 @@ db.collection('berichten').where('gemaaktOp', '>', started).onSnapshot(s => {
             .then(n => log('Bericht-melding', m.userId, n));
     });
 }, e => log('Berichten volgen mislukt:', e.message));
+
+// Nieuwe supportvraag → beheerders verwittigen
+db.collection('support').where('op', '>', started).onSnapshot(s => {
+    s.docChanges().filter(c => c.type === 'added').forEach(c => {
+        const t = c.doc.data();
+        naarBeheerders({ title: ({ probleem: 'Probleem gemeld', idee: 'Nieuw idee', vraag: 'Nieuwe vraag' })[t.soort] || 'Nieuwe vraag', body: `${t.naam || t.email || 'Een gebruiker'}: ${String(t.tekst || '').slice(0, 140)}`, url: CFG.appUrl + '#/admin/support', tag: 'support-' + c.doc.id });
+    });
+}, e => log('Support volgen mislukt:', e.message));
 
 // Uitnodiging om samen een voorraad te beheren → melding naar wie uitgenodigd wordt
 db.collection('shares').where('status', '==', 'pending').onSnapshot(s => {
@@ -456,6 +477,7 @@ setInterval(() => {
         state.backupDag = dag; saveState();
         doeBackup('nachtelijk').then(r => { state.laatsteBackupNaam = r.bestand; saveState(); }).catch(() => { });
     }
+    if (hm >= '10:00' && state.proefDag !== dag) { state.proefDag = dag; saveState(); betalen.proefHerinneringen(state, saveState).catch(e => log('Proefherinneringen mislukt', e.message)); }
     if (rapportCfg.actief && hm >= (rapportCfg.uur || '20:00') && state.rapportDag !== dag) {
         state.rapportDag = dag; saveState();
         stuurRapport().catch(() => { });
@@ -589,6 +611,24 @@ http.createServer(async (req, res) => {
             fs.rmSync(path.join(FOTOS, fm[1], fm[2]), { force: true });
             log('Foto verwijderd', fm[1] + '/' + fm[2]);
             return json(res, 200, { ok: true });
+        }
+
+        // ---------- Betalen (Mollie), opzeggen, codes ----------
+        if (req.method === 'POST' && url.pathname === '/mollie') {
+            const body = (await readBody(req, 10000)).toString('utf8');
+            const id = new URLSearchParams(body).get('id');
+            betalen.webhook(id).catch(e => { log('Webhook mislukt', id, e.message); logFout('Mollie: ' + e.message); });
+            res.writeHead(200); return res.end('ok');
+        }
+        if (url.pathname === '/betalen' || url.pathname === '/abonnement' || url.pathname === '/code') {
+            const user = await userFrom(req);
+            if (!user) return json(res, 401, { fout: 'Niet ingelogd' });
+            try {
+                if (req.method === 'POST' && url.pathname === '/betalen') { const b = JSON.parse((await readBody(req, 10000)).toString('utf8') || '{}'); return json(res, 200, await betalen.startBetaling(user.uid, b.pakket)); }
+                if (req.method === 'DELETE' && url.pathname === '/abonnement') return json(res, 200, await betalen.stop(user.uid));
+                if (req.method === 'POST' && url.pathname === '/code') { const b = JSON.parse((await readBody(req, 10000)).toString('utf8') || '{}'); return json(res, 200, await betalen.code(user.uid, b.code)); }
+            } catch (e) { log('Betalen:', e.message); return json(res, e.code === 400 ? 400 : 500, { fout: e.message }); }
+            return json(res, 405, { fout: 'Niet toegelaten' });
         }
 
         // Beheer: back-ups bekijken, downloaden en meteen maken

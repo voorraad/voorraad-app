@@ -188,6 +188,9 @@
         get currentUser() { return current; },
         onAuthStateChanged(cb) { authCbs.add(cb); setTimeout(() => cb(current), 10); return () => authCbs.delete(cb); },
         signInWithPopup() { current = fakeUser; authCbs.forEach(cb => cb(current)); return Promise.resolve({ user: current }); },
+        signInWithEmailAndPassword(email, pw) { if (pw === 'fout') return Promise.reject({ code: 'auth/invalid-credential' }); current = { ...fakeUser, email, providerData: [{ providerId: 'password' }], emailVerified: false, reload: () => Promise.resolve(), sendEmailVerification: () => Promise.resolve() }; authCbs.forEach(cb => cb(current)); return Promise.resolve({ user: current }); },
+        createUserWithEmailAndPassword(email) { current = { ...fakeUser, uid: 'nieuw', email, displayName: null, providerData: [{ providerId: 'password' }], emailVerified: false, updateProfile: function (p) { Object.assign(this, p); return Promise.resolve(); }, reload: () => Promise.resolve(), sendEmailVerification: () => Promise.resolve() }; authCbs.forEach(cb => cb(current)); return Promise.resolve({ user: current }); },
+        sendPasswordResetEmail() { return Promise.resolve(); },
         signOut() { current = null; authCbs.forEach(cb => cb(null)); return Promise.resolve(); }
     };
 
@@ -195,6 +198,8 @@
     firestore.FieldValue = { serverTimestamp: () => SV_TS, increment: (n) => ({ __inc: n }) };
     const auth = () => authInstance;
     auth.GoogleAuthProvider = function () { };
+    auth.OAuthProvider = function () { };
+    auth.EmailAuthProvider = { credential: () => ({}) };
     window.firebase = { apps: [], initializeApp() { this.apps.push({}); }, firestore, auth };
     window.__mockDb = db;
 })();

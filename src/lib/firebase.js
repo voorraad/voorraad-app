@@ -23,6 +23,8 @@ export const db = firebase.firestore();
 export const auth = firebase.auth();
 export const FieldValue = firebase.firestore.FieldValue;
 export const GoogleAuthProvider = firebase.auth.GoogleAuthProvider;
+export const OAuthProvider = firebase.auth.OAuthProvider;
+export const EmailAuthProvider = firebase.auth.EmailAuthProvider;
 
 // Offline: Firestore houdt een lokale kopie bij (IndexedDB) en synct zodra je weer online bent.
 try {
