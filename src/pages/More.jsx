@@ -69,7 +69,12 @@ function MoreHome() {
                         <p className="font-bold text-lg text-stone-900 dark:text-white truncate">{user.displayName || 'Gebruiker'}</p>
                         <p className="text-sm text-stone-500 truncate">{user.email}</p>
                     </div>
-                    {isAdmin && <span className="text-xs font-bold px-2 py-1 rounded-lg bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300">Admin</span>}
+                    <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+                        {isAdmin && <span className="text-xs font-bold px-2 py-1 rounded-lg bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300">Admin</span>}
+                        <button type="button" onClick={actions.logout} className="h-8 px-2.5 -mr-1 rounded-lg text-sm font-medium text-stone-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-1.5">
+                            <Icon name="LogOut" size={15} />Uitloggen
+                        </button>
+                    </div>
                 </div>
                 <button type="button" onClick={() => go('meer/pakket')} className="mt-3 w-full rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50 px-3 py-2.5 flex items-center gap-3 text-left hover:bg-amber-50 dark:hover:bg-amber-950/40">
                     <Icon name="Star" size={17} className="text-amber-500" />
@@ -137,9 +142,6 @@ function MoreHome() {
                 )}
             </div>
 
-            <Card className="overflow-hidden !-mt-0 lg:max-w-[calc(50%-0.625rem)]">
-                <Row icon="LogOut" title="Uitloggen" danger onClick={actions.logout} right={null} />
-            </Card>
             <p className="text-center text-xs text-stone-400 pb-4"><Merk className="font-semibold" /> · versie {APP_VERSION}</p>
         </div>
     );
