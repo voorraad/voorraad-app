@@ -9,6 +9,7 @@ import {
     cx, num, dateKey, todayKey, addDays, categoriesFor, unitsFor, guessProduct, normalize, emojiForCategory,
     sortLocaties, byName, mondayOf, weekdayLabel
 } from '../lib/utils.js';
+import { t as T } from '../lib/i18n.js';
 
 const LAST_LOC_KEY = 'voorraad_laatste_plaats';
 const readLast = () => { try { return JSON.parse(localStorage.getItem(LAST_LOC_KEY) || 'null'); } catch (e) { return null; } };
@@ -21,9 +22,9 @@ export default function ItemForm() {
     if (!form) return null;
     const right = form.item ? 'bewerken' : 'toevoegen';
     if (!canSee(right)) return (
-        <Sheet open onClose={closeForm} size="sm" title={form.item ? 'Bewerken niet toegestaan' : 'Toevoegen niet toegestaan'}>
-            <p className="text-stone-600 dark:text-stone-300">De beheerder heeft {form.item ? 'het bewerken van producten' : 'het toevoegen van producten'} voor jou uitgeschakeld.</p>
-            <Button block className="mt-4" onClick={closeForm}>Oké</Button>
+        <Sheet open onClose={closeForm} size="sm" title={form.item ? T("Bewerken niet toegestaan") : T("Toevoegen niet toegestaan")}>
+            <p className="text-stone-600 dark:text-stone-300">{T("De beheerder heeft")} {form.item ? T("het bewerken van producten") : T("het toevoegen van producten")} {T("voor jou uitgeschakeld.")}</p>
+            <Button block className="mt-4" onClick={closeForm}>{T("Oké")}</Button>
         </Sheet>
     );
     return <ItemFormInner key={(form.item && form.item.id) || 'new' + (form.nonce || '')} form={form} close={closeForm} />;
@@ -122,7 +123,7 @@ function ItemFormInner({ form, close }) {
             foto: s.foto || p.foto || '',
             houdbaarheidsDatum: p.houdbaarheidsDatum && !touched.tht && s.type !== 'vriezer' ? p.houdbaarheidsDatum : s.houdbaarheidsDatum
         }));
-        if (!info) actions.notify('Onbekende barcode: vul de naam zelf in. Volgende keer herkent de app hem.');
+        if (!info) actions.notify(T("Onbekende barcode: vul de naam zelf in. Volgende keer herkent de app hem."));
         else if (!p.naam) applyNameHints(p.naam);
     }
 
@@ -160,7 +161,7 @@ function ItemFormInner({ form, close }) {
             if (form.keepOpen) { set({ naam: '', emoji: '', aantal: 1, notitie: '', houdbaarheidsDatum: '' }); setTouched({}); }
             else close();
         } catch (err) {
-            actions.notify('Opslaan mislukt: ' + (err.message || err), 'error');
+            actions.notify(T("Opslaan mislukt: ") + (err.message || err), 'error');
         } finally { setSaving(false); }
     };
 
@@ -179,8 +180,8 @@ function ItemFormInner({ form, close }) {
     return (
         <Sheet open onClose={close} title={title} footer={
             <div className="flex gap-2">
-                <Button variant="secondary" onClick={close} className="flex-1 sm:flex-none">Annuleren</Button>
-                <Button onClick={submit} disabled={saving || !v.naam.trim()} className="flex-1" icon="Check">{editing ? 'Opslaan' : (num(v.times) > 1 ? `${v.times}× toevoegen` : 'Toevoegen')}</Button>
+                <Button variant="secondary" onClick={close} className="flex-1 sm:flex-none">{T("Annuleren")}</Button>
+                <Button onClick={submit} disabled={saving || !v.naam.trim()} className="flex-1" icon="Check">{editing ? T("Opslaan") : (num(v.times) > 1 ? T("{0}× toevoegen", v.times) : T("Toevoegen"))}</Button>
             </div>
         }>
             <form onSubmit={submit} className="space-y-4" autoComplete="off">
@@ -189,30 +190,30 @@ function ItemFormInner({ form, close }) {
                 )}
 
                 <div className="flex gap-2">
-                    <button type="button" onClick={() => setShowEmoji(s => !s)} aria-label="Kies emoji"
+                    <button type="button" onClick={() => setShowEmoji(s => !s)} aria-label={T("Kies emoji")}
                         className={cx('w-11 h-11 rounded-xl border flex items-center justify-center text-2xl flex-shrink-0', showEmoji ? 'border-teal-500 ring-4 ring-teal-500/15' : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800')}>
                         {v.emoji || emojiForCategory(v.categorie)}
                     </button>
-                    <Input autoFocus={!editing} list="known-names" placeholder="Naam van het product" value={v.naam} required
+                    <Input autoFocus={!editing} list="known-names" placeholder={T("Naam van het product")} value={v.naam} required
                         onChange={e => set({ naam: e.target.value })} onBlur={e => !editing && applyNameHints(e.target.value)}
                         className="font-semibold" />
                     <datalist id="known-names">{nameList.map(n => <option key={n} value={n} />)}</datalist>
-                    {canSee('scan') && <button type="button" onClick={() => openScan({ onCode: onScanned })} aria-label="Barcode scannen" title="Barcode scannen"
+                    {canSee('scan') && <button type="button" onClick={() => openScan({ onCode: onScanned })} aria-label={T("Barcode scannen")} title={T("Barcode scannen")}
                         className="w-11 h-11 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 flex items-center justify-center flex-shrink-0 text-stone-600 dark:text-stone-300 hover:border-teal-500">
                         <Icon name="Scan" size={20} />
                     </button>}
                 </div>
                 {(canSee('fotos') || v.foto || v.barcode) && <div className="flex items-center gap-3">
                     {v.foto
-                        ? <button type="button" onClick={() => openPhoto({ src: v.foto, title: v.naam, onDelete: canSee('fotos') ? () => set({ foto: '' }) : null })} className="flex-shrink-0" aria-label="Foto groot bekijken"><img src={v.foto} alt="" className="w-14 h-14 rounded-xl object-cover bg-stone-100" /></button>
+                        ? <button type="button" onClick={() => openPhoto({ src: v.foto, title: v.naam, onDelete: canSee('fotos') ? () => set({ foto: '' }) : null })} className="flex-shrink-0" aria-label={T("Foto groot bekijken")}><img src={v.foto} alt="" className="w-14 h-14 rounded-xl object-cover bg-stone-100" /></button>
                         : <span className="w-14 h-14 rounded-xl border-2 border-dashed border-stone-200 dark:border-stone-700 flex items-center justify-center text-stone-300 flex-shrink-0"><Icon name="Image" size={22} /></span>}
                     <div className="flex flex-wrap gap-2 flex-1">
-                        {canSee('fotos') && <><PhotoInput onPhoto={foto => set({ foto })} label="Foto nemen of kiezen" className="h-9 px-3 rounded-xl text-sm font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 flex items-center gap-1.5">
-                            <Icon name="Camera" size={16} />{v.foto ? 'Andere foto' : 'Foto'}
+                        {canSee('fotos') && <><PhotoInput onPhoto={foto => set({ foto })} label={T("Foto nemen of kiezen")} className="h-9 px-3 rounded-xl text-sm font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 flex items-center gap-1.5">
+                            <Icon name="Camera" size={16} />{v.foto ? T("Andere foto") : T("Foto")}
                         </PhotoInput>
-                        {v.foto && <button type="button" onClick={() => set({ foto: '' })} className="h-9 px-3 rounded-xl text-sm font-semibold text-stone-500 hover:text-red-600 flex items-center gap-1.5"><Icon name="Trash" size={15} />Verwijder foto</button>}</>}
+                        {v.foto && <button type="button" onClick={() => set({ foto: '' })} className="h-9 px-3 rounded-xl text-sm font-semibold text-stone-500 hover:text-red-600 flex items-center gap-1.5"><Icon name="Trash" size={15} />{T("Verwijder foto")}</button>}</>}
                     </div>
-                    {v.barcode && <span className="text-[11px] text-stone-400 font-mono flex items-center gap-1" title="Barcode"><Icon name="Scan" size={13} />{v.barcode}</span>}
+                    {v.barcode && <span className="text-[11px] text-stone-400 font-mono flex items-center gap-1" title={T("Barcode")}><Icon name="Scan" size={13} />{v.barcode}</span>}
                 </div>}
                 {showEmoji && (
                     <div className="rounded-2xl border border-stone-200 dark:border-stone-700 p-2 max-h-56 overflow-y-auto">
@@ -228,79 +229,79 @@ function ItemFormInner({ form, close }) {
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
-                    <Field group label="Aantal"><Stepper value={v.aantal} onChange={a => set({ aantal: a })} min={0.25} /></Field>
-                    <Field label="Eenheid">
+                    <Field group label={T("Aantal")}><Stepper value={v.aantal} onChange={a => set({ aantal: a })} min={0.25} /></Field>
+                    <Field label={T("Eenheid")}>
                         <Select value={v.eenheid} onChange={e => { set({ eenheid: e.target.value }); setTouched(t => ({ ...t, eenheid: true })); }}>
-                            {unitOptions.map(u => <option key={u} value={u}>{u}</option>)}
+                            {unitOptions.map(u => <option key={u} value={u}>{T(u)}</option>)}
                         </Select>
                     </Field>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Locatie">
+                    <Field label={T("Locatie")}>
                         <Select value={v.vriezerId} onChange={e => set({ vriezerId: e.target.value, ladeId: '' })}>
                             {locs.map(l => <option key={l.id} value={l.id}>{groups.size > 1 ? `${l.locatieGroep || 'Thuis'} · ` : ''}{l.naam}</option>)}
-                            {canSee('locaties') && <option value="__new">＋ Nieuwe locatie…</option>}
+                            {canSee('locaties') && <option value="__new">{T("＋ Nieuwe locatie…")}</option>}
                         </Select>
                     </Field>
-                    <Field label="Lade / plank">
+                    <Field label={T("Lade / plank")}>
                         <Select value={v.ladeId} onChange={e => set({ ladeId: e.target.value })} disabled={v.vriezerId === '__new' && false}>
-                            <option value="">Geen lade</option>
+                            <option value="">{T("Geen lade")}</option>
                             {v.vriezerId !== '__new' && locLades.map(l => <option key={l.id} value={l.id}>{l.naam}</option>)}
-                            {canSee('locaties') && <option value="__new">＋ Nieuwe lade…</option>}
+                            {canSee('locaties') && <option value="__new">{T("＋ Nieuwe lade…")}</option>}
                         </Select>
                     </Field>
                 </div>
                 {(v.vriezerId === '__new' || v.ladeId === '__new') && (
                     <div className="grid grid-cols-2 gap-3 -mt-1">
-                        {v.vriezerId === '__new' ? <Input placeholder="Naam locatie (bv. Diepvries garage)" value={v.newLoc} onChange={e => set({ newLoc: e.target.value })} /> : <span />}
-                        {v.ladeId === '__new' ? <Input placeholder="Naam lade (bv. Lade 1)" value={v.newLade} onChange={e => set({ newLade: e.target.value })} /> : <span />}
+                        {v.vriezerId === '__new' ? <Input placeholder={T("Naam locatie (bv. Diepvries garage)")} value={v.newLoc} onChange={e => set({ newLoc: e.target.value })} /> : <span />}
+                        {v.ladeId === '__new' ? <Input placeholder={T("Naam lade (bv. Lade 1)")} value={v.newLade} onChange={e => set({ newLade: e.target.value })} /> : <span />}
                     </div>
                 )}
 
                 {!v.altijdGoed && (
                     v.type === 'vriezer' ? (
                         <div className="grid grid-cols-2 gap-3">
-                            <Field label="Ingevroren op"><Input type="date" value={v.ingevrorenOp} max={todayKey()} onChange={e => set({ ingevrorenOp: e.target.value })} /></Field>
-                            <Field label="Houdbaar tot (optioneel)"><Input type="date" value={v.houdbaarheidsDatum} onChange={e => { set({ houdbaarheidsDatum: e.target.value }); setTouched(t => ({ ...t, tht: true })); }} /></Field>
+                            <Field label={T("Ingevroren op")}><Input type="date" value={v.ingevrorenOp} max={todayKey()} onChange={e => set({ ingevrorenOp: e.target.value })} /></Field>
+                            <Field label={T("Houdbaar tot (optioneel)")}><Input type="date" value={v.houdbaarheidsDatum} onChange={e => { set({ houdbaarheidsDatum: e.target.value }); setTouched(t => ({ ...t, tht: true })); }} /></Field>
                         </div>
                     ) : (
-                        <Field group label="Houdbaar tot (THT)">
+                        <Field group label={T("Houdbaar tot (THT)")}>
                             <Input type="date" value={v.houdbaarheidsDatum} onChange={e => { set({ houdbaarheidsDatum: e.target.value }); setTouched(t => ({ ...t, tht: true })); }} />
                             <div className="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar">
                                 {THT_SHORTCUTS.map(([lbl, d]) => (
                                     <button type="button" key={lbl} onClick={() => { set({ houdbaarheidsDatum: dateKey(addDays(new Date(), d)) }); setTouched(t => ({ ...t, tht: true })); }}
                                         className="h-8 px-3 rounded-full text-xs font-semibold bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 flex-shrink-0">{lbl}</button>
                                 ))}
-                                {v.houdbaarheidsDatum && <button type="button" onClick={() => set({ houdbaarheidsDatum: '' })} className="h-8 px-3 rounded-full text-xs font-semibold text-stone-400 hover:text-stone-600 flex-shrink-0">Wissen</button>}
+                                {v.houdbaarheidsDatum && <button type="button" onClick={() => set({ houdbaarheidsDatum: '' })} className="h-8 px-3 rounded-full text-xs font-semibold text-stone-400 hover:text-stone-600 flex-shrink-0">{T("Wissen")}</button>}
                             </div>
                         </Field>
                     )
                 )}
 
-                <Field group label="Categorie">
+                <Field group label={T("Categorie")}>
                     <div className="flex flex-wrap gap-1.5">
                         {catOptions.map(c => (
-                            <Chip key={c.name} color={c.color} active={v.categorie === c.name} onClick={() => { set({ categorie: c.name }); setTouched(t => ({ ...t, categorie: true })); }}>{c.name}</Chip>
+                            <Chip key={c.name} color={c.color} active={v.categorie === c.name} onClick={() => { set({ categorie: c.name }); setTouched(t => ({ ...t, categorie: true })); }}>{T(c.name)}</Chip>
                         ))}
                     </div>
                 </Field>
 
                 <button type="button" onClick={() => setShowMore(s => !s)} className="w-full flex items-center justify-between py-2 text-sm font-semibold text-teal-700 dark:text-teal-300">
-                    Meer opties <Icon name={showMore ? 'ChevronUp' : 'ChevronDown'} size={18} />
+                    {T("Meer opties")} <Icon name={showMore ? 'ChevronUp' : 'ChevronDown'} size={18} />
                 </button>
                 {showMore && (
                     <div className="space-y-4 anim-fade">
                         <div className="grid grid-cols-2 gap-3">
-                            <Field label="Minimum voorraad" hint="Komt vanzelf op je lijstje als het eronder zakt">
+                            <Field label={T("Minimum voorraad")} hint={T("Komt vanzelf op je lijstje als het eronder zakt")}>
                                 <Input inputMode="decimal" placeholder="—" value={v.minimumVoorraad} onChange={e => set({ minimumVoorraad: e.target.value.replace(',', '.') })} />
                             </Field>
-                            <Field label="Prijs (€)">
+                            <Field label={T("Prijs (€)")}>
                                 <Input inputMode="decimal" placeholder="—" value={v.prijs} onChange={e => set({ prijs: e.target.value.replace(',', '.') })} />
                             </Field>
                         </div>
-                        <Field label="Notitie"><Textarea rows={2} placeholder="Bv. voor de BBQ" value={v.notitie} onChange={e => set({ notitie: e.target.value })} /></Field>
-                        <Field group label="Labels">
+                        <Field label={T("Notitie")}><Textarea rows={2} placeholder={T("Bv. voor de BBQ")} value={v.notitie} onChange={e => set({ notitie: e.target.value })} /></Field>
+                        <Field group label={T("Labels")}>
                             <div className="flex flex-wrap gap-1.5">
                                 {AVAILABLE_TAGS.map(t => {
                                     const on = (v.tags || []).includes(t);
@@ -308,19 +309,19 @@ function ItemFormInner({ form, close }) {
                                 })}
                             </div>
                         </Field>
-                        <Toggle checked={v.altijdGoed} onChange={c => set({ altijdGoed: c })} label="Altijd goed" description="Negeer datums voor dit product (bv. zout, suiker)" />
+                        <Toggle checked={v.altijdGoed} onChange={c => set({ altijdGoed: c })} label={T("Altijd goed")} description={T("Negeer datums voor dit product (bv. zout, suiker)")} />
                         {canSee('weekmenu') && (
-                            <Field label="Inplannen in weekmenu">
+                            <Field label={T("Inplannen in weekmenu")}>
                                 <Select value={v.geplandeDatum} onChange={e => set({ geplandeDatum: e.target.value })}>
-                                    <option value="">Niet ingepland</option>
+                                    <option value="">{T("Niet ingepland")}</option>
                                     {v.geplandeDatum && !weekOptions.some(o => o.key === v.geplandeDatum) && <option value={v.geplandeDatum}>{v.geplandeDatum}</option>}
-                                    <optgroup label="Deze week">{weekOptions.filter(o => o.w === 0).map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</optgroup>
-                                    <optgroup label="Volgende week">{weekOptions.filter(o => o.w === 1).map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</optgroup>
+                                    <optgroup label={T("Deze week")}>{weekOptions.filter(o => o.w === 0).map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</optgroup>
+                                    <optgroup label={T("Volgende week")}>{weekOptions.filter(o => o.w === 1).map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</optgroup>
                                 </Select>
                             </Field>
                         )}
                         {!editing && (
-                            <Field group label="Als aparte producten opslaan" hint="Bv. 4 porties soep die je los wil kunnen gebruiken">
+                            <Field group label={T("Als aparte producten opslaan")} hint={T("Bv. 4 porties soep die je los wil kunnen gebruiken")}>
                                 <Stepper value={v.times} onChange={t => set({ times: t })} min={1} max={50} step={1} className="w-40" />
                             </Field>
                         )}
@@ -329,7 +330,7 @@ function ItemFormInner({ form, close }) {
                 {!editing && (
                     <label className="flex items-center gap-2 text-sm text-stone-600 dark:text-stone-300 pt-1">
                         <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="w-4 h-4 accent-teal-600" />
-                        Onthoud locatie en lade voor de volgende keer
+                        {T("Onthoud locatie en lade voor de volgende keer")}
                     </label>
                 )}
                 <button type="submit" className="hidden" />

@@ -5,14 +5,15 @@ import { useStore } from '../../state/store.jsx';
 import { useUi } from '../../state/ui.jsx';
 import { Card, Button, EmptyState } from '../../components/ui.jsx';
 import { cx, toDate, formatDateTime, plural, emojiFor } from '../../lib/utils.js';
+import { t as T } from '../../lib/i18n.js';
 
 const DAGEN = 30;
 const SOORT = {
-    items: { label: 'Product', icon: 'Box' },
-    lades: { label: 'Lade', icon: 'Layers' },
-    vriezers: { label: 'Locatie', icon: 'Snowflake' },
-    recepten: { label: 'Recept', icon: 'Book' },
-    shoppingList: { label: 'Boodschap', icon: 'Cart' }
+    items: { label: T("Product"), icon: 'Box' },
+    lades: { label: T("Lade"), icon: 'Layers' },
+    vriezers: { label: T("Locatie"), icon: 'Snowflake' },
+    recepten: { label: T("Recept"), icon: 'Book' },
+    shoppingList: { label: T("Boodschap"), icon: 'Cart' }
 };
 const REDEN = { consumed: 'opgegeten', wasted: 'weggegooid' };
 
@@ -31,14 +32,14 @@ export function Prullenbak({ uid }) {
     }, () => setList([])), [owner]);
     if (!list) return <div className="h-40 rounded-2xl bg-stone-200/60 dark:bg-stone-800/60 animate-pulse" />;
     const leeg = async () => {
-        if (!(await confirm({ title: `${plural(list.length, 'item', 'items')} definitief verwijderen?`, message: 'Dit kan je niet meer terugzetten.', confirmLabel: 'Prullenbak leegmaken', danger: true }))) return;
+        if (!(await confirm({ title: T("{0} definitief verwijderen?", plural(list.length, 'item', 'items')), message: T("Dit kan je niet meer terugzetten."), confirmLabel: T("Prullenbak leegmaken"), danger: true }))) return;
         await Promise.all(list.map(t => actions.deleteTrash(t)));
-        actions.notify('Prullenbak leeggemaakt');
+        actions.notify(T("Prullenbak leeggemaakt"));
     };
     return (
         <div className="space-y-3 max-w-2xl">
-            <p className="text-sm text-stone-500 px-1">Wat je verwijdert, blijft hier {DAGEN} dagen staan. Tik op <b>Terugzetten</b> als het een vergissing was.</p>
-            {!list.length ? <Card><EmptyState icon="Trash" title="De prullenbak is leeg" /></Card> : (
+            <p className="text-sm text-stone-500 px-1">{T("Wat je verwijdert, blijft hier")} {DAGEN} {T("dagen staan. Tik op")} <b>{T("Terugzetten")}</b> {T("als het een vergissing was.")}</p>
+            {!list.length ? <Card><EmptyState icon="Trash" title={T("De prullenbak is leeg")} /></Card> : (
                 <>
                     <Card className="overflow-hidden divide-y divide-stone-100 dark:divide-stone-800">
                         {list.map(t => {
@@ -51,15 +52,15 @@ export function Prullenbak({ uid }) {
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <p className="font-semibold text-sm truncate">{t.naam || s.label}</p>
-                                        <p className="text-xs text-stone-500 truncate">{s.label}{t.reden && REDEN[t.reden] ? ' · ' + REDEN[t.reden] : ''} · {formatDateTime(t.verwijderdOp)}{t.doorNaam ? ' door ' + t.doorNaam : ''}</p>
-                                        <p className={cx('text-[11px]', dagenOver <= 3 ? 'text-red-600' : 'text-stone-400')}>Nog {plural(dagenOver, 'dag', 'dagen')}</p>
+                                        <p className="text-xs text-stone-500 truncate">{s.label}{t.reden && REDEN[t.reden] ? ' · ' + REDEN[t.reden] : ''} · {formatDateTime(t.verwijderdOp)}{t.doorNaam ? T(" door ") + t.doorNaam : ''}</p>
+                                        <p className={cx('text-[11px]', dagenOver <= 3 ? 'text-red-600' : 'text-stone-400')}>{T("Nog {0}", plural(dagenOver, T("dag"), T("dagen")))}</p>
                                     </div>
-                                    <Button size="sm" variant="soft" icon="Undo" onClick={() => actions.restoreTrash(t)}>Terugzetten</Button>
+                                    <Button size="sm" variant="soft" icon="Undo" onClick={() => actions.restoreTrash(t)}>{T("Terugzetten")}</Button>
                                 </div>
                             );
                         })}
                     </Card>
-                    <Button variant="ghost" icon="Trash" className="text-red-600" onClick={leeg}>Prullenbak leegmaken</Button>
+                    <Button variant="ghost" icon="Trash" className="text-red-600" onClick={leeg}>{T("Prullenbak leegmaken")}</Button>
                 </>
             )}
         </div>

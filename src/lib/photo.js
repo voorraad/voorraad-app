@@ -1,7 +1,8 @@
+import { t as T } from './i18n.js';
 // Foto verkleinen tot een JPEG data-URL (klein genoeg om in Firestore te bewaren).
 export function resizeImage(file, max = 360, quality = 0.72) {
     return new Promise((resolve, reject) => {
-        if (!file || !/^image\//.test(file.type || 'image/')) return reject(new Error('Geen afbeelding'));
+        if (!file || !/^image\//.test(file.type || 'image/')) return reject(new Error(T("Geen afbeelding")));
         const url = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => {
@@ -14,7 +15,7 @@ export function resizeImage(file, max = 360, quality = 0.72) {
             URL.revokeObjectURL(url);
             resolve(c.toDataURL('image/jpeg', quality));
         };
-        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Kon de foto niet lezen')); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(T("Kon de foto niet lezen"))); };
         img.src = url;
     });
 }

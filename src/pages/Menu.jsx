@@ -6,12 +6,13 @@ import { Card, Button, Segmented, Sheet, Field, Input, Select, Textarea, EmptySt
 import { CATEGORIEEN_RECEPT, EENHEDEN_RECEPT } from '../lib/constants.js';
 import { WatKanIkKoken } from '../components/Koken.jsx';
 import { cx, mondayOf, addDays, dateKey, todayKey, weekdayLabel, emojiFor, formatAantal, isMenuEntry, ingredientMatches, num, round2, byName, smartMatch } from '../lib/utils.js';
+import { t as T, locale } from '../lib/i18n.js';
 
 export default function Menu() {
     const { canSee } = useStore();
     const { route, go } = useUi();
-    const tabs = [canSee('weekmenu') && { id: 'week', label: 'Weekmenu', icon: 'Calendar' }, canSee('recepten') && { id: 'recepten', label: 'Recepten', icon: 'Book' }].filter(Boolean);
-    if (!tabs.length) return <Card><EmptyState icon="Lock" title="Niet beschikbaar" text="Het weekmenu en de recepten zijn uitgeschakeld voor je account." /></Card>;
+    const tabs = [canSee('weekmenu') && { id: 'week', label: T("Weekmenu"), icon: 'Calendar' }, canSee('recepten') && { id: 'recepten', label: T("Recepten"), icon: 'Book' }].filter(Boolean);
+    if (!tabs.length) return <Card><EmptyState icon="Lock" title={T("Niet beschikbaar")} text={T("Het weekmenu en de recepten zijn uitgeschakeld voor je account.")} /></Card>;
     const tab = tabs.some(t => t.id === route.sub) ? route.sub : tabs[0].id;
     return (
         <div className="space-y-4">
@@ -29,17 +30,17 @@ export function Week() {
     const mon = mondayOf(new Date(), offset);
     const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
     const planned = [...menuEntries, ...items].filter(i => i.geplandeDatum);
-    const label = offset === 0 ? 'Deze week' : offset === 1 ? 'Volgende week' : offset === -1 ? 'Vorige week' : `${weekdayLabel(mon, { day: 'numeric', month: 'short' })} – ${weekdayLabel(days[6], { day: 'numeric', month: 'short' })}`;
+    const label = offset === 0 ? T("Deze week") : offset === 1 ? T("Volgende week") : offset === -1 ? T("Vorige week") : `${weekdayLabel(mon, { day: 'numeric', month: 'short' })} – ${weekdayLabel(days[6], { day: 'numeric', month: 'short' })}`;
 
     return (
         <div className="space-y-3">
             <div className="flex items-center gap-2 print:hidden">
-                <IconButton icon="ChevronLeft" label="Vorige week" onClick={() => setOffset(o => o - 1)} variant="outline" className="rounded-xl" />
+                <IconButton icon="ChevronLeft" label={T("Vorige week")} onClick={() => setOffset(o => o - 1)} variant="outline" className="rounded-xl" />
                 <button type="button" onClick={() => setOffset(0)} className="flex-1 h-10 rounded-xl font-semibold text-stone-800 dark:text-stone-100">{label}</button>
-                <IconButton icon="ChevronRight" label="Volgende week" onClick={() => setOffset(o => o + 1)} variant="outline" className="rounded-xl" />
-                <IconButton icon="Printer" label="Afdrukken" onClick={() => window.print()} variant="outline" className="rounded-xl hidden sm:inline-flex" />
+                <IconButton icon="ChevronRight" label={T("Volgende week")} onClick={() => setOffset(o => o + 1)} variant="outline" className="rounded-xl" />
+                <IconButton icon="Printer" label={T("Afdrukken")} onClick={() => window.print()} variant="outline" className="rounded-xl hidden sm:inline-flex" />
             </div>
-            <h2 className="hidden print:block text-xl font-bold">Weekmenu {label.toLowerCase()}</h2>
+            <h2 className="hidden print:block text-xl font-bold">{T("Weekmenu")} {label.toLowerCase()}</h2>
             <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                 {days.map(d => {
                     const k = dateKey(d);
@@ -49,9 +50,9 @@ export function Week() {
                         <Card key={k} className={cx('p-3 print:break-inside-avoid', isToday && 'ring-2 ring-pink-400/70 border-transparent', k < todayKey() && !list.length && 'opacity-60')}>
                             <div className="flex items-center gap-2">
                                 <p className={cx('font-bold', isToday ? 'text-pink-600 dark:text-pink-400' : 'text-stone-900 dark:text-white')}>{weekdayLabel(d)}</p>
-                                <p className="text-xs text-stone-400 flex-1">{isToday ? 'vandaag · ' : ''}{d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })}</p>
-                                {list.length === 0 && <span className="text-sm text-stone-300 dark:text-stone-600 print:hidden">niets gepland</span>}
-                                <IconButton icon="Plus" label={`Plannen op ${weekdayLabel(d)}`} onClick={() => openPlan({ date: d })} variant="soft" className="w-9 h-9 print:hidden" size={18} />
+                                <p className="text-xs text-stone-400 flex-1">{isToday ? T("vandaag · ") : ''}{d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</p>
+                                {list.length === 0 && <span className="text-sm text-stone-300 dark:text-stone-600 print:hidden">{T("niets gepland")}</span>}
+                                <IconButton icon="Plus" label={T("Plannen op {0}", weekdayLabel(d))} onClick={() => openPlan({ date: d })} variant="soft" className="w-9 h-9 print:hidden" size={18} />
                             </div>
                             {list.length > 0 && <ul className="space-y-1 mt-2">
                                 {list.map(i => {
@@ -62,11 +63,11 @@ export function Week() {
                                                 <span className="text-xl w-7 text-center">{emojiFor(i)}</span>
                                                 <span className="min-w-0">
                                                     <span className="block font-medium truncate">{i.naam}</span>
-                                                    {!isMenuEntry(i) && <span className="block text-xs text-stone-500">{formatAantal(i.aantal)} {i.eenheid} uit voorraad</span>}
-                                                    {rec && <span className="block text-xs text-stone-500">recept</span>}
+                                                    {!isMenuEntry(i) && <span className="block text-xs text-stone-500">{formatAantal(i.aantal)} {T(i.eenheid)} {T("uit voorraad")}</span>}
+                                                    {rec && <span className="block text-xs text-stone-500">{T("recept")}</span>}
                                                 </span>
                                             </button>
-                                            <IconButton icon="X" label="Van menu halen" size={16} className="w-8 h-8 text-stone-400 print:hidden" onClick={() => actions.unplan(i)} />
+                                            <IconButton icon="X" label={T("Van menu halen")} size={16} className="w-8 h-8 text-stone-400 print:hidden" onClick={() => actions.unplan(i)} />
                                         </li>
                                     );
                                 })}
@@ -106,19 +107,19 @@ export function Recipes() {
             <div className="flex gap-2">
                 <div className="relative flex-1">
                     <Icon name="Search" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
-                    <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Zoek een recept…" className="w-full h-11 pl-10 pr-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 outline-none focus:border-teal-500 text-[15px]" />
+                    <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={T("Zoek een recept…")} className="w-full h-11 pl-10 pr-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 outline-none focus:border-teal-500 text-[15px]" />
                 </div>
-                <Button icon="Plus" onClick={() => setEdit({ data: emptyRecipe() })}>Recept</Button>
+                <Button icon="Plus" onClick={() => setEdit({ data: emptyRecipe() })}>{T("Recept")}</Button>
             </div>
             {!q && !cat && <WatKanIkKoken onOpen={setView} />}
             {cats.length > 1 && (
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4">
-                    <Chip active={!cat} onClick={() => setCat(null)}>Alles</Chip>
-                    {cats.map(c => <Chip key={c} active={cat === c} onClick={() => setCat(c)}>{c}</Chip>)}
+                    <Chip active={!cat} onClick={() => setCat(null)}>{T("Alles")}</Chip>
+                    {cats.map(c => <Chip key={c} active={cat === c} onClick={() => setCat(c)}>{T(c)}</Chip>)}
                 </div>
             )}
             {recepten.length === 0 ? (
-                <Card><EmptyState icon="Book" title="Nog geen recepten" text="Bewaar je favoriete gerechten. De app toont dan welke ingrediënten je al in huis hebt." action={<Button icon="Plus" onClick={() => setEdit({ data: emptyRecipe() })}>Eerste recept</Button>} /></Card>
+                <Card><EmptyState icon="Book" title={T("Nog geen recepten")} text={T("Bewaar je favoriete gerechten. De app toont dan welke ingrediënten je al in huis hebt.")} action={<Button icon="Plus" onClick={() => setEdit({ data: emptyRecipe() })}>{T("Eerste recept")}</Button>} /></Card>
             ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                     {shown.map(({ r, have, total }) => (
@@ -128,7 +129,7 @@ export function Recipes() {
                             </div>
                             <div className="p-3">
                                 <p className="font-semibold text-sm leading-tight line-clamp-2 text-stone-900 dark:text-white">{r.naam}</p>
-                                {total > 0 && <p className={cx('text-xs mt-1 font-medium', have === total ? 'text-emerald-600' : 'text-stone-500')}>{have}/{total} in huis</p>}
+                                {total > 0 && <p className={cx('text-xs mt-1 font-medium', have === total ? 'text-emerald-600' : 'text-stone-500')}>{have}/{total} {T("in huis")}</p>}
                             </div>
                         </button>
                     ))}
@@ -153,40 +154,40 @@ function RecipeView({ recipe, onClose, onEdit }) {
     const close = () => { setPersons(null); setPlanning(false); onClose(); };
     const addMissing = async () => {
         for (const i of missing) await actions.addShopping({ naam: i.naam, aantal: i.aantal ? round2(num(i.aantal) * ratio) || 1 : 1, eenheid: i.eenheid === 'naar smaak' ? 'stuks' : i.eenheid });
-        actions.notify(`${missing.length} ingrediënten op je lijstje gezet`);
+        actions.notify(T("{0} ingrediënten op je lijstje gezet", missing.length));
     };
     return (
-        <Sheet open onClose={close} size="lg" title={recipe.naam} subtitle={recipe.categorie}>
+        <Sheet open onClose={close} size="lg" title={recipe.naam} subtitle={T(recipe.categorie)}>
             {recipe.fotoUrl && <div className="-mx-5 -mt-1 mb-4 h-48 sm:h-60 bg-cover bg-center" style={{ backgroundImage: `url("${recipe.fotoUrl.replace(/"/g, '')}")` }} />}
             <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60">
-                <span className="font-semibold">Personen</span>
+                <span className="font-semibold">{T("Personen")}</span>
                 <Stepper value={p} onChange={v => setPersons(Math.max(1, Math.round(num(v, 1))))} min={1} step={1} size="sm" className="w-32" />
             </div>
-            <h3 className="font-semibold mt-5 mb-2">Ingrediënten</h3>
+            <h3 className="font-semibold mt-5 mb-2">{T("Ingrediënten")}</h3>
             <ul className="divide-y divide-stone-100 dark:divide-stone-800">
                 {ing.map((i, idx) => (
                     <li key={idx} className="flex items-center gap-3 py-2">
                         <span className={cx('w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0', i.inHuis ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-stone-100 dark:bg-stone-800')}>{i.inHuis && <Icon name="Check" size={12} strokeWidth={3} />}</span>
-                        <span className="flex-1">{i.naam}{i.inHuis && <span className="text-xs text-stone-400 ml-1.5">in huis</span>}</span>
-                        <span className="text-sm font-semibold text-stone-600 dark:text-stone-300 tabular-nums">{i.aantal !== '' && i.aantal != null ? formatAantal(round2(num(i.aantal) * ratio)) + ' ' : ''}{i.eenheid}</span>
+                        <span className="flex-1">{i.naam}{i.inHuis && <span className="text-xs text-stone-400 ml-1.5">{T("in huis")}</span>}</span>
+                        <span className="text-sm font-semibold text-stone-600 dark:text-stone-300 tabular-nums">{i.aantal !== '' && i.aantal != null ? formatAantal(round2(num(i.aantal) * ratio)) + ' ' : ''}{T(i.eenheid)}</span>
                     </li>
                 ))}
             </ul>
             <div className="flex flex-wrap gap-2 mt-3">
-                {missing.length > 0 && <Button size="sm" variant="soft" icon="Cart" onClick={addMissing}>{missing.length} ontbrekende op lijstje</Button>}
-                {canSee('weekmenu') && <Button size="sm" variant="secondary" icon="Calendar" onClick={() => setPlanning(v => !v)}>Inplannen</Button>}
+                {missing.length > 0 && <Button size="sm" variant="soft" icon="Cart" onClick={addMissing}>{missing.length} {T("ontbrekende op lijstje")}</Button>}
+                {canSee('weekmenu') && <Button size="sm" variant="secondary" icon="Calendar" onClick={() => setPlanning(v => !v)}>{T("Inplannen")}</Button>}
             </div>
             {planning && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-3">
                     {Array.from({ length: 8 }, (_, n) => addDays(new Date(), n)).map(d => (
-                        <button key={dateKey(d)} type="button" onClick={async () => { await actions.addMenuEntry(dateKey(d), recipe.naam, { receptId: recipe.id, emoji: '📖' }); actions.notify(`Ingepland op ${weekdayLabel(d).toLowerCase()}`); setPlanning(false); }}
-                            className="h-10 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-sm font-medium">{dateKey(d) === todayKey() ? 'Vandaag' : weekdayLabel(d, { weekday: 'short', day: 'numeric' })}</button>
+                        <button key={dateKey(d)} type="button" onClick={async () => { await actions.addMenuEntry(dateKey(d), recipe.naam, { receptId: recipe.id, emoji: '📖' }); actions.notify(T("Ingepland op {0}", weekdayLabel(d).toLowerCase())); setPlanning(false); }}
+                            className="h-10 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-sm font-medium">{dateKey(d) === todayKey() ? T("Vandaag") : weekdayLabel(d, { weekday: 'short', day: 'numeric' })}</button>
                     ))}
                 </div>
             )}
             {(recipe.stappen || []).length > 0 && (
                 <>
-                    <h3 className="font-semibold mt-6 mb-2">Bereiding</h3>
+                    <h3 className="font-semibold mt-6 mb-2">{T("Bereiding")}</h3>
                     <ol className="space-y-3">
                         {recipe.stappen.map((s, i) => (
                             <li key={i} className="flex gap-3"><span className="w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">{i + 1}</span><p className="text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-line">{s}</p></li>
@@ -196,8 +197,8 @@ function RecipeView({ recipe, onClose, onEdit }) {
             )}
             {onEdit && (
                 <div className="flex gap-2 mt-6">
-                    <Button variant="danger-soft" icon="Trash" onClick={async () => { if (await confirm({ title: 'Recept verwijderen?', message: recipe.naam, confirmLabel: 'Verwijderen', danger: true })) { await actions.deleteRecipe(recipe); close(); } }}>Verwijder</Button>
-                    <Button variant="secondary" icon="Edit" className="flex-1" onClick={() => onEdit(recipe)}>Bewerken</Button>
+                    <Button variant="danger-soft" icon="Trash" onClick={async () => { if (await confirm({ title: T("Recept verwijderen?"), message: recipe.naam, confirmLabel: T("Verwijderen"), danger: true })) { await actions.deleteRecipe(recipe); close(); } }}>{T("Verwijder")}</Button>
+                    <Button variant="secondary" icon="Edit" className="flex-1" onClick={() => onEdit(recipe)}>{T("Bewerken")}</Button>
                 </div>
             )}
         </Sheet>
@@ -214,45 +215,45 @@ function RecipeForm({ initial, id, onClose }) {
     const save = async () => {
         if (!r.naam.trim()) return;
         setSaving(true);
-        try { await actions.saveRecipe(r, id); onClose(); } catch (e) { actions.notify('Opslaan mislukt', 'error'); } finally { setSaving(false); }
+        try { await actions.saveRecipe(r, id); onClose(); } catch (e) { actions.notify(T("Opslaan mislukt"), 'error'); } finally { setSaving(false); }
     };
     return (
-        <Sheet open onClose={onClose} size="lg" title={id ? 'Recept bewerken' : 'Nieuw recept'} footer={
-            <div className="flex gap-2"><Button variant="secondary" onClick={onClose}>Annuleren</Button><Button className="flex-1" icon="Check" onClick={save} disabled={saving || !r.naam.trim()}>Opslaan</Button></div>
+        <Sheet open onClose={onClose} size="lg" title={id ? T("Recept bewerken") : T("Nieuw recept")} footer={
+            <div className="flex gap-2"><Button variant="secondary" onClick={onClose}>{T("Annuleren")}</Button><Button className="flex-1" icon="Check" onClick={save} disabled={saving || !r.naam.trim()}>{T("Opslaan")}</Button></div>
         }>
             <div className="space-y-4">
-                <Field label="Naam"><Input value={r.naam} onChange={e => set({ naam: e.target.value })} placeholder="Bv. Spaghetti bolognese" autoFocus={!id} /></Field>
+                <Field label={T("Naam")}><Input value={r.naam} onChange={e => set({ naam: e.target.value })} placeholder={T("Bv. Spaghetti bolognese")} autoFocus={!id} /></Field>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Categorie"><Select value={r.categorie} onChange={e => set({ categorie: e.target.value })}>{CATEGORIEEN_RECEPT.map(c => <option key={c}>{c}</option>)}</Select></Field>
-                    <Field group label="Personen"><Stepper value={r.personen} onChange={v => set({ personen: v })} min={1} step={1} /></Field>
+                    <Field label={T("Categorie")}><Select value={r.categorie} onChange={e => set({ categorie: e.target.value })}>{CATEGORIEEN_RECEPT.map(c => <option key={c} value={c}>{T(c)}</option>)}</Select></Field>
+                    <Field group label={T("Personen")}><Stepper value={r.personen} onChange={v => set({ personen: v })} min={1} step={1} /></Field>
                 </div>
-                <Field label="Foto (link, optioneel)"><Input value={r.fotoUrl} onChange={e => set({ fotoUrl: e.target.value })} placeholder="https://…" inputMode="url" /></Field>
+                <Field label={T("Foto (link, optioneel)")}><Input value={r.fotoUrl} onChange={e => set({ fotoUrl: e.target.value })} placeholder={T("https://…")} inputMode="url" /></Field>
                 <div>
-                    <p className="text-xs font-semibold text-stone-500 mb-1.5">Ingrediënten</p>
+                    <p className="text-xs font-semibold text-stone-500 mb-1.5">{T("Ingrediënten")}</p>
                     <div className="space-y-2">
                         {r.ingredienten.map((i, idx) => (
                             <div key={idx} className="flex gap-1.5">
-                                <Input value={i.naam} onChange={e => setIng(idx, { naam: e.target.value })} placeholder="Ingrediënt" className="flex-1 min-w-0" />
+                                <Input value={i.naam} onChange={e => setIng(idx, { naam: e.target.value })} placeholder={T("Ingrediënt")} className="flex-1 min-w-0" />
                                 <Input value={i.aantal} onChange={e => setIng(idx, { aantal: e.target.value.replace(',', '.') })} placeholder="#" inputMode="decimal" className="w-16 text-center px-1" />
-                                <div className="w-28"><Select value={i.eenheid} onChange={e => setIng(idx, { eenheid: e.target.value })} className="px-2">{EENHEDEN_RECEPT.map(u => <option key={u}>{u}</option>)}{!EENHEDEN_RECEPT.includes(i.eenheid) && <option>{i.eenheid}</option>}</Select></div>
-                                <IconButton icon="X" label="Verwijder ingrediënt" size={16} onClick={() => set({ ingredienten: r.ingredienten.filter((_, j) => j !== idx) })} className="w-11 h-11 text-stone-400" />
+                                <div className="w-28"><Select value={i.eenheid} onChange={e => setIng(idx, { eenheid: e.target.value })} className="px-2">{EENHEDEN_RECEPT.map(u => <option key={u} value={u}>{T(u)}</option>)}{!EENHEDEN_RECEPT.includes(i.eenheid) && <option>{i.eenheid}</option>}</Select></div>
+                                <IconButton icon="X" label={T("Verwijder ingrediënt")} size={16} onClick={() => set({ ingredienten: r.ingredienten.filter((_, j) => j !== idx) })} className="w-11 h-11 text-stone-400" />
                             </div>
                         ))}
                     </div>
-                    <Button size="sm" variant="ghost" icon="Plus" className="mt-1" onClick={() => set({ ingredienten: [...r.ingredienten, { naam: '', aantal: '', eenheid: 'gram' }] })}>Ingrediënt</Button>
+                    <Button size="sm" variant="ghost" icon="Plus" className="mt-1" onClick={() => set({ ingredienten: [...r.ingredienten, { naam: '', aantal: '', eenheid: 'gram' }] })}>{T("Ingrediënt")}</Button>
                 </div>
                 <div>
-                    <p className="text-xs font-semibold text-stone-500 mb-1.5">Bereiding</p>
+                    <p className="text-xs font-semibold text-stone-500 mb-1.5">{T("Bereiding")}</p>
                     <div className="space-y-2">
                         {r.stappen.map((s, idx) => (
                             <div key={idx} className="flex gap-1.5 items-start">
                                 <span className="w-6 h-6 mt-2.5 rounded-full bg-stone-100 dark:bg-stone-800 text-xs font-bold flex items-center justify-center flex-shrink-0">{idx + 1}</span>
-                                <Textarea rows={2} value={s} onChange={e => setStep(idx, e.target.value)} placeholder="Beschrijf de stap…" className="flex-1 min-h-[64px]" />
-                                <IconButton icon="X" label="Verwijder stap" size={16} onClick={() => set({ stappen: r.stappen.filter((_, j) => j !== idx) })} className="w-11 h-11 text-stone-400" />
+                                <Textarea rows={2} value={s} onChange={e => setStep(idx, e.target.value)} placeholder={T("Beschrijf de stap…")} className="flex-1 min-h-[64px]" />
+                                <IconButton icon="X" label={T("Verwijder stap")} size={16} onClick={() => set({ stappen: r.stappen.filter((_, j) => j !== idx) })} className="w-11 h-11 text-stone-400" />
                             </div>
                         ))}
                     </div>
-                    <Button size="sm" variant="ghost" icon="Plus" className="mt-1" onClick={() => set({ stappen: [...r.stappen, ''] })}>Stap</Button>
+                    <Button size="sm" variant="ghost" icon="Plus" className="mt-1" onClick={() => set({ stappen: [...r.stappen, ''] })}>{T("Stap")}</Button>
                 </div>
             </div>
         </Sheet>

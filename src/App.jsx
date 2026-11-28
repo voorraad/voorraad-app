@@ -5,6 +5,7 @@ import { useUi } from './state/ui.jsx';
 import { Toast, Button, IconButton, Sheet, metPunt } from './components/ui.jsx';
 import { isIos, standalone } from './lib/push.js';
 import { authFout } from './lib/authFout.js';
+import { t as T, taal, TALEN, kiesTaal } from './lib/i18n.js';
 const ICOON_VERSIE = '14'; // verhogen bij een nieuw app-icoon
 import { ItemSheet, ConsumeSheet } from './components/items.jsx';
 import { UrgentSheet } from './components/Urgent.jsx';
@@ -82,9 +83,9 @@ function Shell() {
             go('voorraad/' + typeOf(it)); ui.openItem(it.id);
             // iPhone opent een QR-code altijd in Safari, nooit in de app op het beginscherm: één keer uitleggen.
             let seen = false; try { seen = localStorage.getItem('tipQrIos') === '1'; localStorage.setItem('tipQrIos', '1'); } catch (e) {}
-            if (isIos() && !standalone() && !seen) setTimeout(() => ui.confirm({ title: 'Tip voor iPhone', message: 'Een QR-code die je met de camera scant, opent op iPhone altijd in Safari. Scan etiketten liever met de scanknop in de app (of houd het app-icoon ingedrukt → Scannen), dan blijf je in de app.', confirmLabel: 'Begrepen', hideCancel: true }), 800);
+            if (isIos() && !standalone() && !seen) setTimeout(() => ui.confirm({ title: T("Tip voor iPhone"), message: T("Een QR-code die je met de camera scant, opent op iPhone altijd in Safari. Scan etiketten liever met de scanknop in de app (of houd het app-icoon ingedrukt → Scannen), dan blijf je in de app."), confirmLabel: T("Begrepen"), hideCancel: true }), 800);
         }
-        else { go('voorraad'); actions.notify('Dit product staat niet (meer) in deze voorraad.', 'error'); }
+        else { go('voorraad'); actions.notify(T("Dit product staat niet (meer) in deze voorraad."), 'error'); }
     }, [route.page, route.sub, dataLoaded]);
     // Pushmelding 'verlopen / vervalt binnenkort' (#/eerst/<groep>): volledige lijst openen.
     useEffect(() => {
@@ -132,7 +133,7 @@ function Shell() {
         // iPhone ververst het icoon op het beginscherm nooit zelf: wie de app al had, krijgt één keer uitleg.
         // (Een nieuw toegevoegde app begint met lege opslag en heeft het nieuwe icoon al.)
         if (seenVersion && localStorage.getItem('icoon_versie') !== ICOON_VERSIE && isIos() && standalone())
-            setTimeout(() => ui.confirm({ title: 'Nieuw app-icoon', message: 'Je iPhone toont nog het oude icoon; dat kan de app niet zelf vervangen. Wil je het nieuwe? Houd het icoon ingedrukt → App verwijderen → Verwijder van beginscherm. Open daarna de app in Safari → Deel → Zet op beginscherm. Je gegevens blijven gewoon bewaard.', confirmLabel: 'Begrepen', hideCancel: true }), 1500);
+            setTimeout(() => ui.confirm({ title: T("Nieuw app-icoon"), message: T("Je iPhone toont nog het oude icoon; dat kan de app niet zelf vervangen. Wil je het nieuwe? Houd het icoon ingedrukt → App verwijderen → Verwijder van beginscherm. Open daarna de app in Safari → Deel → Zet op beginscherm. Je gegevens blijven gewoon bewaard."), confirmLabel: T("Begrepen"), hideCancel: true }), 1500);
         localStorage.setItem('icoon_versie', ICOON_VERSIE);
     }, [dataLoaded, meLoaded, globalSettings.onboardingLoaded]);
 
@@ -153,12 +154,12 @@ function Shell() {
     const openAdd = () => openForm({ type: page === 'voorraad' ? stockType : 'vriezer', nonce: Date.now() });
 
     const sub = page === 'meer' && subpageTitle(route.sub);
-    const title = sub || (page === 'voorraad' ? TYPE_BY_ID[stockType].label : page === 'lijst' ? 'Boodschappen' : page === 'menu' ? (menuTab === 'week' ? 'Weekmenu' : 'Recepten') : 'Instellingen');
+    const title = sub || (page === 'voorraad' ? TYPE_BY_ID[stockType].label : page === 'lijst' ? T("Boodschappen") : page === 'menu' ? (menuTab === 'week' ? T("Weekmenu") : T("Recepten")) : T("Instellingen"));
     const ownerAcc = accounts.find(a => a.id === ownerId);
     const counts = Object.fromEntries(types.map(t => [t.id, items.filter(i => typeOf(i) === t.id).length]));
 
     // Onderste balk: de voorraadtypes + boodschappen, met de + in het midden.
-    const bottom = [...types.map(t => ({ key: 'voorraad/' + t.id, label: t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: 'Lijst', icon: 'Cart', badge: openCount }] : [])];
+    const bottom = [...types.map(t => ({ key: 'voorraad/' + t.id, label: t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];
     const mid = Math.ceil(bottom.length / 2);
 
     const menuList = (
@@ -172,10 +173,10 @@ function Shell() {
             <BevestigBalk />
             {/* Hamburgermenu */}
             {drawer && (
-                <div className="fixed inset-0 z-50 print:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+                <div className="fixed inset-0 z-50 print:hidden" role="dialog" aria-modal="true" aria-label={T("Menu")}>
                     <div className="absolute inset-0 bg-stone-900/40 anim-fade" onClick={() => setDrawer(false)} />
                     <div className="absolute inset-y-0 left-0 w-[82%] max-w-xs bg-white dark:bg-stone-900 shadow-2xl flex flex-col anim-drawer pt-[env(safe-area-inset-top)]">
-                        <div className="flex items-center justify-between px-5 h-14"><Logo small /><IconButton icon="X" label="Menu sluiten" onClick={() => setDrawer(false)} className="-mr-2" /></div>
+                        <div className="flex items-center justify-between px-5 h-14"><Logo small /><IconButton icon="X" label={T("Menu sluiten")} onClick={() => setDrawer(false)} className="-mr-2" /></div>
                         {menuList}
                     </div>
                 </div>
@@ -184,15 +185,15 @@ function Shell() {
             {/* Kopbalk */}
             <header className="sticky top-0 z-30 bg-stone-50/85 dark:bg-stone-950/85 backdrop-blur-md print:hidden pt-[env(safe-area-inset-top)]">
                 <div className={cx('mx-auto px-4 h-14 flex items-center gap-2', 'max-w-7xl')}>
-                    {sub ? <IconButton icon="ChevronLeft" label="Terug" onClick={() => go('meer')} className="-ml-2" />
-                        : <IconButton icon="Menu" label="Menu openen" onClick={() => setDrawer(true)} className="-ml-2" />}
+                    {sub ? <IconButton icon="ChevronLeft" label={T("Terug")} onClick={() => go('meer')} className="-ml-2" />
+                        : <IconButton icon="Menu" label={T("Menu openen")} onClick={() => setDrawer(true)} className="-ml-2" />}
                     <h1 className={cx('text-xl font-bold text-stone-900 dark:text-white truncate', (page === 'voorraad' || page === 'lijst') && !sub && 'lg:hidden')}>{metPunt(title)}</h1>
                     {(page === 'voorraad' || page === 'lijst') && !sub && <span className="hidden lg:block"><Logo small /></span>}
                     {!onMenu && <nav className="hidden lg:flex items-center gap-1 ml-6">
                         {bottom.map(n => (
                             <a key={n.key} href={'#/' + n.key} className={cx('relative flex items-center gap-2 h-10 px-3.5 rounded-xl text-sm font-semibold transition-colors',
                                 activeKey === n.key ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-200' : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800')}>
-                                <Icon name={n.icon} size={18} />{n.key === 'lijst' ? 'Boodschappen' : n.label}
+                                <Icon name={n.icon} size={18} />{n.key === 'lijst' ? T("Boodschappen") : n.label}
                                 {n.badge > 0 && <span className="text-[11px] font-bold bg-teal-600 text-white rounded-full px-1.5">{n.badge}</span>}
                             </a>
                         ))}
@@ -202,14 +203,14 @@ function Shell() {
                     {accounts.length > 1 && <AccountButton acc={ownerAcc} isOwn={isOwnAccount} compact onClick={() => setSwitcher(true)} />}
                     
                     {isAdmin && (
-                        <button type="button" onClick={() => setAdminOpen(true)} aria-label="Admin: gebruikers wisselen" title="Admin: gebruikers, rechten en dashboard"
+                        <button type="button" onClick={() => setAdminOpen(true)} aria-label={T("Admin: gebruikers wisselen")} title={T("Admin: gebruikers, rechten en dashboard")}
                             className={cx('relative h-9 px-2.5 rounded-xl flex items-center gap-1.5 text-sm font-semibold transition-colors',
                                 isOwnAccount ? 'bg-purple-100 text-purple-700 hover:bg-purple-200 dark:bg-purple-900/40 dark:text-purple-200' : 'bg-purple-600 text-white hover:bg-purple-700')}>
-                            <Icon name="Users" size={17} /><span className="hidden sm:inline">Admin</span>
-                            {newUsers.length > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-stone-50 dark:ring-stone-950" title="Nieuwe gebruikers">{newUsers.length}</span>}
+                            <Icon name="Users" size={17} /><span className="hidden sm:inline">{T("Admin")}</span>
+                            {newUsers.length > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-stone-50 dark:ring-stone-950" title={T("Nieuwe gebruikers")}>{newUsers.length}</span>}
                         </button>
                     )}
-                    {me.showHelpButton && <IconButton icon="Help" label="Rondleiding" onClick={() => setShowTour(true)} className="text-red-500" />}
+                    {me.showHelpButton && <IconButton icon="Help" label={T("Rondleiding")} onClick={() => setShowTour(true)} className="text-red-500" />}
                 </div>
             </header>
 
@@ -223,7 +224,7 @@ function Shell() {
             </main>
 
             {/* Zwevende + (computer) */}
-            {!onMenu && canAdd && <button type="button" onClick={openAdd} aria-label="Product toevoegen" title="Product toevoegen"
+            {!onMenu && canAdd && <button type="button" onClick={openAdd} aria-label={T("Product toevoegen")} title={T("Product toevoegen")}
                 className="hidden lg:flex fixed bottom-8 right-8 z-40 w-16 h-16 rounded-full bg-teal-600 hover:bg-teal-700 active:scale-95 text-white shadow-xl shadow-teal-600/30 items-center justify-center transition print:hidden">
                 <Icon name="Plus" size={30} strokeWidth={2.5} />
             </button>}
@@ -233,7 +234,7 @@ function Shell() {
                 <div className="max-w-md mx-auto grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${bottom.length + (canAdd ? 1 : 0)}, minmax(0, 1fr))` }}>
                     {bottom.slice(0, mid).map(n => <NavBtn key={n.key} n={n} active={activeKey === n.key} />)}
                     {canAdd && <div className="flex justify-center">
-                        <button type="button" onClick={openAdd} aria-label="Product toevoegen" className="w-14 h-14 -mt-7 rounded-full bg-teal-600 hover:bg-teal-700 active:scale-95 text-white shadow-lg shadow-teal-600/30 flex items-center justify-center ring-4 ring-stone-50 dark:ring-stone-950 transition">
+                        <button type="button" onClick={openAdd} aria-label={T("Product toevoegen")} className="w-14 h-14 -mt-7 rounded-full bg-teal-600 hover:bg-teal-700 active:scale-95 text-white shadow-lg shadow-teal-600/30 flex items-center justify-center ring-4 ring-stone-50 dark:ring-stone-950 transition">
                             <Icon name="Plus" size={28} strokeWidth={2.5} />
                         </button>
                     </div>}
@@ -243,10 +244,10 @@ function Shell() {
 
             {switcher && <AccountSwitcher onClose={() => setSwitcher(false)} />}
             {isAdmin && (
-                <Sheet open={adminOpen} onClose={() => setAdminOpen(false)} size="lg" title="Admin"
-                    subtitle={isOwnAccount ? 'Je bekijkt je eigen voorraad' : `Je bekijkt de voorraad van ${(ownerAcc && ownerAcc.label) || 'een andere gebruiker'}`}>
-                    {!isOwnAccount && <Button variant="secondary" icon="Home" block className="mb-3" onClick={() => { actions.switchAccount(user.uid); setAdminOpen(false); }}>Terug naar mijn eigen voorraad</Button>}
-                    <Button variant="soft" icon="Lock" block className="mb-3" onClick={() => { setAdminOpen(false); go('admin'); }}>Naar de volledige beheerpagina</Button>
+                <Sheet open={adminOpen} onClose={() => setAdminOpen(false)} size="lg" title={T("Admin")}
+                    subtitle={isOwnAccount ? T("Je bekijkt je eigen voorraad") : T("Je bekijkt de voorraad van {0}", (ownerAcc && ownerAcc.label) || 'een andere gebruiker')}>
+                    {!isOwnAccount && <Button variant="secondary" icon="Home" block className="mb-3" onClick={() => { actions.switchAccount(user.uid); setAdminOpen(false); }}>{T("Terug naar mijn eigen voorraad")}</Button>}
+                    <Button variant="soft" icon="Lock" block className="mb-3" onClick={() => { setAdminOpen(false); go('admin'); }}>{T("Naar de volledige beheerpagina")}</Button>
                     <UserList onNavigate={() => setAdminOpen(false)} />
                 </Sheet>
             )}
@@ -310,24 +311,24 @@ function NavMenu({ activeKey, types, counts, menuTabs, openCount, onSwitch, owne
                 {onSwitch && <div className="pb-2"><AccountButton acc={ownerAcc} isOwn={isOwn} onClick={onSwitch} /></div>}
                 <Head>Voorraad</Head>
                 {types.map(t => <Item key={t.id} k={'voorraad/' + t.id} icon={t.icon} label={t.label} right={count(counts[t.id])} />)}
-                {canSee('lijst') && <Item k="lijst" icon="Cart" label="Boodschappen" right={openCount > 0 ? <span className="text-xs font-bold bg-teal-600 text-white rounded-full px-2 py-0.5">{openCount}</span> : null} />}
-                {menuTabs.length > 0 && <Head>Koken</Head>}
-                {menuTabs.includes('week') && <Item k="menu/week" icon="Calendar" label="Weekmenu" />}
-                {menuTabs.includes('recepten') && <Item k="menu/recepten" icon="Book" label="Recepten" />}
-                <Head>Meer</Head>
-                {canSee('stats') && <Item k="meer/statistieken" icon="Chart" label="Statistieken" />}
-                {canSee('delen') && <Item k="meer/delen" icon="Users" label="Delen" />}
-                <Item k="meer" icon="Settings" label="Instellingen" />
-                {isAdmin && <Item k="admin" icon="Lock" label="Beheerpagina" />}
+                {canSee('lijst') && <Item k="lijst" icon="Cart" label={T("Boodschappen")} right={openCount > 0 ? <span className="text-xs font-bold bg-teal-600 text-white rounded-full px-2 py-0.5">{openCount}</span> : null} />}
+                {menuTabs.length > 0 && <Head>{T("Koken")}</Head>}
+                {menuTabs.includes('week') && <Item k="menu/week" icon="Calendar" label={T("Weekmenu")} />}
+                {menuTabs.includes('recepten') && <Item k="menu/recepten" icon="Book" label={T("Recepten")} />}
+                <Head>{T("Meer")}</Head>
+                {canSee('stats') && <Item k="meer/statistieken" icon="Chart" label={T("Statistieken")} />}
+                {canSee('delen') && <Item k="meer/delen" icon="Users" label={T("Delen")} />}
+                <Item k="meer" icon="Settings" label={T("Instellingen")} />
+                {isAdmin && <Item k="admin" icon="Lock" label={T("Beheerpagina")} />}
                 <button type="button" onClick={() => setShowNews(true)} className="w-full flex items-center gap-3 h-11 px-3 rounded-xl font-medium text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
-                    <Icon name="Sparkles" size={20} />Wat is er nieuw
+                    <Icon name="Sparkles" size={20} />{T("Wat is er nieuw")}
                 </button>
             </nav>
             <div className="p-3 border-t border-stone-100 dark:border-stone-800 flex items-center gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <Avatar user={user} />
                 <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{user.displayName || user.email}</p><p className="text-xs text-stone-400 truncate">{user.email}</p></div>
-                <IconButton icon={me.darkMode ? 'Sun' : 'Moon'} label="Thema wisselen" onClick={actions.toggleDark} />
-                <IconButton icon="LogOut" label="Uitloggen" className="hover:text-red-600" onClick={actions.logout} />
+                <IconButton icon={me.darkMode ? 'Sun' : 'Moon'} label={T("Thema wisselen")} onClick={actions.toggleDark} />
+                <IconButton icon="LogOut" label={T("Uitloggen")} className="hover:text-red-600" onClick={actions.logout} />
             </div>
         </>
     );
@@ -338,7 +339,7 @@ function AccountButton({ acc, isOwn, onClick, compact }) {
         <button type="button" onClick={onClick} className={cx('flex items-center gap-2 rounded-xl text-left transition-colors', compact ? 'h-9 px-2.5 max-w-[10rem]' : 'w-full h-12 px-3',
             isOwn ? 'bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700' : 'bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-200')}>
             <Icon name={isOwn ? 'Home' : 'Users'} size={16} className="flex-shrink-0" />
-            <span className="text-sm font-semibold truncate flex-1">{compact ? (isOwn ? 'Mijn' : (acc && acc.label || '').split('@')[0]) : (acc ? acc.label : 'Mijn voorraad')}</span>
+            <span className="text-sm font-semibold truncate flex-1">{compact ? (isOwn ? T("Mijn") : (acc && acc.label || '').split('@')[0]) : (acc ? acc.label : T("Mijn voorraad"))}</span>
             <Icon name="ChevronDown" size={14} className="flex-shrink-0 opacity-60" />
         </button>
     );
@@ -350,12 +351,12 @@ function AccountSwitcher({ onClose }) {
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true">
             <div className="absolute inset-0 bg-stone-900/40" onClick={onClose} />
             <div className="relative w-full sm:max-w-sm bg-white dark:bg-stone-900 rounded-t-3xl sm:rounded-2xl p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] anim-sheet">
-                <p className="px-3 pt-2 pb-2 font-bold">Welke voorraad?</p>
+                <p className="px-3 pt-2 pb-2 font-bold">{T("Welke voorraad?")}</p>
                 {accounts.map(a => (
                     <button key={a.id} type="button" onClick={() => { if (a.id !== ownerId) actions.switchAccount(a.id); onClose(); }}
                         className={cx('w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left', a.id === ownerId ? 'bg-teal-50 dark:bg-teal-950/50' : 'hover:bg-stone-50 dark:hover:bg-stone-800')}>
                         <Icon name={a.id === user.uid ? 'Home' : 'Users'} size={18} className="text-stone-500" />
-                        <span className="flex-1 min-w-0"><span className="block font-medium truncate">{a.label}</span>{a.id !== user.uid && <span className="block text-xs text-stone-400">{a.viaAdmin ? 'via admin' : 'gedeeld met jou'}</span>}</span>
+                        <span className="flex-1 min-w-0"><span className="block font-medium truncate">{a.label}</span>{a.id !== user.uid && <span className="block text-xs text-stone-400">{a.viaAdmin ? T("via admin") : T("gedeeld met jou")}</span>}</span>
                         {a.id === ownerId && <Icon name="Check" size={18} className="text-teal-600" />}
                     </button>
                 ))}
@@ -390,7 +391,7 @@ function CenterCard({ children }) {
 function Splash() {
     return (
         <div className="min-h-dvh flex items-center justify-center bg-stone-50 dark:bg-stone-950">
-            <img src="./icon_192x192.png?v=14" alt="Voorraad. wordt geladen" className="w-16 h-16 rounded-2xl animate-pulse" />
+            <img src="./icon_192x192.png?v=14" alt={T("Voorraad. wordt geladen")} className="w-16 h-16 rounded-2xl animate-pulse" />
         </div>
     );
 }
@@ -408,47 +409,50 @@ function Login() {
     const submit = (e) => {
         e.preventDefault();
         if (modus === 'in') doe(() => actions.loginEmail(email, pw));
-        else if (modus === 'nieuw') { if (pw.length < 8) { setFout('Kies een wachtwoord van minstens 8 tekens.'); return; } doe(() => actions.registreer(naam, email, pw)); }
-        else if (modus === 'vergeten') doe(async () => { await actions.wachtwoordVergeten(email); setInfo('Als er een account met dit adres bestaat, krijg je zo een mail om een nieuw wachtwoord te kiezen. Kijk ook in je spam.'); });
+        else if (modus === 'nieuw') { if (pw.length < 8) { setFout(T("Kies een wachtwoord van minstens 8 tekens.")); return; } doe(() => actions.registreer(naam, email, pw)); }
+        else if (modus === 'vergeten') doe(async () => { await actions.wachtwoordVergeten(email); setInfo(T("Als er een account met dit adres bestaat, krijg je zo een mail om een nieuw wachtwoord te kiezen. Kijk ook in je spam.")); });
     };
     const veld = 'w-full h-12 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 outline-none focus:border-teal-500 text-[15px]';
     const knop = 'w-full h-12 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 font-semibold flex items-center justify-center gap-3 shadow-sm hover:shadow';
     return (
         <CenterCard>
+            <div className="flex justify-center gap-1 -mt-2 mb-4" role="group" aria-label={T("Taal")}>
+                {TALEN.map(x => <button key={x.id} type="button" onClick={() => x.id !== taal && kiesTaal(x.id)} aria-pressed={x.id === taal} className={'px-2.5 py-1 rounded-full text-xs font-semibold ' + (x.id === taal ? 'bg-teal-600 text-white' : 'text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800')}>{x.id.toUpperCase()}</button>)}
+            </div>
             <div className="flex justify-center mb-6"><img src="./icon_512x512.png" alt="" className="w-20 h-20 rounded-3xl shadow-lg" /></div>
             <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-white">Voorraad<span className="text-teal-600">.</span></h1>
-            <p className="text-stone-500 dark:text-stone-400 mt-2 mb-8">Weet wat er in je vriezer, frigo en kast zit, en gooi minder weg.</p>
+            <p className="text-stone-500 dark:text-stone-400 mt-2 mb-8">{T("Weet wat er in je vriezer, frigo en kast zit, en gooi minder weg.")}</p>
             {!modus ? (
                 <div className="space-y-3">
                     <button type="button" onClick={actions.login} className={knop}>
                         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" /><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" /><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" /><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" /></svg>
-                        Inloggen met Google
+                        {T("Inloggen met Google")}
                     </button>
                     {globalSettings.login && globalSettings.login.microsoft && (
                         <button type="button" onClick={actions.loginMicrosoft} className={knop}>
                             <svg width="18" height="18" viewBox="0 0 23 23" aria-hidden="true"><path fill="#f35325" d="M1 1h10v10H1z" /><path fill="#81bc06" d="M12 1h10v10H12z" /><path fill="#05a6f0" d="M1 12h10v10H1z" /><path fill="#ffba08" d="M12 12h10v10H12z" /></svg>
-                            Inloggen met Microsoft
+                            {T("Inloggen met Microsoft")}
                         </button>
                     )}
-                    <button type="button" onClick={() => setModus('in')} className={knop}><Icon name="Message" size={19} className="text-stone-500" />Inloggen met e-mail</button>
-                    <p className="text-sm text-stone-500 pt-2">Nog geen account? <button type="button" onClick={() => setModus('nieuw')} className="font-semibold text-teal-700 dark:text-teal-300">Maak er een</button></p>
+                    <button type="button" onClick={() => setModus('in')} className={knop}><Icon name="Message" size={19} className="text-stone-500" />{T("Inloggen met e-mail")}</button>
+                    <p className="text-sm text-stone-500 pt-2">{T("Nog geen account?")} <button type="button" onClick={() => setModus('nieuw')} className="font-semibold text-teal-700 dark:text-teal-300">{T("Maak er een")}</button></p>
                 </div>
             ) : (
                 <form onSubmit={submit} className="space-y-3 text-left">
-                    <p className="font-semibold text-stone-800 dark:text-stone-100 text-center">{modus === 'in' ? 'Inloggen met e-mail' : modus === 'nieuw' ? 'Account maken' : 'Wachtwoord vergeten'}</p>
-                    {modus === 'nieuw' && <input className={veld} value={naam} onChange={e => setNaam(e.target.value)} placeholder="Je naam" autoComplete="name" />}
-                    <input className={veld} type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="E-mailadres" autoComplete="email" />
-                    {modus !== 'vergeten' && <input className={veld} type="password" required value={pw} onChange={e => setPw(e.target.value)} placeholder={modus === 'nieuw' ? 'Kies een wachtwoord (min. 8 tekens)' : 'Wachtwoord'} autoComplete={modus === 'nieuw' ? 'new-password' : 'current-password'} />}
+                    <p className="font-semibold text-stone-800 dark:text-stone-100 text-center">{modus === 'in' ? T("Inloggen met e-mail") : modus === 'nieuw' ? T("Account maken") : T("Wachtwoord vergeten")}</p>
+                    {modus === 'nieuw' && <input className={veld} value={naam} onChange={e => setNaam(e.target.value)} placeholder={T("Je naam")} autoComplete="name" />}
+                    <input className={veld} type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={T("E-mailadres")} autoComplete="email" />
+                    {modus !== 'vergeten' && <input className={veld} type="password" required value={pw} onChange={e => setPw(e.target.value)} placeholder={modus === 'nieuw' ? T("Kies een wachtwoord (min. 8 tekens)") : T("Wachtwoord")} autoComplete={modus === 'nieuw' ? 'new-password' : 'current-password'} />}
                     {fout && <p className="text-sm text-red-600" role="alert">{fout}</p>}
                     {info && <p className="text-sm text-teal-700 dark:text-teal-300">{info}</p>}
-                    <Button type="submit" block disabled={busy}>{busy ? 'Even geduld…' : modus === 'in' ? 'Inloggen' : modus === 'nieuw' ? 'Account maken' : 'Stuur me een mail'}</Button>
+                    <Button type="submit" block disabled={busy}>{busy ? T("Even geduld…") : modus === 'in' ? T("Inloggen") : modus === 'nieuw' ? T("Account maken") : T("Stuur me een mail")}</Button>
                     <div className="flex justify-between text-sm pt-1">
-                        <button type="button" onClick={() => { setModus(null); setFout(''); setInfo(''); }} className="text-stone-500">← Terug</button>
-                        {modus === 'in' && <button type="button" onClick={() => { setModus('vergeten'); setFout(''); }} className="font-semibold text-teal-700 dark:text-teal-300">Wachtwoord vergeten?</button>}
-                        {modus === 'vergeten' && <button type="button" onClick={() => { setModus('in'); setInfo(''); }} className="font-semibold text-teal-700 dark:text-teal-300">Inloggen</button>}
-                        {modus === 'nieuw' && <button type="button" onClick={() => setModus('in')} className="font-semibold text-teal-700 dark:text-teal-300">Ik heb al een account</button>}
+                        <button type="button" onClick={() => { setModus(null); setFout(''); setInfo(''); }} className="text-stone-500">{T("← Terug")}</button>
+                        {modus === 'in' && <button type="button" onClick={() => { setModus('vergeten'); setFout(''); }} className="font-semibold text-teal-700 dark:text-teal-300">{T("Wachtwoord vergeten?")}</button>}
+                        {modus === 'vergeten' && <button type="button" onClick={() => { setModus('in'); setInfo(''); }} className="font-semibold text-teal-700 dark:text-teal-300">{T("Inloggen")}</button>}
+                        {modus === 'nieuw' && <button type="button" onClick={() => setModus('in')} className="font-semibold text-teal-700 dark:text-teal-300">{T("Ik heb al een account")}</button>}
                     </div>
-                    {modus === 'nieuw' && <p className="text-xs text-stone-400">Je krijgt een mail om je e-mailadres te bevestigen.</p>}
+                    {modus === 'nieuw' && <p className="text-xs text-stone-400">{T("Je krijgt een mail om je e-mailadres te bevestigen.")}</p>}
                 </form>
             )}
         </CenterCard>
@@ -465,9 +469,9 @@ function BevestigBalk() {
         <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 text-sm print:hidden">
             <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <Icon name="Message" size={16} className="text-amber-600 flex-shrink-0" />
-                <p className="flex-1 min-w-[12rem]"><b>Bevestig je e-mailadres.</b> We stuurden een mail naar {user.email}. Pas daarna kan je uitnodigingen en gedeelde voorraden gebruiken.{msg && <span className="block text-xs text-amber-800 dark:text-amber-200">{msg}</span>}</p>
-                <button type="button" disabled={busy} className="font-semibold text-amber-800 dark:text-amber-200" onClick={async () => { setBusy(true); try { await actions.stuurBevestiging(); setMsg('Opnieuw verstuurd. Kijk ook in je spam.'); } catch (e) { setMsg(authFout(e)); } setBusy(false); }}>Opnieuw sturen</button>
-                <button type="button" disabled={busy} className="h-8 px-3 rounded-lg bg-amber-600 text-white font-semibold" onClick={async () => { setBusy(true); const ok = await actions.controleerBevestiging().catch(() => false); if (!ok) setMsg('Nog niet bevestigd. Klik eerst op de link in de mail.'); setBusy(false); }}>Ik heb bevestigd</button>
+                <p className="flex-1 min-w-[12rem]"><b>{T("Bevestig je e-mailadres.")}</b> {T("We stuurden een mail naar")} {user.email}{T(". Pas daarna kan je uitnodigingen en gedeelde voorraden gebruiken.")}{msg && <span className="block text-xs text-amber-800 dark:text-amber-200">{msg}</span>}</p>
+                <button type="button" disabled={busy} className="font-semibold text-amber-800 dark:text-amber-200" onClick={async () => { setBusy(true); try { await actions.stuurBevestiging(); setMsg(T("Opnieuw verstuurd. Kijk ook in je spam.")); } catch (e) { setMsg(authFout(e)); } setBusy(false); }}>{T("Opnieuw sturen")}</button>
+                <button type="button" disabled={busy} className="h-8 px-3 rounded-lg bg-amber-600 text-white font-semibold" onClick={async () => { setBusy(true); const ok = await actions.controleerBevestiging().catch(() => false); if (!ok) setMsg(T("Nog niet bevestigd. Klik eerst op de link in de mail.")); setBusy(false); }}>{T("Ik heb bevestigd")}</button>
             </div>
         </div>
     );
@@ -480,8 +484,8 @@ function Maintenance() {
         <CenterCard>
             <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-4"><Icon name="Wrench" size={30} /></div>
             <h1 className="text-xl font-bold">{metPunt('Even onderhoud')}</h1>
-            <p className="text-stone-500 mt-2 mb-6">We werken aan een update. Probeer het straks opnieuw.</p>
-            <Button variant="ghost" icon="LogOut" onClick={actions.logout}>Uitloggen</Button>
+            <p className="text-stone-500 mt-2 mb-6">{T("We werken aan een update. Probeer het straks opnieuw.")}</p>
+            <Button variant="ghost" icon="LogOut" onClick={actions.logout}>{T("Uitloggen")}</Button>
         </CenterCard>
     );
 }
@@ -493,8 +497,8 @@ function Blocked() {
         <CenterCard>
             <div className="w-16 h-16 mx-auto rounded-2xl bg-red-100 text-red-700 flex items-center justify-center mb-4"><Icon name="Lock" size={30} /></div>
             <h1 className="text-xl font-bold">{metPunt('Account geblokkeerd')}</h1>
-            <p className="text-stone-500 mt-2 mb-6">Je account is uitgeschakeld door de beheerder.</p>
-            <Button variant="ghost" icon="LogOut" onClick={actions.logout}>Uitloggen</Button>
+            <p className="text-stone-500 mt-2 mb-6">{T("Je account is uitgeschakeld door de beheerder.")}</p>
+            <Button variant="ghost" icon="LogOut" onClick={actions.logout}>{T("Uitloggen")}</Button>
         </CenterCard>
     );
 }
@@ -508,8 +512,8 @@ function AlsBalk() {
         <div className="sticky top-0 z-40 bg-purple-700 text-white text-sm print:hidden pt-[env(safe-area-inset-top)]">
             <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3">
                 <Icon name="Eye" size={17} className="flex-shrink-0" />
-                <p className="flex-1 min-w-0 truncate">Je bekijkt de app als <b>{naam}</b>, met zijn of haar rechten.</p>
-                <button type="button" onClick={async () => { await actions.stopAls(); go('admin'); }} className="h-8 px-3 rounded-lg bg-white/20 hover:bg-white/30 font-semibold flex-shrink-0">Stoppen</button>
+                <p className="flex-1 min-w-0 truncate">{T("Je bekijkt de app als")} <b>{naam}</b>{T(", met zijn of haar rechten.")}</p>
+                <button type="button" onClick={async () => { await actions.stopAls(); go('admin'); }} className="h-8 px-3 rounded-lg bg-white/20 hover:bg-white/30 font-semibold flex-shrink-0">{T("Stoppen")}</button>
             </div>
         </div>
     );

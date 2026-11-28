@@ -1,6 +1,7 @@
 import { decodeEan } from './ean.js';
 import { loadScript, guessProduct } from './utils.js';
 import { db } from './firebase.js';
+import { t as T } from './i18n.js';
 
 // ---------- Camera-scanner ----------
 // 1) BarcodeDetector van de browser (Chrome/Android), 2) ZXing via CDN (o.a. iPhone),
@@ -13,7 +14,7 @@ function loadZxing() {
         zxingPromise = (async () => {
             for (const src of ZXING) {
                 try {
-                    await Promise.race([loadScript(src), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))]);
+                    await Promise.race([loadScript(src), new Promise((_, rej) => setTimeout(() => rej(new Error(T("timeout"))), 8000))]);
                     if (window.ZXing) return window.ZXing;
                 } catch (e) { /* volgende proberen */ }
             }
@@ -34,7 +35,7 @@ async function nativeDetector() {
 }
 
 export async function startScanner(video, onCode, onStatus = () => { }) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Je browser geeft geen toegang tot de camera.');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error(T("Je browser geeft geen toegang tot de camera."));
     const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
     video.srcObject = stream;
     video.setAttribute('playsinline', ''); video.muted = true;

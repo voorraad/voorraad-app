@@ -1,16 +1,17 @@
 import { auth } from './firebase.js';
+import { t as T } from './i18n.js';
 
 // Aanroepen naar de eigen server (publiek adres = settings/push.fotoUrl), met het Firebase-token.
 export async function serverApi(server, pad, method = 'GET', body) {
-    if (!server) throw new Error('De server is niet bereikbaar vanaf het internet.');
+    if (!server) throw new Error(T("De server is niet bereikbaar vanaf het internet."));
     const token = await auth.currentUser.getIdToken();
     const res = await fetch(server.replace(/\/$/, '') + pad, {
         method, headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined
     });
     const j = await res.json().catch(() => ({}));
-    if (res.status === 404) throw new Error('Werk eerst de server bij (versie 2.0.0 nodig).');
-    if (!res.ok) throw new Error(j.fout || 'Server gaf fout ' + res.status);
+    if (res.status === 404) throw new Error(T("Werk eerst de server bij (versie 2.0.0 nodig)."));
+    if (!res.ok) throw new Error(j.fout || T("Server gaf fout ") + res.status);
     return j;
 }
 
