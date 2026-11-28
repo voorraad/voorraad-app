@@ -398,7 +398,8 @@ function Splash() {
 
 function Login() {
     const { actions, globalSettings } = useStore();
-    const [modus, setModus] = useState(null); // null | 'in' | 'nieuw' | 'vergeten'
+    // Vanaf de website: ?start=nieuw opent meteen 'Account maken', ?start=in het inlogformulier.
+    const [modus, setModus] = useState(() => { try { const s = new URLSearchParams(location.search).get('start'); return s === 'nieuw' || s === 'in' ? s : null; } catch (e) { return null; } }); // null | 'in' | 'nieuw' | 'vergeten'
     const [naam, setNaam] = useState('');
     const [email, setEmail] = useState('');
     const [pw, setPw] = useState('');
