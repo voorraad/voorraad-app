@@ -14,6 +14,8 @@ const SLEUTEL = 'voorraad_taal';
 
 function eersteTaal() {
     try { const s = localStorage.getItem(SLEUTEL); if (s && TALEN.some(x => x.id === s)) return s; } catch (e) { }
+    // Vanaf de website (?taal=fr): enkel als er op dit toestel nog geen keuze is.
+    try { const q = new URLSearchParams(location.search).get('taal'); if (q && TALEN.some(x => x.id === q)) return q; } catch (e) { }
     const n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'nl').slice(0, 2).toLowerCase();
     return n === 'fr' ? 'fr' : n === 'en' ? 'en' : 'nl';
 }

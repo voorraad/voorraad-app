@@ -1,5 +1,7 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Zonder winkel": "No shop",
+"Overig": "Other",
 "Ingesteld door de beheerder": "Set by the administrator",
 "Minimum": "Minimum",
 "ingevroren {0}": "frozen {0}",

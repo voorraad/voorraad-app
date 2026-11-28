@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorraad. · Weet wat er in je vriezer zit</title>
+<meta name="description" content="Voorraad. houdt je vriezer, frigo en voorraadkast bij, zegt wat eerst op moet en maakt je boodschappenlijst. Zo gooi je minder weg.">
+<meta name="theme-color" content="#fafaf9">
+<meta property="og:title" content="Voorraad. · Weet wat er in je vriezer zit">
+<meta property="og:description" content="Vriezer, frigo en voorraadkast in één app. Zie wat eerst op moet en gooi minder weg.">
+<meta property="og:image" content="img/voorraad-nl.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fafaf9; --card: #fff; --ink: #1c1917; --ink2: #57534e; --ink3: #a8a29e; --line: #e7e5e4;
+  --teal: #0d9488; --teal-d: #0f766e; --teal-l: #ccfbf1; --teal-xl: #f0fdfa;
+  --orange: #f97316; --red: #ef4444; --amber: #f59e0b;
+  --r: 20px; --shadow: 0 1px 2px rgba(28,25,23,.04), 0 8px 24px rgba(28,25,23,.06);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.dot { color: var(--teal); }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -0.025em; margin: 0; }
+h1 { font-size: clamp(2.4rem, 5.6vw, 4rem); font-weight: 800; }
+h2 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); font-weight: 800; }
+h3 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+p { margin: 0; }
+.lead { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--ink2); }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--teal-d); }
+.btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 14px; font-weight: 700; font-size: 1rem; text-decoration: none; border: 0; cursor: pointer; transition: transform .15s, box-shadow .15s, background .15s; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--teal); color: #fff; box-shadow: 0 6px 18px rgba(13,148,136,.28); }
+.btn-primary:hover { background: var(--teal-d); }
+.btn-ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.btn-sm { height: 40px; padding: 0 16px; font-size: .9rem; border-radius: 12px; }
+
+/* Navigatie */
+nav { position: sticky; top: 0; z-index: 20; background: rgba(250,250,249,.85); backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+nav.scrolled { border-color: var(--line); }
+nav .wrap { display: flex; align-items: center; gap: 16px; height: 68px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.3rem; letter-spacing: -0.02em; text-decoration: none; }
+.logo img { width: 36px; height: 36px; border-radius: 10px; box-shadow: var(--shadow); }
+.nav-links { display: flex; gap: 22px; margin-left: 24px; font-size: .95rem; font-weight: 500; color: var(--ink2); }
+.nav-links a { text-decoration: none; }
+.nav-links a:hover { color: var(--ink); }
+.spacer { flex: 1; }
+.lang { display: flex; gap: 2px; background: #f5f5f4; border-radius: 999px; padding: 3px; }
+.lang button { border: 0; background: transparent; font: inherit; font-size: .75rem; font-weight: 700; padding: 5px 9px; border-radius: 999px; color: var(--ink2); cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+.login-link { white-space: nowrap; font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--ink2); }
+@media (max-width: 860px) { .nav-links { display: none; } }
+@media (max-width: 560px) { nav .btn-sm { display: none; } nav .wrap { gap: 12px; } }
+
+/* Hero */
+.hero { padding: 64px 0 40px; overflow: hidden; }
+.hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+.hero p.lead { margin: 22px 0 32px; max-width: 34em; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.trust { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .9rem; color: var(--ink2); }
+.trust span { display: inline-flex; align-items: center; gap: 6px; }
+.trust svg { color: var(--teal); flex: none; }
+.phone-stage { position: relative; display: flex; justify-content: center; }
+.phone-stage::before { content: ""; position: absolute; inset: 8% -10% 0; background: radial-gradient(closest-side, var(--teal-l), transparent); z-index: -1; }
+.phone { width: min(320px, 78vw); border-radius: 44px; background: #1c1917; padding: 10px; box-shadow: 0 30px 60px rgba(28,25,23,.25), 0 0 0 1px rgba(255,255,255,.06) inset; }
+.phone img { border-radius: 34px; width: 100%; height: auto; aspect-ratio: 390/780; object-fit: cover; object-position: top; background: #fafaf9; }
+.float { position: absolute; background: #fff; border-radius: 16px; box-shadow: 0 12px 30px rgba(28,25,23,.14); padding: 12px 14px; font-size: .85rem; display: flex; align-items: center; gap: 10px; }
+.float b { display: block; font-size: .9rem; }
+.float .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex: none; }
+.f1 { left: -6%; top: 18%; } .f2 { right: -4%; bottom: 14%; }
+@media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } .hero { padding-top: 36px; } .f1 { left: 0; } .f2 { right: 0; } }
+
+/* Secties */
+section { padding: 88px 0; }
+.center { text-align: center; }
+.section-head { max-width: 680px; margin: 0 auto 48px; }
+.section-head p { margin-top: 14px; }
+
+.problems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.problem { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 26px; }
+.problem .emoji { font-size: 30px; }
+.problem h3 { margin: 14px 0 8px; }
+.problem p { color: var(--ink2); font-size: .97rem; }
+@media (max-width: 800px) { .problems { grid-template-columns: 1fr; } }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.split + .split { margin-top: 96px; }
+.split.rev .split-img { order: 2; }
+.split-img { display: flex; justify-content: center; }
+.split-img .phone { width: min(290px, 74vw); }
+.split h2 { margin: 12px 0 16px; }
+.checks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+.checks li { display: flex; gap: 12px; color: var(--ink2); }
+.checks li::before { content: ""; flex: none; width: 22px; height: 22px; margin-top: 2px; border-radius: 999px; background: var(--teal-l) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/13px no-repeat; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; font-size: .88rem; font-weight: 600; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+.legend i { width: 4px; height: 16px; border-radius: 4px; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 36px; } .split.rev .split-img { order: 0; } }
+
+.band { background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.feat { border-radius: var(--r); padding: 22px; background: var(--bg); border: 1px solid var(--line); }
+.feat .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: #fff; border: 1px solid var(--line); margin-bottom: 14px; }
+.feat p { color: var(--ink2); font-size: .94rem; margin-top: 6px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+.step { position: relative; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 26px; }
+.step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--teal); color: #fff; font-weight: 800; margin-bottom: 14px; }
+.step p { color: var(--ink2); font-size: .95rem; margin-top: 6px; }
+@media (max-width: 800px) { .steps { grid-template-columns: 1fr; } }
+
+/* Prijzen */
+.prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; max-width: 980px; margin: 0 auto; }
+.price { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 28px; display: flex; flex-direction: column; }
+.price.top { border: 2px solid var(--teal); box-shadow: 0 16px 40px rgba(13,148,136,.14); position: relative; }
+.price.top::after { content: attr(data-badge); position: absolute; top: -13px; left: 24px; background: var(--teal); color: #fff; font-size: .75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.price .amount { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; margin: 10px 0 4px; }
+.price .amount small { font-size: .95rem; font-weight: 600; color: var(--ink2); letter-spacing: 0; }
+.price .desc { color: var(--ink2); font-size: .94rem; min-height: 3em; }
+.price ul { list-style: none; padding: 0; margin: 18px 0 24px; display: grid; gap: 9px; font-size: .92rem; flex: 1; }
+.price li { display: flex; gap: 10px; }
+.price li::before { content: "✓"; color: var(--teal); font-weight: 800; }
+.price li.no { color: var(--ink3); }
+.price li.no::before { content: "–"; color: var(--ink3); }
+.trial { max-width: 640px; margin: 0 auto 28px; text-align: center; background: var(--teal-xl); border: 1px solid var(--teal-l); color: var(--teal-d); font-weight: 600; border-radius: 14px; padding: 12px 16px; }
+.price-note { text-align: center; color: var(--ink2); font-size: .9rem; margin-top: 22px; }
+
+/* FAQ */
+.faq { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+details { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 0 20px; }
+summary { cursor: pointer; list-style: none; padding: 18px 0; font-weight: 650; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-size: 1.3rem; line-height: 1; color: var(--teal); transition: transform .2s; }
+details[open] summary::after { transform: rotate(45deg); }
+details p { color: var(--ink2); padding-bottom: 18px; }
+
+.final { background: var(--ink); color: #fff; border-radius: 32px; padding: 64px 32px; text-align: center; }
+.final p { color: #d6d3d1; margin: 16px auto 30px; max-width: 34em; }
+
+footer { padding: 40px 0 56px; color: var(--ink2); font-size: .9rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--ink); }
+
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .btn:hover { transform: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="logo" href="#"><img src="../icon_192x192.png" alt=""><span>Voorraad<span class="dot">.</span></span></a>
+    <div class="nav-links">
+      <a href="#functies" data-i="nav.functies">Functies</a>
+      <a href="#prijzen" data-i="nav.prijzen">Prijzen</a>
+      <a href="#vragen" data-i="nav.vragen">Vragen</a>
+    </div>
+    <div class="spacer"></div>
+    <div class="lang" role="group" aria-label="Taal / Langue / Language">
+      <button type="button" data-lang="nl">NL</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button>
+    </div>
+    <a class="login-link" data-app="in" href="../" data-i="nav.login">Inloggen</a>
+    <a class="btn btn-primary btn-sm" data-app="nieuw" href="../" data-i="nav.start">Gratis beginnen</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow" data-i="hero.eyebrow">Vriezer · frigo · voorraadkast</span>
+      <h1 style="margin-top:14px" data-i="hero.title" data-html>Weet wat er in je vriezer zit<span class="dot">.</span></h1>
+      <p class="lead" data-i="hero.lead">Voorraad. houdt bij wat je in huis hebt, zegt wat eerst op moet en zet wat bijna op is vanzelf op je boodschappenlijst. Zo gooi je minder weg, en koop je niets meer dubbel.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" data-app="nieuw" href="../" data-i="hero.cta">Gratis beginnen</a>
+        <a class="btn btn-ghost" href="#functies" data-i="hero.more">Zo werkt het</a>
+      </div>
+      <div class="trust">
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span data-i="hero.t1">Geen app store nodig</span></span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span data-i="hero.t2">iPhone, Android en computer</span></span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span data-i="hero.t3">Samen met je gezin</span></span>
+      </div>
+    </div>
+    <div class="phone-stage">
+      <div class="phone"><img data-shot="voorraad" src="img/voorraad-nl.jpg" alt="" width="390" height="780"></div>
+      <div class="float f1"><span class="ico" style="background:#fee2e2">⚠️</span><span><b data-i="float1.t">Eerst opmaken</b><span data-i="float1.s">Kippenfilet vervalt morgen</span></span></div>
+      <div class="float f2"><span class="ico" style="background:var(--teal-l)">🛒</span><span><b data-i="float2.t">Op je lijstje gezet</b><span data-i="float2.s">Melk is bijna op</span></span></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <h2 data-i="prob.title">Herkenbaar?</h2>
+    </div>
+    <div class="problems">
+      <div class="problem reveal"><div class="emoji">🧊</div><h3 data-i="prob1.t">"Wat zit er nog in de vriezer?"</h3><p data-i="prob1.p">Onderaan ligt een zak zonder etiket, al sinds vorige winter. Niemand weet nog wat erin zit.</p></div>
+      <div class="problem reveal"><div class="emoji">🥛</div><h3 data-i="prob2.t">Weer iets over de datum</h3><p data-i="prob2.p">Achteraan in de frigo staat yoghurt die je vergeten was. Zonde van het eten, en van je geld.</p></div>
+      <div class="problem reveal"><div class="emoji">🛒</div><h3 data-i="prob3.t">Dubbel gekocht</h3><p data-i="prob3.p">In de winkel weet je niet meer of je nog tomatensaus hebt. Thuis blijken er drie potten te staan.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="functies" style="padding-top:24px">
+  <div class="wrap">
+    <div class="split">
+      <div class="split-img reveal"><div class="phone"><img data-shot="eerst" src="img/eerst-nl.jpg" alt="" width="390" height="780" loading="lazy"></div></div>
+      <div class="reveal">
+        <span class="eyebrow" data-i="s1.eyebrow">Eerst opmaken</span>
+        <h2 data-i="s1.title">Zie in één oogopslag wat eerst op moet.</h2>
+        <p class="lead" data-i="s1.lead">Elk product krijgt een kleur. Bovenaan staat wat over de datum is, wat deze week op moet en wat al te lang ingevroren ligt, uit al je vriezers, frigo's en kasten samen.</p>
+        <div class="legend">
+          <span><i style="background:var(--red)"></i><span data-i="leg.red">Opmaken</span></span>
+          <span><i style="background:var(--orange)"></i><span data-i="leg.orange">Binnenkort</span></span>
+          <span><i style="background:#10b981"></i><span data-i="leg.green">In orde</span></span>
+        </div>
+        <ul class="checks">
+          <li data-i="s1.c1">Een melding op je gsm als er iets vervalt, op het uur dat jij kiest</li>
+          <li data-i="s1.c2">"Wat kan ik koken?" toont recepten met wat eerst op moet</li>
+          <li data-i="s1.c3">Restjes bewaren met één tik, met een herinnering erbij</li>
+        </ul>
+      </div>
+    </div>
+    <div class="split rev">
+      <div class="split-img reveal"><div class="phone"><img data-shot="frigo" src="img/frigo-nl.jpg" alt="" width="390" height="780" loading="lazy"></div></div>
+      <div class="reveal">
+        <span class="eyebrow" data-i="s2.eyebrow">Alles op zijn plaats</span>
+        <h2 data-i="s2.title">Elke lade, elke plank, elk product.</h2>
+        <p class="lead" data-i="s2.lead">Maak je eigen vriezers, frigo's en kasten aan, met hun lades en planken. Thuis, in de garage of in je vakantiehuis. Je weet altijd precies waar iets ligt.</p>
+        <ul class="checks">
+          <li data-i="s2.c1">Barcode scannen: naam, categorie en foto komen vanzelf</li>
+          <li data-i="s2.c2">Etiketten met QR-code afdrukken voor je diepvrieszakjes</li>
+          <li data-i="s2.c3">Snel toevoegen: typ "kippenfilet" en druk op Enter</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <span class="eyebrow" data-i="f.eyebrow">En nog veel meer</span>
+      <h2 style="margin-top:12px" data-i="f.title">Alles wat je keuken nodig heeft.</h2>
+    </div>
+    <div class="grid">
+      <div class="feat reveal"><div class="ic">🛒</div><h3 data-i="f1.t">Boodschappenlijst</h3><p data-i="f1.p">Per winkel geordend. Wat bijna op is, komt er vanzelf op. Gekocht? Eén tik en het staat in je voorraad.</p></div>
+      <div class="feat reveal"><div class="ic">📅</div><h3 data-i="f2.t">Weekmenu & recepten</h3><p data-i="f2.p">Plan je maaltijden en zie meteen welke ingrediënten je al in huis hebt. Wat ontbreekt, gaat naar je lijstje.</p></div>
+      <div class="feat reveal"><div class="ic">👨‍👩‍👧</div><h3 data-i="f3.t">Samen met je gezin</h3><p data-i="f3.p">Deel je voorraad met je partner of huisgenoten. Iedereen ziet hetzelfde, en het logboek toont wie wat deed.</p></div>
+      <div class="feat reveal"><div class="ic">🔔</div><h3 data-i="f4.t">Slimme meldingen</h3><p data-i="f4.p">Kies zelf welke meldingen je krijgt en wanneer: wat vervalt, wat je moet ontdooien, je weekoverzicht.</p></div>
+      <div class="feat reveal"><div class="ic">📊</div><h3 data-i="f5.t">Minder verspilling</h3><p data-i="f5.p">Statistieken tonen hoeveel je opat en hoeveel er in de vuilbak belandde, en wat je voorraad waard is.</p></div>
+      <div class="feat reveal"><div class="ic">🔗</div><h3 data-i="f6.t">Bekijk-link</h3><p data-i="f6.p">Laat de oppas of je ouders je voorraad bekijken met een link, zonder account en zonder dat ze iets kunnen wijzigen.</p></div>
+      <div class="feat reveal"><div class="ic">📄</div><h3 data-i="f7.t">Exporteren & back-up</h3><p data-i="f7.p">Je voorraad als Excel of PDF, afdrukken voor op de vriezer, of een back-up om later terug te zetten.</p></div>
+      <div class="feat reveal"><div class="ic">🌍</div><h3 data-i="f8.t">Nederlands, Frans, Engels</h3><p data-i="f8.p">Iedereen in huis kiest zijn eigen taal. De app volgt je naar al je toestellen.</p></div>
+      <div class="feat reveal"><div class="ic">🌙</div><h3 data-i="f9.t">Licht of donker</h3><p data-i="f9.p">Een rustig ontwerp dat ook 's avonds prettig is voor je ogen.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <span class="eyebrow" data-i="h.eyebrow">In drie stappen</span>
+      <h2 style="margin-top:12px" data-i="h.title">Binnen twee minuten aan de slag.</h2>
+      <p class="lead" data-i="h.lead">Voorraad. werkt in je browser. Je hoeft niets te downloaden uit een app store.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><h3 data-i="h1.t">Maak een account</h3><p data-i="h1.p">Met Google of met je e-mailadres en een wachtwoord.</p></div>
+      <div class="step reveal"><h3 data-i="h2.t">Zet de app op je beginscherm</h3><p data-i="h2.p">Op iPhone via Safari → Deel → Zet op beginscherm. Op Android via Chrome → Installeren. Dan opent ze als een gewone app.</p></div>
+      <div class="step reveal"><h3 data-i="h3.t">Vul je vriezer in</h3><p data-i="h3.p">Scan, typ of kopieer. Een korte rondleiding toont je de rest.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="prijzen" class="band">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <span class="eyebrow" data-i="p.eyebrow">Prijzen</span>
+      <h2 style="margin-top:12px" data-i="p.title">Begin gratis. Groei wanneer je wil.</h2>
+    </div>
+    <div id="trial" class="trial" hidden></div>
+    <div id="prices" class="prices"></div>
+    <p id="pnote" class="price-note" data-i="p.note">Je betaalt veilig via Mollie (Bancontact, kaart…) en kan op elk moment stoppen.</p>
+  </div>
+</section>
+
+<section id="vragen">
+  <div class="wrap">
+    <div class="section-head center reveal"><h2 data-i="q.title">Veelgestelde vragen</h2></div>
+    <div class="faq">
+      <details><summary data-i="q1.q">Moet ik een app downloaden?</summary><p data-i="q1.a">Nee. Voorraad. is een web-app: je opent ze in je browser en zet ze met twee tikken op je beginscherm. Daarna werkt ze zoals een gewone app, met een eigen icoon en meldingen.</p></details>
+      <details><summary data-i="q2.q">Werkt het op iPhone én Android?</summary><p data-i="q2.a">Ja, op iPhone, iPad, Android, en ook op je computer. Je ziet overal dezelfde voorraad.</p></details>
+      <details><summary data-i="q3.q">Kan mijn partner meekijken?</summary><p data-i="q3.a">Ja. Nodig iemand uit via Instellingen → Delen. Jullie beheren dan samen dezelfde voorraad. Delen één gsm of tablet? Voeg dan gezinsleden toe; het logboek toont wie wat deed.</p></details>
+      <details><summary data-i="q4.q">Wat gebeurt er met mijn gegevens?</summary><p data-i="q4.a">Je gegevens zijn van jou. Ze worden beveiligd opgeslagen en nooit verkocht. Je kan op elk moment alles downloaden of je account met alles erop definitief verwijderen.</p></details>
+      <details><summary data-i="q5.q">Kan ik mijn abonnement stopzetten?</summary><p data-i="q5.a">Ja, op elk moment bij Instellingen → Mijn pakket. Je houdt je pakket tot het einde van de betaalde periode en betaalt daarna niets meer.</p></details>
+      <details><summary data-i="q6.q">Heb ik een vraag of een idee?</summary><p data-i="q6.a">In de app vind je bij Instellingen → Vraag of probleem melden een formulier. Je krijgt het antwoord gewoon in de app.</p></details>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="final reveal">
+      <h2 data-i="end.title" data-html>Gooi minder weg<span class="dot">.</span></h2>
+      <p class="lead" data-i="end.lead">Begin vandaag met je vriezer. Binnen een week weet je precies wat je in huis hebt.</p>
+      <a class="btn btn-primary" data-app="nieuw" href="../" data-i="end.cta">Gratis beginnen</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#" style="font-size:1.05rem"><img src="../icon_192x192.png" alt="" style="width:28px;height:28px;border-radius:8px">Voorraad<span class="dot">.</span></a>
+    <span class="spacer"></span>
+    <a href="#functies" data-i="nav.functies">Functies</a>
+    <a href="#prijzen" data-i="nav.prijzen">Prijzen</a>
+    <a href="#vragen" data-i="nav.vragen">Vragen</a>
+    <a data-app="in" href="../" data-i="nav.login">Inloggen</a>
+    <span>© <span id="jaar"></span> Voorraad.</span>
+  </div>
+</footer>
+
+<script>
+// ============ Instellingen ============
+// Waar staat de app? Verhuist de app later naar een eigen domein (bv. https://app.voorraad.be/), pas dan enkel deze regel aan.
+const APP = new URL('../', location.href).href;
+const FIREBASE = { project: 'voorraad-7a7b2', key: 'AIzaSyCgsIQ-tGKor53WqsLoobZgI31xcCkdu48' };
+
+// ============ Teksten ============
+const TXT = {
+  fr: {
+    'nav.functies': 'Fonctions', 'nav.prijzen': 'Prix', 'nav.vragen': 'Questions', 'nav.login': 'Se connecter', 'nav.start': 'Commencer gratuitement',
+    'hero.eyebrow': 'Congélateur · frigo · armoire', 'hero.title': 'Sache ce qu\'il y a dans ton congélateur<span class="dot">.</span>',
+    'hero.lead': 'Voorraad. suit ce que tu as à la maison, te dit ce qu\'il faut consommer d\'abord et met tout seul sur ta liste de courses ce qui est presque fini. Tu jettes moins, et tu n\'achètes plus rien en double.',
+    'hero.cta': 'Commencer gratuitement', 'hero.more': 'Comment ça marche', 'hero.t1': 'Pas besoin d\'app store', 'hero.t2': 'iPhone, Android et ordinateur', 'hero.t3': 'En famille',
+    'float1.t': 'À consommer d\'abord', 'float1.s': 'Le poulet périme demain', 'float2.t': 'Mis sur ta liste', 'float2.s': 'Il n\'y a presque plus de lait',
+    'prob.title': 'Ça te parle ?',
+    'prob1.t': '« Qu\'est-ce qu\'il reste au congélateur ? »', 'prob1.p': 'Tout au fond, un sachet sans étiquette, là depuis l\'hiver dernier. Plus personne ne sait ce qu\'il y a dedans.',
+    'prob2.t': 'Encore une date dépassée', 'prob2.p': 'Au fond du frigo, un yaourt oublié. Dommage pour la nourriture, et pour ton portefeuille.',
+    'prob3.t': 'Acheté en double', 'prob3.p': 'Au magasin, tu ne sais plus s\'il te reste de la sauce tomate. À la maison, il y en a trois pots.',
+    's1.eyebrow': 'À consommer d\'abord', 's1.title': 'Vois d\'un coup d\'œil ce qui doit être mangé en premier.',
+    's1.lead': 'Chaque produit reçoit une couleur. En haut, tu vois ce qui est périmé, ce qui doit être mangé cette semaine et ce qui est congelé depuis trop longtemps, de tous tes congélateurs, frigos et armoires.',
+    'leg.red': 'À manger', 'leg.orange': 'Bientôt', 'leg.green': 'En ordre',
+    's1.c1': 'Une notification sur ton téléphone quand quelque chose périme, à l\'heure que tu choisis', 's1.c2': '« Que puis-je cuisiner ? » montre des recettes avec ce qui doit être consommé d\'abord', 's1.c3': 'Garder un reste en un tap, avec un rappel',
+    's2.eyebrow': 'Tout à sa place', 's2.title': 'Chaque tiroir, chaque étagère, chaque produit.',
+    's2.lead': 'Crée tes propres congélateurs, frigos et armoires, avec leurs tiroirs et étagères. À la maison, au garage ou dans ta maison de vacances. Tu sais toujours exactement où se trouve quoi.',
+    's2.c1': 'Scanner le code-barres : nom, catégorie et photo se remplissent tout seuls', 's2.c2': 'Imprimer des étiquettes avec QR code pour tes sachets de congélation', 's2.c3': 'Ajout rapide : tape « poulet » et appuie sur Entrée',
+    'f.eyebrow': 'Et bien plus encore', 'f.title': 'Tout ce dont ta cuisine a besoin.',
+    'f1.t': 'Liste de courses', 'f1.p': 'Classée par magasin. Ce qui est presque fini s\'y ajoute tout seul. Acheté ? Un tap et c\'est dans ton stock.',
+    'f2.t': 'Menu de la semaine & recettes', 'f2.p': 'Planifie tes repas et vois tout de suite quels ingrédients tu as déjà. Ce qui manque va sur ta liste.',
+    'f3.t': 'En famille', 'f3.p': 'Partage ton stock avec ton partenaire ou tes colocataires. Tout le monde voit la même chose, et le journal montre qui a fait quoi.',
+    'f4.t': 'Notifications malignes', 'f4.p': 'Choisis quelles notifications tu reçois et quand : ce qui périme, ce qu\'il faut décongeler, ton résumé de la semaine.',
+    'f5.t': 'Moins de gaspillage', 'f5.p': 'Les statistiques montrent combien tu as mangé et combien a fini à la poubelle, et ce que vaut ton stock.',
+    'f6.t': 'Lien de consultation', 'f6.p': 'Laisse la baby-sitter ou tes parents voir ton stock avec un lien, sans compte et sans pouvoir rien modifier.',
+    'f7.t': 'Export & sauvegarde', 'f7.p': 'Ton stock en Excel ou PDF, à imprimer pour le congélateur, ou une sauvegarde à restaurer plus tard.',
+    'f8.t': 'Néerlandais, français, anglais', 'f8.p': 'Chacun à la maison choisit sa langue. L\'app te suit sur tous tes appareils.',
+    'f9.t': 'Clair ou sombre', 'f9.p': 'Un design calme, agréable aussi le soir.',
+    'h.eyebrow': 'En trois étapes', 'h.title': 'Prêt en deux minutes.', 'h.lead': 'Voorraad. fonctionne dans ton navigateur. Rien à télécharger dans un app store.',
+    'h1.t': 'Crée un compte', 'h1.p': 'Avec Google ou avec ton adresse e-mail et un mot de passe.',
+    'h2.t': 'Mets l\'app sur ton écran d\'accueil', 'h2.p': 'Sur iPhone via Safari → Partager → Sur l\'écran d\'accueil. Sur Android via Chrome → Installer. Elle s\'ouvre alors comme une vraie app.',
+    'h3.t': 'Remplis ton congélateur', 'h3.p': 'Scanne, tape ou copie. Une courte visite guidée te montre le reste.',
+    'p.eyebrow': 'Prix', 'p.title': 'Commence gratuitement. Évolue quand tu veux.', 'p.note': 'Tu paies en sécurité via Mollie (Bancontact, carte…) et tu peux arrêter à tout moment.',
+    'q.title': 'Questions fréquentes',
+    'q1.q': 'Dois-je télécharger une app ?', 'q1.a': 'Non. Voorraad. est une web-app : tu l\'ouvres dans ton navigateur et tu la mets sur ton écran d\'accueil en deux taps. Ensuite, elle fonctionne comme une app normale, avec sa propre icône et des notifications.',
+    'q2.q': 'Ça marche sur iPhone et Android ?', 'q2.a': 'Oui, sur iPhone, iPad, Android, et aussi sur ton ordinateur. Tu vois partout le même stock.',
+    'q3.q': 'Mon partenaire peut-il voir aussi ?', 'q3.a': 'Oui. Invite quelqu\'un via Paramètres → Partager. Vous gérez alors ensemble le même stock. Vous partagez un téléphone ou une tablette ? Ajoute des membres de la famille ; le journal montre qui a fait quoi.',
+    'q4.q': 'Que deviennent mes données ?', 'q4.a': 'Tes données t\'appartiennent. Elles sont stockées en sécurité et jamais vendues. Tu peux à tout moment tout télécharger ou supprimer définitivement ton compte avec tout ce qu\'il contient.',
+    'q5.q': 'Puis-je arrêter mon abonnement ?', 'q5.a': 'Oui, à tout moment dans Paramètres → Ma formule. Tu gardes ta formule jusqu\'à la fin de la période payée et ensuite tu ne paies plus rien.',
+    'q6.q': 'J\'ai une question ou une idée ?', 'q6.a': 'Dans l\'app, tu trouves un formulaire dans Paramètres → Signaler une question ou un problème. Tu reçois la réponse directement dans l\'app.',
+    'end.title': 'Jette moins<span class="dot">.</span>', 'end.lead': 'Commence aujourd\'hui avec ton congélateur. En une semaine, tu sauras exactement ce que tu as à la maison.', 'end.cta': 'Commencer gratuitement',
+    _doc: 'Voorraad. · Sache ce qu\'il y a dans ton congélateur', _free: 'Gratuit', _choose: 'Choisir', _start: 'Commencer', _month: '/ mois', _year: '/ an', _best: 'Recommandé',
+    _all: 'Tout compris', _unl: 'illimité', _now: 'Voorraad. est gratuit pour le moment', _nowp: 'Toutes les fonctions, sans limites. Crée ton compte et commence tout de suite.',
+    _trial: 'Les nouveaux comptes reçoivent d\'abord {d} jours de {p} gratuitement.',
+    lim: { locaties_1: '1 congélateur, frigo ou armoire', gezinsleden_1: '1 membre de la famille', delen_1: 'Partager avec 1 personne', locaties: '{n} congélateurs, frigos ou armoires', producten: '{n} produits', delen: 'Partager avec {n} personnes', gezinsleden: '{n} membres de la famille', locaties_u: 'Congélateurs, frigos et armoires illimités', producten_u: 'Produits illimités', delen_u: 'Partager sans limite', gezinsleden_u: 'Membres de la famille illimités', delen_0: 'Pas de partage', gezinsleden_0: 'Pas de membres de la famille' },
+    rechten: { weekmenu: 'Menu de la semaine', recepten: 'Recettes', stats: 'Statistiques', scan: 'Scanner un code-barres', etiketten: 'Étiquettes avec QR code', export: 'Export & sauvegarde', meldingen: 'Notifications sur le téléphone', mail: 'Rapport quotidien par e-mail' }
+  },
+  en: {
+    'nav.functies': 'Features', 'nav.prijzen': 'Pricing', 'nav.vragen': 'FAQ', 'nav.login': 'Sign in', 'nav.start': 'Start for free',
+    'hero.eyebrow': 'Freezer · fridge · pantry', 'hero.title': 'Know what\'s in your freezer<span class="dot">.</span>',
+    'hero.lead': 'Voorraad. keeps track of what you have at home, tells you what to use first and puts whatever is running low on your shopping list by itself. You waste less, and never buy things twice.',
+    'hero.cta': 'Start for free', 'hero.more': 'How it works', 'hero.t1': 'No app store needed', 'hero.t2': 'iPhone, Android and computer', 'hero.t3': 'Together with your family',
+    'float1.t': 'Use first', 'float1.s': 'Chicken expires tomorrow', 'float2.t': 'Added to your list', 'float2.s': 'Milk is running low',
+    'prob.title': 'Sound familiar?',
+    'prob1.t': '"What\'s still in the freezer?"', 'prob1.p': 'At the bottom there\'s an unlabelled bag that\'s been there since last winter. Nobody knows what\'s in it any more.',
+    'prob2.t': 'Past its date. Again.', 'prob2.p': 'A forgotten yoghurt at the back of the fridge. A waste of food, and of your money.',
+    'prob3.t': 'Bought twice', 'prob3.p': 'In the shop you can\'t remember if you still have tomato sauce. At home there turn out to be three jars.',
+    's1.eyebrow': 'Use first', 's1.title': 'See at a glance what needs eating first.',
+    's1.lead': 'Every product gets a colour. At the top you see what\'s expired, what needs eating this week and what\'s been frozen too long, across all your freezers, fridges and cupboards.',
+    'leg.red': 'Eat now', 'leg.orange': 'Soon', 'leg.green': 'Fine',
+    's1.c1': 'A notification on your phone when something expires, at the time you choose', 's1.c2': '"What can I cook?" shows recipes that use what needs eating first', 's1.c3': 'Save leftovers with one tap, with a reminder included',
+    's2.eyebrow': 'Everything in its place', 's2.title': 'Every drawer, every shelf, every product.',
+    's2.lead': 'Create your own freezers, fridges and cupboards, with their drawers and shelves. At home, in the garage or at your holiday home. You always know exactly where something is.',
+    's2.c1': 'Scan a barcode: name, category and photo fill in by themselves', 's2.c2': 'Print QR-code labels for your freezer bags', 's2.c3': 'Quick add: type "chicken" and press Enter',
+    'f.eyebrow': 'And much more', 'f.title': 'Everything your kitchen needs.',
+    'f1.t': 'Shopping list', 'f1.p': 'Sorted by shop. Whatever is running low appears by itself. Bought it? One tap and it\'s in your stock.',
+    'f2.t': 'Weekly menu & recipes', 'f2.p': 'Plan your meals and instantly see which ingredients you already have. What\'s missing goes on your list.',
+    'f3.t': 'Together with your family', 'f3.p': 'Share your stock with your partner or housemates. Everyone sees the same thing, and the log shows who did what.',
+    'f4.t': 'Smart notifications', 'f4.p': 'Choose which notifications you get and when: what\'s expiring, what to defrost, your weekly overview.',
+    'f5.t': 'Less waste', 'f5.p': 'Statistics show how much you ate and how much ended up in the bin, and what your stock is worth.',
+    'f6.t': 'View link', 'f6.p': 'Let the babysitter or your parents view your stock with a link, without an account and without being able to change anything.',
+    'f7.t': 'Export & backup', 'f7.p': 'Your stock as Excel or PDF, printed for on the freezer, or a backup to restore later.',
+    'f8.t': 'Dutch, French, English', 'f8.p': 'Everyone at home picks their own language. The app follows you to all your devices.',
+    'f9.t': 'Light or dark', 'f9.p': 'A calm design that\'s easy on the eyes in the evening too.',
+    'h.eyebrow': 'In three steps', 'h.title': 'Up and running in two minutes.', 'h.lead': 'Voorraad. works in your browser. Nothing to download from an app store.',
+    'h1.t': 'Create an account', 'h1.p': 'With Google, or with your email address and a password.',
+    'h2.t': 'Add the app to your home screen', 'h2.p': 'On iPhone via Safari → Share → Add to Home Screen. On Android via Chrome → Install. It then opens like a normal app.',
+    'h3.t': 'Fill in your freezer', 'h3.p': 'Scan, type or copy. A short tour shows you the rest.',
+    'p.eyebrow': 'Pricing', 'p.title': 'Start for free. Grow when you like.', 'p.note': 'You pay securely via Mollie (Bancontact, card…) and can cancel at any time.',
+    'q.title': 'Frequently asked questions',
+    'q1.q': 'Do I need to download an app?', 'q1.a': 'No. Voorraad. is a web app: you open it in your browser and add it to your home screen with two taps. From then on it works like a normal app, with its own icon and notifications.',
+    'q2.q': 'Does it work on iPhone and Android?', 'q2.a': 'Yes, on iPhone, iPad, Android, and on your computer too. You see the same stock everywhere.',
+    'q3.q': 'Can my partner see it too?', 'q3.a': 'Yes. Invite someone via Settings → Share and you manage the same stock together. Sharing one phone or tablet? Add family members; the log shows who did what.',
+    'q4.q': 'What happens to my data?', 'q4.a': 'Your data is yours. It\'s stored securely and never sold. You can download everything at any time, or permanently delete your account with everything in it.',
+    'q5.q': 'Can I cancel my subscription?', 'q5.a': 'Yes, at any time in Settings → My plan. You keep your plan until the end of the paid period, and then you pay nothing more.',
+    'q6.q': 'Got a question or an idea?', 'q6.a': 'In the app you\'ll find a form under Settings → Report a question or problem. You get the answer right in the app.',
+    'end.title': 'Waste less<span class="dot">.</span>', 'end.lead': 'Start today with your freezer. Within a week you\'ll know exactly what you have at home.', 'end.cta': 'Start for free',
+    _doc: 'Voorraad. · Know what\'s in your freezer', _free: 'Free', _choose: 'Choose', _start: 'Get started', _month: '/ month', _year: '/ year', _best: 'Recommended',
+    _all: 'Everything included', _unl: 'unlimited', _now: 'Voorraad. is free for now', _nowp: 'All features, no limits. Create your account and start right away.',
+    _trial: 'New accounts first get {d} days of {p} for free.',
+    lim: { locaties_1: '1 freezer, fridge or cupboard', gezinsleden_1: '1 family member', delen_1: 'Share with 1 person', locaties: '{n} freezers, fridges or cupboards', producten: '{n} products', delen: 'Share with {n} people', gezinsleden: '{n} family members', locaties_u: 'Unlimited freezers, fridges and cupboards', producten_u: 'Unlimited products', delen_u: 'Unlimited sharing', gezinsleden_u: 'Unlimited family members', delen_0: 'No sharing', gezinsleden_0: 'No family members' },
+    rechten: { weekmenu: 'Weekly menu', recepten: 'Recipes', stats: 'Statistics', scan: 'Barcode scanning', etiketten: 'QR-code labels', export: 'Export & backup', meldingen: 'Notifications on your phone', mail: 'Daily report by email' }
+  },
+  nl: {
+    _doc: 'Voorraad. · Weet wat er in je vriezer zit', _free: 'Gratis', _choose: 'Kies', _start: 'Begin', _month: '/ maand', _year: '/ jaar', _best: 'Aanrader',
+    _all: 'Alles inbegrepen', _unl: 'onbeperkt', _now: 'Voorraad. is nu gratis', _nowp: 'Alle functies, zonder limieten. Maak je account en begin meteen.',
+    _trial: 'Nieuwe accounts krijgen eerst {d} dagen {p} gratis.',
+    lim: { locaties_1: '1 vriezer, frigo of kast', gezinsleden_1: '1 gezinslid', delen_1: 'Delen met 1 persoon', locaties: '{n} vriezers, frigo\'s of kasten', producten: '{n} producten', delen: 'Delen met {n} personen', gezinsleden: '{n} gezinsleden', locaties_u: 'Onbeperkt vriezers, frigo\'s en kasten', producten_u: 'Onbeperkt producten', delen_u: 'Onbeperkt delen', gezinsleden_u: 'Onbeperkt gezinsleden', delen_0: 'Niet delen', gezinsleden_0: 'Geen gezinsleden' },
+    rechten: { weekmenu: 'Weekmenu', recepten: 'Recepten', stats: 'Statistieken', scan: 'Barcode scannen', etiketten: 'Etiketten met QR-code', export: 'Exporteren & back-up', meldingen: 'Meldingen op de gsm', mail: 'Dagrapport per mail' }
+  }
+};
+// Pakketnamen en -beschrijvingen zoals de app ze vertaalt
+const PAKKET_TXT = {
+  fr: { 'Gratis': 'Gratuit', 'Gezin': 'Famille', 'Onbeperkt': 'Illimité', 'Om te proberen: één vriezer of frigo bijhouden.': 'Pour essayer : suivre un congélateur ou un frigo.', 'Voor het hele gezin: delen, weekmenu, recepten en meldingen.': 'Pour toute la famille : partage, menu de la semaine, recettes et notifications.', 'Alles, zonder limieten, met dagrapport per mail.': 'Tout, sans limites, avec rapport quotidien par e-mail.' },
+  en: { 'Gratis': 'Free', 'Gezin': 'Family', 'Onbeperkt': 'Unlimited', 'Om te proberen: één vriezer of frigo bijhouden.': 'To try it out: keep track of one freezer or fridge.', 'Voor het hele gezin: delen, weekmenu, recepten en meldingen.': 'For the whole family: sharing, weekly menu, recipes and notifications.', 'Alles, zonder limieten, met dagrapport per mail.': 'Everything, no limits, with a daily report by email.' }
+};
+
+// ============ Taal ============
+const DEFAULTS = {};
+document.querySelectorAll('[data-i]').forEach(el => { DEFAULTS[el.dataset.i] = el.hasAttribute('data-html') ? el.innerHTML : el.textContent; });
+function startTaal() {
+  const q = new URLSearchParams(location.search).get('taal');
+  if (['nl', 'fr', 'en'].includes(q)) return q;
+  try { const s = localStorage.getItem('voorraad_taal'); if (['nl', 'fr', 'en'].includes(s)) return s; } catch (e) {}
+  const n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'nl').slice(0, 2).toLowerCase();
+  return n === 'fr' ? 'fr' : n === 'en' ? 'en' : 'nl';
+}
+let taal = startTaal();
+let pakketDoc = null;
+const L = () => TXT[taal];
+function zetTaal(t, bewaar) {
+  taal = t;
+  if (bewaar) { try { localStorage.setItem('voorraad_taal', t); } catch (e) {} }
+  document.documentElement.lang = t;
+  document.title = L()._doc;
+  document.querySelectorAll('[data-i]').forEach(el => {
+    const v = (TXT[t][el.dataset.i]) || DEFAULTS[el.dataset.i];
+    if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v;
+  });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === t)));
+  document.querySelectorAll('[data-shot]').forEach(img => { img.src = `img/${img.dataset.shot}-${t}.jpg`; });
+  document.querySelectorAll('[data-app]').forEach(a => { a.href = appLink(a.dataset.app); });
+  toonPrijzen();
+}
+function appLink(start, hash) {
+  const u = new URL(APP);
+  u.searchParams.set('taal', taal);
+  if (start) u.searchParams.set('start', start);
+  if (hash) u.hash = hash;
+  return u.href;
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => zetTaal(b.dataset.lang, true)));
+
+// ============ Pakketten (live uit de app) ============
+// settings/pakketten is openbaar leesbaar; wat de beheerder daar instelt, verschijnt hier vanzelf.
+function fsWaarde(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsWaarde);
+  if ('mapValue' in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fsWaarde(x); return o; }
+  return null;
+}
+async function laadPakketten() {
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE.project}/databases/(default)/documents/settings/pakketten?key=${FIREBASE.key}`);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    pakketDoc = fsWaarde({ mapValue: { fields: j.fields || {} } });
+  } catch (e) { pakketDoc = {}; }
+  toonPrijzen();
+}
+const tr = (s) => (PAKKET_TXT[taal] && PAKKET_TXT[taal][s]) || s;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function bedragTekst(p) {
+  const b = Number(p.bedrag);
+  if (!b) return null;
+  return '€ ' + (Number.isInteger(b) ? b : b.toFixed(2).replace('.', taal === 'en' ? '.' : ','));
+}
+function toonPrijzen() {
+  const box = document.getElementById('prices'), trial = document.getElementById('trial');
+  if (!pakketDoc) { box.innerHTML = ''; return; }
+  const lijst = (pakketDoc.lijst || []).filter(p => p && p.id && !p.ingebouwd && !p.nietTonen);
+  const T = L();
+  if (!lijst.length) {
+    box.style.maxWidth = '460px';
+    box.innerHTML = `<div class="price top" data-badge="${esc(T._all)}"><h3>${esc(T._now)}</h3><p class="desc" style="margin-top:8px">${esc(T._nowp)}</p><ul>${['weekmenu', 'recepten', 'scan', 'etiketten', 'meldingen', 'mail'].map(k => `<li>${esc(T.rechten[k])}</li>`).join('')}</ul><a class="btn btn-primary" href="${appLink('nieuw')}">${esc(T._start)}</a></div>`;
+    trial.hidden = true; document.getElementById('pnote').hidden = true; return;
+  }
+  box.style.maxWidth = ''; document.getElementById('pnote').hidden = false;
+  // Het duurste-maar-één pakket krijgt de "meest gekozen"-rand (bij 3 pakketten: het middelste).
+  const sorted = [...lijst].sort((a, b) => (Number(a.bedrag) || 0) - (Number(b.bedrag) || 0));
+  const top = sorted.length >= 3 ? sorted[sorted.length - 2] : sorted.length === 2 ? sorted[1] : null;
+  box.innerHTML = sorted.map(p => {
+    const bedrag = bedragTekst(p);
+    const per = p.interval === '12 months' ? T._year : T._month;
+    const prijsTxt = bedrag ? `${bedrag} <small>${per}</small>` : (p.prijs && !/gratis/i.test(p.prijs) ? esc(tr(p.prijs)) : '€ 0');
+    const lim = p.limieten || {}, verborgen = p.verborgen || [], extras = Object.assign({ meldingen: true, mail: true }, p.extras || {});
+    const regels = [];
+    for (const k of ['locaties', 'producten', 'delen', 'gezinsleden']) {
+      const v = lim[k];
+      if (v === undefined || v === null || v === '') regels.push([T.lim[k + '_u'], true]);
+      else if (Number(v) === 0 && T.lim[k + '_0']) regels.push([T.lim[k + '_0'], false]);
+      else if (Number(v) === 1 && T.lim[k + '_1']) regels.push([T.lim[k + '_1'], true]);
+      else regels.push([T.lim[k].replace('{n}', v), true]);
+    }
+    for (const k of ['weekmenu', 'recepten', 'stats', 'scan', 'etiketten', 'export']) regels.push([T.rechten[k], !verborgen.includes(k)]);
+    regels.push([T.rechten.meldingen, extras.meldingen !== false]);
+    regels.push([T.rechten.mail, extras.mail !== false]);
+    const link = appLink('nieuw', bedrag ? '/meer/pakket' : '');
+    return `<div class="price${p === top ? ' top' : ''}"${p === top ? ` data-badge="${esc(T._best)}"` : ''}>
+      <h3>${esc(tr(p.naam))}</h3>
+      <div class="amount">${prijsTxt}</div>
+      <p class="desc">${esc(tr(p.beschrijving || ''))}</p>
+      <ul>${regels.map(([t, ok]) => `<li class="${ok ? '' : 'no'}">${esc(t)}</li>`).join('')}</ul>
+      <a class="btn ${p === top ? 'btn-primary' : 'btn-ghost'}" href="${link}">${esc(bedrag ? T._choose + ' ' + tr(p.naam) : T._start)}</a>
+    </div>`;
+  }).join('');
+  const pr = pakketDoc.proef || {};
+  const proefPakket = pr.actief && lijst.find(p => p.id === pr.pakket);
+  trial.hidden = !proefPakket;
+  if (proefPakket) trial.textContent = T._trial.replace('{d}', pr.dagen || 30).replace('{p}', tr(proefPakket.naam));
+}
+
+// ============ Kleine dingen ============
+document.getElementById('jaar').textContent = new Date().getFullYear();
+const nav = document.getElementById('nav');
+addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+
+zetTaal(taal, false);
+laadPakketten();
+</script>
+</body>
+</html>

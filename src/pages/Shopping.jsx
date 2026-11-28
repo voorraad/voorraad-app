@@ -50,7 +50,7 @@ export default function Shopping() {
     const text = () => {
         let t = '🛒 Boodschappenlijst\n';
         grouped.forEach(([w, list]) => {
-            t += `\n${w === NO_SHOP ? 'Overig' : w}\n`;
+            t += `\n${w === NO_SHOP ? T("Overig") : w}\n`;
             list.forEach(s => { t += `- ${formatAantal(s.aantal)} ${s.eenheid || ''} ${s.naam}`.replace(/\s+/g, ' ') + '\n'; });
         });
         return t;
@@ -111,7 +111,7 @@ export default function Shopping() {
                         return (
                             <section key={w}>
                                 <h3 className="flex items-center gap-2 text-sm font-semibold text-stone-500 dark:text-stone-400 mb-1.5 px-1">
-                                    {w === NO_SHOP ? <span className={cx('w-2 h-2 rounded-full mx-1.5', DOT.gray)} /> : <StoreIcon name={w} size={22} />}{w}
+                                    {w === NO_SHOP ? <span className={cx('w-2 h-2 rounded-full mx-1.5', DOT.gray)} /> : <StoreIcon name={w} size={22} />}{w === NO_SHOP ? T("Zonder winkel") : w}
                                 </h3>
                                 <Card className="overflow-hidden"><ul className="divide-y divide-stone-100 dark:divide-stone-800">
                                     {list.map(s => <ShopRow key={s.id} s={s} onToggle={() => actions.toggleShopping(s)} onStock={() => toStock(s)} onDelete={() => actions.deleteShopping(s)} />)}
