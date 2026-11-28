@@ -139,6 +139,7 @@ function ItemFormInner({ form, close }) {
             if (vriezerId === '__new') {
                 _locNaam = v.newLoc.trim() || (v.type === 'vriezer' ? 'Vriezer' : v.type === 'frig' ? 'Frigo' : 'Kast');
                 vriezerId = await actions.addLocatie({ naam: _locNaam, type: v.type });
+                if (!vriezerId) return; // pakket laat geen extra locatie toe
                 if (ladeId !== '__new') ladeId = '';
             }
             if (ladeId === '__new') {
@@ -154,7 +155,8 @@ function ItemFormInner({ form, close }) {
                 emoji: v.emoji || emojiForCategory(v.categorie),
                 viaBalans: form.viaBalans
             };
-            await actions.saveItem(values, { editing, times: editing ? 1 : v.times, fromShoppingId: form.fromShoppingId });
+            const ok = await actions.saveItem(values, { editing, times: editing ? 1 : v.times, fromShoppingId: form.fromShoppingId });
+            if (ok === false) return; // buiten de limiet van het pakket: venster blijft open
             if (form.keepOpen) { set({ naam: '', emoji: '', aantal: 1, notitie: '', houdbaarheidsDatum: '' }); setTouched({}); }
             else close();
         } catch (err) {

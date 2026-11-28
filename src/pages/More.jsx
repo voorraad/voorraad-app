@@ -14,6 +14,7 @@ import { Gezin } from './meer/Gezin.jsx';
 import { PushSettings } from '../components/PushSettings.jsx';
 import { Snelkoppelingen } from './meer/Snelkoppelingen.jsx';
 import { Prullenbak } from './meer/Prullenbak.jsx';
+import { MijnPakket } from './meer/MijnPakket.jsx';
 
 const SUBPAGES = {
     locaties: { title: 'Locaties & lades', C: Locaties, right: 'locaties' },
@@ -25,6 +26,7 @@ const SUBPAGES = {
     statistieken: { title: 'Statistieken', C: Statistieken, right: 'stats' },
     logboek: { title: 'Logboek', C: Logboek, right: 'logboek' },
     prullenbak: { title: 'Prullenbak', C: Prullenbak },
+    pakket: { title: 'Mijn pakket', C: MijnPakket },
     gebruikers: { title: 'Gebruikers', C: Gebruikers, admin: true },
     dashboard: { title: 'Dashboard', C: Dashboard, admin: true },
     tour: { title: 'Rondleiding aanpassen', C: TourEditor, admin: true }
@@ -48,7 +50,7 @@ function Redirect({ to }) {
 }
 
 function MoreHome() {
-    const { user, me, isAdmin, accounts, ownerId, isOwnAccount, items, locById, ladeById, globalSettings, canSee, actions } = useStore();
+    const { user, me, isAdmin, accounts, ownerId, isOwnAccount, items, locById, ladeById, globalSettings, canSee, actions, eigenPakket } = useStore();
     const { go, setShowTour, setShowNews, confirm } = useUi();
     const fileRef = useRef(null);
     const [notif, setNotif] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
@@ -80,6 +82,11 @@ function MoreHome() {
                 </div>
                 {isAdmin && <span className="text-xs font-bold px-2 py-1 rounded-lg bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300">Admin</span>}
             </Card>
+            <button type="button" onClick={() => go('meer/pakket')} className="w-full -mt-2 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20 px-4 py-3 flex items-center gap-3 text-left hover:bg-amber-50 dark:hover:bg-amber-950/40">
+                <Icon name="Star" size={18} className="text-amber-500" />
+                <span className="flex-1 min-w-0"><span className="block text-sm font-semibold">Mijn pakket: {eigenPakket.naam}</span><span className="block text-xs text-stone-500 truncate">{eigenPakket.prijs || 'Bekijk wat erin zit en hoeveel ruimte je hebt'}</span></span>
+                <Icon name="ChevronRight" size={16} className="text-stone-400" />
+            </button>
 
             <div className="grid gap-5 items-start grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
             {accounts.length > 1 && (

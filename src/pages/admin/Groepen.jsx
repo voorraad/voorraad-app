@@ -3,11 +3,12 @@ import Icon from '../../lib/icons.jsx';
 import { db, runBatched } from '../../lib/firebase.js';
 import { useStore } from '../../state/store.jsx';
 import { useUi } from '../../state/ui.jsx';
-import { Card, Button, SectionTitle, Input, ColorPicker, Chip } from '../../components/ui.jsx';
+import { Card, Button, SectionTitle, Input, ColorPicker, Chip, Select } from '../../components/ui.jsx';
 import { MessageComposer } from '../../components/Berichten.jsx';
 import { MeldingKeuze } from '../../components/MeldingKeuze.jsx';
 import { RIGHTS, RIGHT_GROUPS, RIGHT_PRESETS, DOT } from '../../lib/constants.js';
 import { MELDING_STANDAARD } from '../../lib/meldingen.js';
+import { allePakketten } from '../../lib/pakketten.js';
 import { cx, plural } from '../../lib/utils.js';
 import { useBeheerDoc, saveBeheerDoc, nieuwId } from './beheerDoc.js';
 
@@ -93,7 +94,7 @@ function GroepRij({ g, groepen, opslaan, open, toggle }) {
                         <Button size="sm" variant="ghost" icon="Trash" className="text-red-600" onClick={verwijder}>Verwijder</Button>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                        {[['leden', 'Leden', 'Users'], ['rechten', 'Rechten', 'Lock'], ['meldingen', 'Meldingen', 'Bell'], ['bericht', 'Bericht', 'Message']].map(([id, l, ic]) => (
+                        {[['leden', 'Leden', 'Users'], ['pakket', 'Pakket', 'Star'], ['rechten', 'Rechten', 'Lock'], ['meldingen', 'Meldingen', 'Bell'], ['bericht', 'Bericht', 'Message']].map(([id, l, ic]) => (
                             <Chip key={id} active={deel === id} onClick={() => setDeel(id)}><Icon name={ic} size={13} className="inline -mt-0.5 mr-1" />{l}</Chip>
                         ))}
                     </div>
@@ -103,6 +104,19 @@ function GroepRij({ g, groepen, opslaan, open, toggle }) {
                                 const on = (g.leden || []).includes(u.id);
                                 return <Chip key={u.id} active={on} onClick={() => zet({ leden: on ? g.leden.filter(x => x !== u.id) : [...(g.leden || []), u.id] })}>{nameOf(u)}{on && <Icon name="Check" size={12} className="inline ml-1 -mt-0.5" />}</Chip>;
                             })}
+                        </div>
+                    )}
+                    {deel === 'pakket' && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Select className="h-9 w-48 text-sm" value={g.pakket || ''} onChange={e => zet({ pakket: e.target.value || null })}>
+                                <option value="">Kies een pakket</option>
+                                {allePakketten(globalSettings.pakketten).map(p => <option key={p.id} value={p.id}>{p.naam}</option>)}
+                            </Select>
+                            <Button size="sm" icon="Check" disabled={!g.pakket || !leden.length} onClick={async () => {
+                                if (!(await confirm({ title: `Pakket toekennen aan ${plural(leden.length, 'lid', 'leden')}?`, confirmLabel: 'Toekennen' }))) return;
+                                await runBatched(leden.map(u => b => b.set(db.collection('users').doc(u.id), { pakket: g.pakket, pakketSinds: new Date() }, { merge: true })));
+                                actions.notify('Pakket toegekend');
+                            }}>Toekennen aan {plural(leden.length, 'lid', 'leden')}</Button>
                         </div>
                     )}
                     {deel === 'rechten' && (

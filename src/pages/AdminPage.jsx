@@ -14,6 +14,8 @@ import { Prullenbak } from './meer/Prullenbak.jsx';
 import { UserRondleiding } from './admin/Rondleiding.jsx';
 import { Groepen, useGroepen, GroepBadges } from './admin/Groepen.jsx';
 import { ServerOfflineBanner } from './admin/ServerExtra.jsx';
+import { PakkettenBeheer, UserPakket, PakketBadge } from './admin/Pakketten.jsx';
+import { pakketVan, allePakketten } from '../lib/pakketten.js';
 import { NewUsersBanner, InactiveUsers, inactiveUsers, ActivityChart, WasteRanking, AnnouncementEditor, BackupAll, AdminNote, Cleanup } from './admin/Extra.jsx';
 import { userToneKey, USER_TONE_DOTS, USER_TONE_NAMES } from '../lib/userColors.js';
 import Stock from './Stock.jsx';
@@ -102,6 +104,8 @@ function AdminOverview() {
     const [sort, setSort] = useState('gezien');
     const { groepen } = useGroepen();
     const [groep, setGroep] = useState(null);
+    const [pakF, setPakF] = useState(null);
+    const pakLijst = allePakketten(globalSettings.pakketten);
     useEffect(() => db.collection('logs').orderBy('timestamp', 'desc').limit(8)
         .onSnapshot(s => setLogs(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => { }), []);
 
@@ -129,13 +133,13 @@ function AdminOverview() {
     // Wie meebeheert en zelf geen producten heeft (lege locaties tellen niet), staat alleen ingesprongen onder de eigenaar.
     // Zolang de cijfers laden, staan meebeheerders al ingesprongen (zo staat niemand even dubbel).
     const onlyMember = (u) => memberOf(u.id).length > 0 && (!stats[u.id] || stats[u.id].error || !stats[u.id].items);
-    const inGroep = (u) => !groep || (groepen.find(g => g.id === groep) || { leden: [] }).leden.includes(u.id);
+    const inGroep = (u) => (!groep || (groepen.find(g => g.id === groep) || { leden: [] }).leden.includes(u.id)) && (!pakF || pakketVan(u, globalSettings.pakketten).id === pakF);
     const matches = (u) => smartMatch(u.email || u.displayName || '', q) && inGroep(u);
     const rows = useMemo(() => usersList.filter(u => !onlyMember(u) && (matches(u) || (members[u.id] || []).some(matches))).sort((a, b) => {
         if (sort === 'producten') return ((stats[b.id] || {}).items || 0) - ((stats[a.id] || {}).items || 0);
         if (sort === 'verlopen') return ((stats[b.id] || {}).expired || 0) - ((stats[a.id] || {}).expired || 0);
         return (toDate(b.laatstGezien) || 0) - (toDate(a.laatstGezien) || 0);
-    }), [usersList, stats, q, sort, members, groep, groepen]);
+    }), [usersList, stats, q, sort, members, groep, groepen, pakF, globalSettings.pakketten]);
     const nm = (id) => { const u = usersList.find(x => x.id === id); return u ? (u.email || u.displayName || '').split('@')[0] : '?'; };
 
     return (
@@ -173,6 +177,12 @@ function AdminOverview() {
                             <button key={id} type="button" onClick={() => setSort(id)} className={cx('h-10 px-3 rounded-xl text-sm font-semibold', sort === id ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900' : 'bg-white border border-stone-200 dark:bg-stone-900 dark:border-stone-800')}>{lbl}</button>
                         ))}
                     </div>
+                    {pakLijst.length > 1 && (
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                            <Chip active={!pakF} onClick={() => setPakF(null)}>Alle pakketten</Chip>
+                            {pakLijst.map(p => <Chip key={p.id} active={pakF === p.id} onClick={() => setPakF(pakF === p.id ? null : p.id)}><Icon name="Star" size={12} className="inline -mt-0.5 mr-1 text-amber-500" />{p.naam} · {usersList.filter(u => pakketVan(u, globalSettings.pakketten).id === p.id).length}</Chip>)}
+                        </div>
+                    )}
                     {groepen.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mb-3">
                             <Chip active={!groep} onClick={() => setGroep(null)}>Iedereen</Chip>
@@ -200,7 +210,7 @@ function AdminOverview() {
                                                     </span>
                                                     <span className="min-w-0">
                                                         <span className="block truncate max-w-[6.5rem] sm:max-w-[16rem] font-medium">{u.email || u.displayName || u.id}</span>
-                                                        <GroepBadges groepen={groepen} uid={u.id} />
+                                                        <span className="flex flex-wrap gap-1"><PakketBadge p={pakketVan(u, globalSettings.pakketten)} /><GroepBadges groepen={groepen} uid={u.id} /></span>
                                                         {mem.length > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-300"><Icon name="Users" size={11} />gedeeld met {mem.length}</span>}
                                                         {also.length > 0 && <span className="block truncate max-w-[6.5rem] sm:max-w-[16rem] text-[11px] text-stone-400">ook bij {also.map(nm).join(', ')}</span>}
                                                     </span>
@@ -286,6 +296,7 @@ function Kpi({ label, value, icon, tone, onClick }) {
 const APP_SUBS = [
     { id: 'algemeen', label: 'Algemeen', icon: 'Settings' },
     { id: 'gebruikers', label: 'Gebruikers', icon: 'Users' },
+    { id: 'pakketten', label: 'Pakketten', icon: 'Star' },
     { id: 'gegevens', label: 'Gegevens', icon: 'Download' },
     { id: 'server', label: 'Server & meldingen', icon: 'Bell' },
     { id: 'rondleiding', label: 'Rondleiding', icon: 'Help' }
@@ -325,6 +336,7 @@ function AppSettings() {
             {sub === 'gebruikers' && <div className="grid gap-6 xl:grid-cols-2 items-start"><div className="space-y-6"><Groepen /><Invites /><NewUserDefaults /></div><BulkRights /></div>}
             {sub === 'gegevens' && <div className="grid gap-6 lg:grid-cols-2 items-start"><div className="space-y-6"><BackupAll /><RestoreUser /></div><SharedBarcodes /></div>}
             {sub === 'server' && <ServerPanel />}
+            {sub === 'pakketten' && <PakkettenBeheer />}
             {sub === 'rondleiding' && <section><SectionTitle>Stappen van de rondleiding</SectionTitle><TourEditor /></section>}
         </div>
     );
@@ -452,6 +464,7 @@ function AdminUser() {
                             </button>
                         ))}
                 </div>
+                <div className="mt-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5"><UserPakket u={u} /></div>
                 <AdminNote uid={ownerId} />
                 <HolidayMode u={u} />
                 <button type="button" onClick={() => to('berichten')} className="mt-3 w-full h-11 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-200 text-sm font-semibold flex items-center justify-center gap-2">

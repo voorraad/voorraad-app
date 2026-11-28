@@ -1,8 +1,14 @@
 // Vaste configuratie van de app. Alles wat hier staat is statisch (geen Firestore).
 
-export const APP_VERSION = '12.1';
+export const APP_VERSION = '12.2';
 
 export const VERSION_HISTORY = [
+    {
+        version: '12.2',
+        changes: [
+            'Mijn pakket: bij Instellingen zie je welk pakket je hebt, wat erin zit en hoeveel ruimte je nog hebt. Je kan er ook een ander pakket aanvragen.'
+        ]
+    },
     {
         version: '12.1',
         changes: [

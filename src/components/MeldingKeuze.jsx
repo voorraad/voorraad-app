@@ -32,7 +32,7 @@ export function useLocatiesVan(uid, owners) {
 }
 
 // Keuzelijst voor meldingen. admin = beheerder past de instellingen van iemand anders aan (niets vergrendeld).
-export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admin = false, isBeheerder = false, gebruikers = [], verzoek = {}, onVraag, email, laatsteMail, onTestMail }) {
+export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admin = false, verbergen = [], isBeheerder = false, gebruikers = [], verzoek = {}, onVraag, email, laatsteMail, onTestMail }) {
     const { confirm } = useUi();
     const locs = useLocatiesVan(p.wijziging ? uid : null, owners);
     const save = (patch) => onSave({ ...p, ...patch });
@@ -59,7 +59,7 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
                     {uren.filter(u => u !== standaardUur).map(u => <option key={u} value={u}>{u}</option>)}
                 </Select>
             </label>
-            {MELDING_SOORTEN.filter(m => !m.alleenAdmin || isBeheerder).map(m => {
+            {MELDING_SOORTEN.filter(m => (!m.alleenAdmin || isBeheerder) && !verbergen.includes(m.id)).map(m => {
                 const kop = m.groep !== groep ? (groep = m.groep) : null;
                 const slot = VERGRENDELD.includes(m.id);
                 const gevraagd = verzoek[m.id] && p[m.id];
