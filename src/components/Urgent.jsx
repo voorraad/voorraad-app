@@ -6,11 +6,12 @@ import { Sheet, Button, Card } from './ui.jsx';
 import { ItemRow } from './items.jsx';
 import { WatKanIkKoken } from './Koken.jsx';
 import { cx, itemStatus, URGENCY } from '../lib/utils.js';
+import { t as T } from '../lib/i18n.js';
 
 const GROUPS = [
-    { id: 'now', title: 'Verlopen', short: 'verlopen', levels: ['expired', 'veryold'], tone: 'text-red-600 dark:text-red-400', icon: 'Alert' },
-    { id: 'soon', title: 'Binnen 3 dagen op', short: 'snel op', levels: ['soon'], tone: 'text-orange-600 dark:text-orange-400', icon: 'Clock' },
-    { id: 'week', title: 'Deze week', short: 'deze week', levels: ['week', 'old'], tone: 'text-amber-600 dark:text-amber-400', icon: 'Calendar' }
+    { id: 'now', title: T("Verlopen"), short: T("verlopen"), levels: ['expired', 'veryold'], tone: 'text-red-600 dark:text-red-400', icon: 'Alert' },
+    { id: 'soon', title: T("Binnen 3 dagen op"), short: T("snel op"), levels: ['soon'], tone: 'text-orange-600 dark:text-orange-400', icon: 'Clock' },
+    { id: 'week', title: T("Deze week"), short: T("deze week"), levels: ['week', 'old'], tone: 'text-amber-600 dark:text-amber-400', icon: 'Calendar' }
 ];
 
 export function useUrgent() {
@@ -43,7 +44,7 @@ export function UrgentBanner() {
                 hasExpired ? 'bg-red-50 border-red-200 hover:bg-red-100 dark:bg-red-950/30 dark:border-red-900' : 'bg-amber-50 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/30 dark:border-amber-900')}>
             <Icon name="Alert" size={18} className={hasExpired ? 'text-red-600' : 'text-amber-600'} />
             <span className="flex-1 min-w-0 text-sm truncate">
-                <b className="text-stone-900 dark:text-white">Eerst opmaken: </b>
+                <b className="text-stone-900 dark:text-white">{T("Eerst opmaken:")} </b>
                 {parts.map((g, i) => <span key={g.id} className={g.tone}>{i > 0 && <span className="text-stone-400"> · </span>}{urgent[g.id].length} {g.short}</span>)}
             </span>
             <Icon name="ChevronRight" size={18} className="text-stone-400 flex-shrink-0" />
@@ -64,8 +65,8 @@ export function UrgentSheet() {
     }, [urgentOpen]);
     if (!urgentOpen) return null;
     return (
-        <Sheet open onClose={closeUrgent} title="Eerst opmaken" subtitle="Over al je vriezers, frigo's en kasten" size="lg">
-            {!parts.length && <p className="text-sm text-stone-500 flex items-center gap-2"><Icon name="Check" size={18} className="text-emerald-600" />Niets verlopen en niets dat deze week op moet.</p>}
+        <Sheet open onClose={closeUrgent} title={T("Eerst opmaken")} subtitle={T("Over al je vriezers, frigo's en kasten")} size="lg">
+            {!parts.length && <p className="text-sm text-stone-500 flex items-center gap-2"><Icon name="Check" size={18} className="text-emerald-600" />{T("Niets verlopen en niets dat deze week op moet.")}</p>}
             <div className="space-y-4">
                 {parts.map(g => (
                     <Card key={g.id} id={'eerst-' + g.id} className={cx('overflow-hidden scroll-mt-4', urgentOpen === g.id && 'ring-2 ring-teal-500/40')}>
@@ -95,11 +96,11 @@ export function PendingInvites() {
                 <Card key={inv.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                         <span className="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center flex-shrink-0"><Icon name="Users" size={18} /></span>
-                        <p className="text-sm min-w-0"><b className="break-all">{inv.ownerEmail}</b> nodigt je uit om samen de voorraad te beheren.</p>
+                        <p className="text-sm min-w-0"><b className="break-all">{inv.ownerEmail}</b> {T("nodigt je uit om samen de voorraad te beheren.")}</p>
                     </div>
                     <div className="flex gap-2 justify-end">
-                        <Button size="sm" variant="secondary" onClick={() => actions.declineInvite(inv)}>Weigeren</Button>
-                        <Button size="sm" onClick={() => actions.acceptInvite(inv)}>Accepteren</Button>
+                        <Button size="sm" variant="secondary" onClick={() => actions.declineInvite(inv)}>{T("Weigeren")}</Button>
+                        <Button size="sm" onClick={() => actions.acceptInvite(inv)}>{T("Accepteren")}</Button>
                     </div>
                 </Card>
             ))}
@@ -111,7 +112,7 @@ export function PendingInvites() {
 export function UrgentList() {
     const urgent = useUrgent();
     const parts = GROUPS.filter(g => urgent[g.id].length);
-    if (!parts.length) return <Card className="p-5 text-sm text-stone-500 flex items-center gap-2"><Icon name="Check" size={18} className="text-emerald-600" />Niets verlopen en niets dat deze week op moet.</Card>;
+    if (!parts.length) return <Card className="p-5 text-sm text-stone-500 flex items-center gap-2"><Icon name="Check" size={18} className="text-emerald-600" />{T("Niets verlopen en niets dat deze week op moet.")}</Card>;
     return (
         <div className="grid gap-4 items-start md:grid-cols-2 xl:grid-cols-3">
             {parts.map(g => (

@@ -7,6 +7,10 @@ import { Card, Segmented, EmptyState, Chip } from '../../components/ui.jsx';
 import { TYPES } from '../../lib/constants.js';
 import { cx, num, euro, formatDateTime, itemStatus, categoriesFor } from '../../lib/utils.js';
 import { DOT } from '../../lib/constants.js';
+import { t as T } from '../../lib/i18n.js';
+
+// Het logboek bewaart de actie in het Nederlands; hier tonen we ze in de taal van de app.
+const actieLabel = a => ({ Toevoegen: T("Toegevoegd"), Geconsumeerd: T("Opgegeten"), Verwijderd: T("Verwijderd"), Bewerkt: T("Bewerkt"), Delen: T("Delen"), Instellingen: T("Instellingen"), Lade: T("Lade"), Lijst: T("Lijstje"), Locatie: T("Locatie"), Menu: T("Menu"), Recept: T("Recept") })[a] || a;
 
 export function Statistieken() {
     const { stats, items, typeOf, owner, canSee } = useStore();
@@ -25,24 +29,24 @@ export function Statistieken() {
     return (
         <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Stat label="Producten in huis" value={items.length} />
-                <Stat label="Voorraadwaarde" value={euro(value)} />
-                <Stat label="Opgegeten" value={stats.consumed} sub={stats.consumedValue ? euro(stats.consumedValue) : null} tone="text-emerald-600" />
-                <Stat label="Weggegooid" value={stats.wasted} sub={stats.wastedValue ? euro(stats.wastedValue) : null} tone="text-red-600" />
+                <Stat label={T("Producten in huis")} value={items.length} />
+                <Stat label={T("Voorraadwaarde")} value={euro(value)} />
+                <Stat label={T("Opgegeten")} value={stats.consumed} sub={stats.consumedValue ? euro(stats.consumedValue) : null} tone="text-emerald-600" />
+                <Stat label={T("Weggegooid")} value={stats.wasted} sub={stats.wastedValue ? euro(stats.wastedValue) : null} tone="text-red-600" />
             </div>
             <Card className="p-4">
                 <div className="flex justify-between items-baseline mb-2">
-                    <p className="font-semibold">Verspilling</p>
+                    <p className="font-semibold">{T("Verspilling")}</p>
                     <p className={cx('text-2xl font-bold tabular-nums', wastePct > 20 ? 'text-red-600' : wastePct > 10 ? 'text-amber-600' : 'text-emerald-600')}>{total ? wastePct + '%' : '–'}</p>
                 </div>
                 <div className="h-3 rounded-full bg-emerald-200 dark:bg-emerald-900/60 overflow-hidden">
                     <div className="h-full bg-red-500 rounded-full" style={{ width: wastePct + '%' }} />
                 </div>
-                <p className="text-xs text-stone-500 mt-2">{total ? `Van de ${total} keer dat je iets opgebruikte of weggooide, belandde ${stats.wasted}× iets in de vuilbak.` : 'Nog geen gegevens. Dit wordt bijgehouden wanneer je producten gebruikt of verwijdert.'}</p>
-                {urgentCount > 0 && <p className="text-sm text-red-600 mt-3 flex items-center gap-1.5"><Icon name="Alert" size={16} />{urgentCount} producten zijn nu verlopen of te lang ingevroren.</p>}
+                <p className="text-xs text-stone-500 mt-2">{total ? T("Van de {0} keer dat je iets opgebruikte of weggooide, belandde {1}× iets in de vuilbak.", total, stats.wasted) : T("Nog geen gegevens. Dit wordt bijgehouden wanneer je producten gebruikt of verwijdert.")}</p>
+                {urgentCount > 0 && <p className="text-sm text-red-600 mt-3 flex items-center gap-1.5"><Icon name="Alert" size={16} />{urgentCount} {T("producten zijn nu verlopen of te lang ingevroren.")}</p>}
             </Card>
             <Card className="p-4">
-                <p className="font-semibold mb-3">Per type</p>
+                <p className="font-semibold mb-3">{T("Per type")}</p>
                 <div className="grid grid-cols-3 gap-2 text-center">
                     {TYPES.filter(t => t.id === 'vriezer' || canSee(t.id)).map(t => (
                         <div key={t.id} className="rounded-xl bg-stone-50 dark:bg-stone-800/60 py-3">
@@ -55,7 +59,7 @@ export function Statistieken() {
             </Card>
             {byCat.length > 0 && (
                 <Card className="p-4">
-                    <p className="font-semibold mb-3">Meeste producten per categorie</p>
+                    <p className="font-semibold mb-3">{T("Meeste producten per categorie")}</p>
                     <ul className="space-y-2">
                         {byCat.map(([c, n]) => {
                             const col = (cats.find(x => x.name === c) || {}).color || 'gray';
@@ -98,13 +102,13 @@ export function LogMeta({ l, usersList, meId, showOwner = true }) {
     const owner = showOwner && l.targetUserId && l.targetUserId !== l.actorId;
     return (
         <p className="text-[11px] text-stone-400 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-            <span>{l.action} door</span>
+            <span>{actieLabel(l.action)} {T("door")}</span>
             <span className={cx('inline-flex items-center gap-1 px-1.5 py-px rounded-full font-bold', t.pill)}>
-                <Icon name="User" size={11} />{l.actorId && l.actorId === meId ? 'jij' : personName(l.actorId, usersList, l.actorName)}
+                <Icon name="User" size={11} />{l.actorId && l.actorId === meId ? T("jij") : personName(l.actorId, usersList, l.actorName)}
             </span>
-            {l.gezinslid && <span className={cx('inline-flex items-center gap-1 px-1.5 py-px rounded-full font-bold', (USER_TONES[l.gezinslidKleur] || USER_TONES.sky).pill)} title="Gezinslid">{l.gezinslid}</span>}
+            {l.gezinslid && <span className={cx('inline-flex items-center gap-1 px-1.5 py-px rounded-full font-bold', (USER_TONES[l.gezinslidKleur] || USER_TONES.sky).pill)} title={T("Gezinslid")}>{l.gezinslid}</span>}
             {owner && <>
-                <span>in voorraad van</span>
+                <span>{T("in voorraad van")}</span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-md font-semibold bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300">
                     <Icon name="Box" size={11} />{personName(l.targetUserId, usersList, 'andere voorraad')}
                 </span>
@@ -130,7 +134,7 @@ export function Logboek({ defaultAll = false }) {
     const { confirm } = useUi();
     const [logs, setLogs] = useState(null);
     const undo = async (l) => {
-        if (!(await confirm({ title: 'Ongedaan maken?', message: `${l.item || l.action}: ${l.details || ''}`, confirmLabel: 'Ongedaan maken' }))) return;
+        if (!(await confirm({ title: T("Ongedaan maken?"), message: `${l.item || l.action}: ${l.details || ''}`, confirmLabel: T("Ongedaan maken") }))) return;
         await actions.undoLog(l);
     };
     const [onlyThis, setOnlyThis] = useState(!defaultAll);
@@ -151,8 +155,8 @@ export function Logboek({ defaultAll = false }) {
         <div className="space-y-3">
             {isAdmin && (
                 <div className="flex gap-2">
-                    <Chip active={onlyThis} onClick={() => setOnlyThis(true)}>Deze voorraad</Chip>
-                    <Chip active={!onlyThis} onClick={() => setOnlyThis(false)}>Alle gebruikers</Chip>
+                    <Chip active={onlyThis} onClick={() => setOnlyThis(true)}>{T("Deze voorraad")}</Chip>
+                    <Chip active={!onlyThis} onClick={() => setOnlyThis(false)}>{T("Alle gebruikers")}</Chip>
                 </div>
             )}
             {all && inLogs.length > 1 && (
@@ -169,7 +173,7 @@ export function Logboek({ defaultAll = false }) {
                     })}
                 </div>
             )}
-            {shown.length === 0 ? <Card><EmptyState icon="Log" title="Nog geen activiteit" /></Card> : (
+            {shown.length === 0 ? <Card><EmptyState icon="Log" title={T("Nog geen activiteit")} /></Card> : (
                 <Card className="overflow-hidden divide-y divide-stone-100 dark:divide-stone-800">
                     {shown.map(l => {
                         const [ic, cl] = tone(l.action);
@@ -179,13 +183,13 @@ export function Logboek({ defaultAll = false }) {
                                 <span className={cx('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5', cl)}><Icon name={ic} size={15} /></span>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex justify-between gap-2">
-                                        <p className="font-semibold text-sm truncate">{l.item || l.action}</p>
+                                        <p className="font-semibold text-sm truncate">{l.item || actieLabel(l.action)}</p>
                                         <p className="text-xs text-stone-400 flex-shrink-0 tabular-nums">{formatDateTime(l.timestamp)}</p>
                                     </div>
-                                    {l.details && <p className={cx('text-xs text-stone-500 dark:text-stone-400 break-words', l.ongedaan && 'line-through')}>{l.details}</p>}
+                                    {l.details && <p className={cx('text-xs text-stone-500 dark:text-stone-400 break-words', l.ongedaan && 'line-through')}>{T(l.details)}</p>}
                                     <LogMeta l={l} usersList={usersList} meId={user && user.uid} showOwner={all} />
-                                    {l.ongedaan ? <p className="text-[11px] font-semibold text-stone-400 mt-1 flex items-center gap-1"><Icon name="Undo" size={11} />Ongedaan gemaakt {formatDateTime(l.ongedaan.op)}</p>
-                                        : isAdmin && l.undo && <button type="button" onClick={() => undo(l)} className="mt-1 h-7 px-2 -ml-2 rounded-lg text-xs font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 inline-flex items-center gap-1"><Icon name="Undo" size={13} />Ongedaan maken</button>}
+                                    {l.ongedaan ? <p className="text-[11px] font-semibold text-stone-400 mt-1 flex items-center gap-1"><Icon name="Undo" size={11} />{T("Ongedaan gemaakt")} {formatDateTime(l.ongedaan.op)}</p>
+                                        : isAdmin && l.undo && <button type="button" onClick={() => undo(l)} className="mt-1 h-7 px-2 -ml-2 rounded-lg text-xs font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 inline-flex items-center gap-1"><Icon name="Undo" size={13} />{T("Ongedaan maken")}</button>}
                                 </div>
                             </div>
                         );

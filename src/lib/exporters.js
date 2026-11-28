@@ -1,6 +1,7 @@
 import { db, runBatched } from './firebase.js';
 import { APP_VERSION, TYPE_BY_ID } from './constants.js';
 import { formatDate, downloadBlob, todayKey, loadScript, num, formatAantal } from './utils.js';
+import { t as T } from './i18n.js';
 
 const csvCell = (v) => {
     if (v == null) return '';
@@ -73,7 +74,7 @@ const revive = (o) => {
 // Herstel: VOEGT de back-up toe aan de huidige voorraad (overschrijft niets).
 export async function importBackup(file, ownerId) {
     const data = JSON.parse(await file.text());
-    if (data.type !== 'voorraad-backup') throw new Error('Dit is geen geldig back-upbestand.');
+    if (data.type !== 'voorraad-backup') throw new Error(T("Dit is geen geldig back-upbestand."));
     const locMap = {}, ladeMap = {};
     for (const v of data.vriezers || []) {
         const { id, ...rest } = v;

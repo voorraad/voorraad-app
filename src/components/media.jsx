@@ -8,6 +8,7 @@ import { resizeImage } from '../lib/photo.js';
 import { uploadPhoto } from '../lib/push.js';
 import { qrSvg } from '../lib/qr.js';
 import { cx, emojiFor, formatAantal, formatDate, dateKey, addDays, num } from '../lib/utils.js';
+import { t as T } from '../lib/i18n.js';
 
 // ================= Foto =================
 // Knop die een foto laat kiezen of nemen, verkleint en teruggeeft als data-URL.
@@ -31,7 +32,7 @@ export function PhotoInput({ onPhoto, max = 360, children, className, label = 'F
             } else onPhoto(await resizeImage(f, max));
             actions.track('fotos');
         }
-        catch (err) { actions.notify(err.message || 'Kon de foto niet lezen', 'error'); }
+        catch (err) { actions.notify(err.message || T("Kon de foto niet lezen"), 'error'); }
         finally { setBusy(false); }
     };
     return (
@@ -48,7 +49,7 @@ export function PhotoInput({ onPhoto, max = 360, children, className, label = 'F
 export function Thumb({ item, size = 'w-8 h-8', emojiSize = 'text-2xl', onClick }) {
     if (item.foto) {
         const img = <img src={item.foto} alt="" loading="lazy" className={cx(size, 'rounded-lg object-cover bg-stone-100 dark:bg-stone-800 flex-shrink-0')} />;
-        return onClick ? <button type="button" onClick={onClick} aria-label="Foto groot bekijken" className="flex-shrink-0">{img}</button> : img;
+        return onClick ? <button type="button" onClick={onClick} aria-label={T("Foto groot bekijken")} className="flex-shrink-0">{img}</button> : img;
     }
     return <span className={cx(emojiSize, 'w-8 text-center flex-shrink-0 leading-none')} aria-hidden="true">{emojiFor(item)}</span>;
 }
@@ -64,16 +65,16 @@ export function PhotoViewer() {
     }, [photo]);
     if (!photo) return null;
     return (
-        <div className="fixed inset-0 z-[90] bg-black/85 flex flex-col items-center justify-center p-4 anim-fade" onClick={closePhoto} role="dialog" aria-label="Foto">
+        <div className="fixed inset-0 z-[90] bg-black/85 flex flex-col items-center justify-center p-4 anim-fade" onClick={closePhoto} role="dialog" aria-label={T("Foto")}>
             <img src={photo.src} alt={photo.title || ''} className="max-w-full max-h-[80vh] rounded-2xl object-contain" />
             {photo.title && <p className="text-white font-semibold mt-3">{photo.title}</p>}
             {photo.onDelete && (
                 <button type="button" onClick={async e => { e.stopPropagation(); if (!sure) { setSure(true); return; } await photo.onDelete(); closePhoto(); }}
                     className={cx('mt-4 h-11 px-5 rounded-xl font-semibold flex items-center gap-2 transition', sure ? 'bg-red-600 text-white' : 'bg-white/15 text-white hover:bg-white/25')}>
-                    <Icon name="Trash" size={18} />{sure ? 'Tik nog eens om te verwijderen' : 'Foto verwijderen'}
+                    <Icon name="Trash" size={18} />{sure ? T("Tik nog eens om te verwijderen") : T("Foto verwijderen")}
                 </button>
             )}
-            <button type="button" onClick={closePhoto} className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center" aria-label="Sluiten"><Icon name="X" size={22} /></button>
+            <button type="button" onClick={closePhoto} className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center" aria-label={T("Sluiten")}><Icon name="X" size={22} /></button>
         </div>
     );
 }
@@ -95,7 +96,7 @@ export function ScanSheet() {
         setStatus('start'); setErr('');
         startScanner(video.current, (code) => alive && handle(code), (s) => alive && setStatus(s))
             .then(s => { if (alive) stop = s; else s(); })
-            .catch(e => { if (!alive) return; setStatus('error'); setErr(e && e.name === 'NotAllowedError' ? 'Geef de app toegang tot je camera (in de instellingen van je browser) en probeer opnieuw.' : (e.message || 'Camera niet beschikbaar.')); });
+            .catch(e => { if (!alive) return; setStatus('error'); setErr(e && e.name === 'NotAllowedError' ? T("Geef de app toegang tot je camera (in de instellingen van je browser) en probeer opnieuw.") : (e.message || T("Camera niet beschikbaar."))); });
         return () => { alive = false; stop && stop(); };
     }, [scan, hit, round]);
 
@@ -110,7 +111,7 @@ export function ScanSheet() {
             const it = items.find(i => i.id === id);
             closeScan();
             if (it) { go('voorraad/' + typeOf(it)); openItem(id); }
-            else actions.notify('Dit product staat niet (meer) in deze voorraad.', 'error');
+            else actions.notify(T("Dit product staat niet (meer) in deze voorraad."), 'error');
             return;
         }
         const code = raw.replace(/\s/g, '');
@@ -118,17 +119,17 @@ export function ScanSheet() {
         if (scan.onCode) { setStatus('busy'); const info = await lookupBarcode(code, owner.barcodes || {}, globalSettings.barcodesDelen !== false); closeScan(); scan.onCode(code, info); return; }
         const have = items.filter(i => i.barcode === code);
         if (have.length) { setHit({ code, items: have }); return; }
-        if (!canSee('toevoegen')) { closeScan(); actions.notify('Dit product staat niet in je voorraad.', 'error'); return; }
+        if (!canSee('toevoegen')) { closeScan(); actions.notify(T("Dit product staat niet in je voorraad."), 'error'); return; }
         setStatus('busy');
         const info = await lookupBarcode(code, owner.barcodes || {}, globalSettings.barcodesDelen !== false);
         closeScan();
         openForm({ type: scan.type, prefill: { ...prefillFrom(code, info), ...(scan.type ? { type: scan.type } : {}) }, nonce: Date.now() });
-        if (!info) actions.notify('Onbekend product: vul de naam in. Volgende keer herkent de app het.');
+        if (!info) actions.notify(T("Onbekend product: vul de naam in. Volgende keer herkent de app het."));
     }
 
     const close = () => { setHit(null); closeScan(); };
     return (
-        <Sheet open onClose={close} title={hit ? 'Al in je voorraad' : 'Barcode scannen'} subtitle={hit ? null : 'Houd de streepjescode of QR-code in het kader'}>
+        <Sheet open onClose={close} title={hit ? T("Al in je voorraad") : T("Barcode scannen")} subtitle={hit ? null : T("Houd de streepjescode of QR-code in het kader")}>
             {hit ? (
                 <div className="space-y-3">
                     {hit.items.map(i => (
@@ -136,15 +137,15 @@ export function ScanSheet() {
                             <Thumb item={i} size="w-12 h-12" emojiSize="text-3xl" />
                             <div className="min-w-0 flex-1">
                                 <p className="font-semibold truncate">{i.naam}</p>
-                                <p className="text-sm text-stone-500">{formatAantal(i.aantal)} {i.eenheid}{i.ingevrorenOp ? ' · ' + formatDate(i.ingevrorenOp) : ''}</p>
+                                <p className="text-sm text-stone-500">{formatAantal(i.aantal)} {T(i.eenheid)}{i.ingevrorenOp ? ' · ' + formatDate(i.ingevrorenOp) : ''}</p>
                             </div>
-                            {canSee('opmaken') && <button type="button" onClick={() => { close(); openConsume(i); }} className="w-10 h-10 rounded-full bg-orange-500 text-white flex items-center justify-center" aria-label="Opmaken"><Icon name="Utensils" size={18} /></button>}
-                            <button type="button" onClick={() => { close(); openItem(i.id); }} className="w-10 h-10 rounded-full bg-stone-200 dark:bg-stone-700 flex items-center justify-center" aria-label="Bekijken"><Icon name="Eye" size={18} /></button>
+                            {canSee('opmaken') && <button type="button" onClick={() => { close(); openConsume(i); }} className="w-10 h-10 rounded-full bg-orange-500 text-white flex items-center justify-center" aria-label={T("Opmaken")}><Icon name="Utensils" size={18} /></button>}
+                            <button type="button" onClick={() => { close(); openItem(i.id); }} className="w-10 h-10 rounded-full bg-stone-200 dark:bg-stone-700 flex items-center justify-center" aria-label={T("Bekijken")}><Icon name="Eye" size={18} /></button>
                         </div>
                     ))}
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                        <Button variant="secondary" icon="Scan" onClick={() => { setHit(null); setRound(r => r + 1); }}>Opnieuw scannen</Button>
-                        {canSee('toevoegen') && <Button icon="Plus" onClick={() => { const src = hit.items[0]; close(); openForm({ duplicateOf: src }); }}>Nog één toevoegen</Button>}
+                        <Button variant="secondary" icon="Scan" onClick={() => { setHit(null); setRound(r => r + 1); }}>{T("Opnieuw scannen")}</Button>
+                        {canSee('toevoegen') && <Button icon="Plus" onClick={() => { const src = hit.items[0]; close(); openForm({ duplicateOf: src }); }}>{T("Nog één toevoegen")}</Button>}
                     </div>
                 </div>
             ) : (
@@ -155,21 +156,21 @@ export function ScanSheet() {
                             {status === 'ready' && <span className="absolute inset-x-2 top-1/2 h-0.5 bg-red-500/80 animate-pulse" />}
                         </div>
                         {(status === 'start' || status === 'loading' || status === 'busy') && (
-                            <p className="absolute bottom-3 inset-x-0 text-center text-white text-sm font-medium drop-shadow">{status === 'busy' ? 'Product opzoeken…' : 'Camera starten…'}</p>
+                            <p className="absolute bottom-3 inset-x-0 text-center text-white text-sm font-medium drop-shadow">{status === 'busy' ? T("Product opzoeken…") : T("Camera starten…")}</p>
                         )}
                         {status === 'error' && (
                             <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-white gap-3">
                                 <Icon name="Camera" size={32} />
                                 <p className="text-sm">{err}</p>
-                                <Button size="sm" variant="secondary" onClick={() => setRound(r => r + 1)}>Opnieuw proberen</Button>
+                                <Button size="sm" variant="secondary" onClick={() => setRound(r => r + 1)}>{T("Opnieuw proberen")}</Button>
                             </div>
                         )}
                     </div>
                     <form className="flex gap-2" onSubmit={e => { e.preventDefault(); if (manual.trim()) handle(manual.trim()); }}>
-                        <Input inputMode="numeric" placeholder="Of typ de cijfers onder de streepjes" value={manual} onChange={e => setManual(e.target.value)} />
-                        <Button type="submit" variant="secondary" disabled={!manual.trim()}>Zoek</Button>
+                        <Input inputMode="numeric" placeholder={T("Of typ de cijfers onder de streepjes")} value={manual} onChange={e => setManual(e.target.value)} />
+                        <Button type="submit" variant="secondary" disabled={!manual.trim()}>{T("Zoek")}</Button>
                     </form>
-                    <p className="text-xs text-stone-500">Productinfo komt van Open Food Facts. Producten die je zelf invult, onthoudt de app voor de volgende keer.</p>
+                    <p className="text-xs text-stone-500">{T("Productinfo komt van Open Food Facts. Producten die je zelf invult, onthoudt de app voor de volgende keer.")}</p>
                 </div>
             )}
         </Sheet>
@@ -191,9 +192,9 @@ export function prefillFrom(code, info) {
 
 // ================= Etiketten =================
 const FORMATS = {
-    a4: { label: 'A4-vel', sub: '3 × 8 etiketten (70 × 37 mm)', page: 'A4', w: 70, h: 37, cols: 3, rows: 8 },
-    l62: { label: 'Labelprinter', sub: '62 × 29 mm, één per etiket', page: '62mm 29mm', w: 62, h: 29 },
-    l50: { label: 'Klein', sub: '50 × 25 mm, één per etiket', page: '50mm 25mm', w: 50, h: 25 }
+    a4: { label: T("A4-vel"), sub: '3 × 8 etiketten (70 × 37 mm)', page: 'A4', w: 70, h: 37, cols: 3, rows: 8 },
+    l62: { label: T("Labelprinter"), sub: '62 × 29 mm, één per etiket', page: '62mm 29mm', w: 62, h: 29 },
+    l50: { label: T("Klein"), sub: '50 × 25 mm, één per etiket', page: '50mm 25mm', w: 50, h: 25 }
 };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -253,16 +254,16 @@ export function LabelSheet() {
         try { localStorage.setItem('voorraad_etiket', format); } catch (e) { }
         const html = buildLabelDoc(list, { format, copies, qr, skip: format === 'a4' ? start - 1 : 0 });
         const w = window.open('', '_blank');
-        if (!w) { actions.notify('Sta pop-ups toe om te kunnen afdrukken.', 'error'); return; }
+        if (!w) { actions.notify(T("Sta pop-ups toe om te kunnen afdrukken."), 'error'); return; }
         w.document.open(); w.document.write(html); w.document.close();
         actions.track('etiketten');
     };
     const preview = list[0];
     return (
-        <Sheet open onClose={closeLabels} title="Etiketten afdrukken" subtitle={`${list.length} ${list.length === 1 ? 'product' : 'producten'} · ${total} ${total === 1 ? 'etiket' : 'etiketten'}`}
-            footer={<div className="flex gap-2"><Button variant="secondary" onClick={closeLabels} className="flex-1 sm:flex-none">Annuleren</Button><Button icon="Printer" className="flex-1" disabled={!list.length} onClick={print}>Afdrukken</Button></div>}>
+        <Sheet open onClose={closeLabels} title={T("Etiketten afdrukken")} subtitle={`${list.length} ${list.length === 1 ? 'product' : 'producten'} · ${total} ${total === 1 ? 'etiket' : 'etiketten'}`}
+            footer={<div className="flex gap-2"><Button variant="secondary" onClick={closeLabels} className="flex-1 sm:flex-none">{T("Annuleren")}</Button><Button icon="Printer" className="flex-1" disabled={!list.length} onClick={print}>{T("Afdrukken")}</Button></div>}>
             <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Formaat">
+                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={T("Formaat")}>
                     {Object.entries(FORMATS).map(([id, f]) => (
                         <button key={id} type="button" role="radio" aria-checked={format === id} onClick={() => setFormat(id)}
                             className={cx('rounded-2xl border-2 p-2.5 text-left', format === id ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/40' : 'border-stone-200 dark:border-stone-700')}>
@@ -275,8 +276,8 @@ export function LabelSheet() {
                         <div className="bg-white text-stone-900 rounded-md shadow flex items-center gap-2 px-3" style={{ width: fmt.w * 3.4, height: fmt.h * 3.4 }}>
                             <div className="flex-1 min-w-0 leading-tight">
                                 <p className="font-extrabold text-sm line-clamp-2">{preview.item.naam}</p>
-                                <p className="text-xs font-semibold mt-0.5">{formatAantal(preview.item.aantal)} {preview.item.eenheid}</p>
-                                <p className="text-[11px]">{preview.type === 'vriezer' ? (preview.item.ingevrorenOp ? 'Ingevroren ' + formatDate(preview.item.ingevrorenOp) : '') : (preview.item.houdbaarheidsDatum ? 'THT ' + formatDate(preview.item.houdbaarheidsDatum) : '')}</p>
+                                <p className="text-xs font-semibold mt-0.5">{formatAantal(preview.item.aantal)} {T(preview.item.eenheid)}</p>
+                                <p className="text-[11px]">{preview.type === 'vriezer' ? (preview.item.ingevrorenOp ? T("Ingevroren ") + formatDate(preview.item.ingevrorenOp) : '') : (preview.item.houdbaarheidsDatum ? T("THT ") + formatDate(preview.item.houdbaarheidsDatum) : '')}</p>
                                 <p className="text-[10px] text-stone-500 truncate">{preview.locNaam}</p>
                             </div>
                             {qr && <div className="flex-shrink-0" style={{ width: fmt.h * 2.7, height: fmt.h * 2.7 }} dangerouslySetInnerHTML={{ __html: qrSvg(itemLink(preview.item.id), { size: '100%' }) }} />}
@@ -284,17 +285,17 @@ export function LabelSheet() {
                     </div>
                 )}
                 <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium">Aantal per product</span>
+                    <span className="text-sm font-medium">{T("Aantal per product")}</span>
                     <Stepper value={copies} onChange={c => setCopies(Math.max(1, Math.round(num(c, 1))))} min={1} max={50} step={1} className="w-36" />
                 </div>
                 {format === 'a4' && (
                     <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-medium">Begin bij etiket<span className="block text-xs text-stone-500 font-normal">Handig voor een half gebruikt vel (1 = linksboven)</span></span>
+                        <span className="text-sm font-medium">{T("Begin bij etiket")}<span className="block text-xs text-stone-500 font-normal">{T("Handig voor een half gebruikt vel (1 = linksboven)")}</span></span>
                         <Stepper value={start} onChange={c => setStart(Math.min(24, Math.max(1, Math.round(num(c, 1)))))} min={1} max={24} step={1} className="w-36" />
                     </div>
                 )}
-                <Toggle checked={qr} onChange={setQr} label="QR-code op het etiket" description="Scan met je gsm-camera om het product meteen te openen en op te maken." />
-                {format === 'a4' && <p className="text-xs text-stone-500">Past op A4-etiketvellen met 3 × 8 etiketten van ongeveer 70 × 37 mm. Druk af op schaal 100%.</p>}
+                <Toggle checked={qr} onChange={setQr} label={T("QR-code op het etiket")} description={T("Scan met je gsm-camera om het product meteen te openen en op te maken.")} />
+                {format === 'a4' && <p className="text-xs text-stone-500">{T("Past op A4-etiketvellen met 3 × 8 etiketten van ongeveer 70 × 37 mm. Druk af op schaal 100%.")}</p>}
             </div>
         </Sheet>
     );

@@ -5,6 +5,7 @@ import { useUi } from '../state/ui.jsx';
 import { Card, Button, Input, Select, Stepper, EmptyState, IconButton, SectionTitle, StoreIcon, StorePicker } from '../components/ui.jsx';
 import { WINKELS, DOT } from '../lib/constants.js';
 import { cx, formatAantal, normalize, num, emojiFor, byName } from '../lib/utils.js';
+import { t as T } from '../lib/i18n.js';
 
 const NO_SHOP = 'Zonder winkel';
 
@@ -55,8 +56,8 @@ export default function Shopping() {
         return t;
     };
     const share = async () => {
-        if (navigator.share) { try { await navigator.share({ title: 'Boodschappenlijst', text: text() }); } catch (e) { } return; }
-        try { await navigator.clipboard.writeText(text()); actions.notify('Lijstje gekopieerd'); }
+        if (navigator.share) { try { await navigator.share({ title: T("Boodschappenlijst"), text: text() }); } catch (e) { } return; }
+        try { await navigator.clipboard.writeText(text()); actions.notify(T("Lijstje gekopieerd")); }
         catch (e) { window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank', 'noopener'); }
     };
 
@@ -73,9 +74,9 @@ export default function Shopping() {
         <div className="space-y-5">
             <form onSubmit={add} className="space-y-2">
                 <div className="flex gap-2">
-                    <Input list="shop-names" value={naam} onChange={e => setNaam(e.target.value)} placeholder="Wat moet je kopen?" className="flex-1" />
+                    <Input list="shop-names" value={naam} onChange={e => setNaam(e.target.value)} placeholder={T("Wat moet je kopen?")} className="flex-1" />
                     <datalist id="shop-names">{nameList.map(n => <option key={n} value={n} />)}</datalist>
-                    <Button type="submit" icon="Plus" disabled={!naam.trim()} aria-label="Toevoegen" className="px-3 sm:px-4"><span className="hidden sm:inline">Toevoegen</span></Button>
+                    <Button type="submit" icon="Plus" disabled={!naam.trim()} aria-label={T("Toevoegen")} className="px-3 sm:px-4"><span className="hidden sm:inline">{T("Toevoegen")}</span></Button>
                 </div>
                 <Stepper value={aantal} onChange={setAantal} min={0.25} size="sm" className="w-32" />
                 <StorePicker value={winkel} onChange={setWinkel} />
@@ -83,7 +84,7 @@ export default function Shopping() {
 
             {low.length > 0 && (
                 <div>
-                    <SectionTitle>Bijna op</SectionTitle>
+                    <SectionTitle>{T("Bijna op")}</SectionTitle>
                     <div className="flex flex-wrap gap-2">
                         {low.map(({ item, total, min }) => (
                             <button key={item.id} type="button" onClick={() => actions.addShopping({ naam: item.naam, aantal: Math.max(1, min - total), eenheid: item.eenheid, winkel })}
@@ -96,13 +97,13 @@ export default function Shopping() {
             )}
 
             {shopping.length === 0 ? (
-                <Card><EmptyState icon="Cart" title="Je lijstje is leeg" text="Voeg hierboven iets toe. Producten met een minimum voorraad komen er vanzelf op." /></Card>
+                <Card><EmptyState icon="Cart" title={T("Je lijstje is leeg")} text={T("Voeg hierboven iets toe. Producten met een minimum voorraad komen er vanzelf op.")} /></Card>
             ) : (
                 <>
                     <div className="flex items-center gap-2">
-                        <p className="text-sm text-stone-500 flex-1">{open.length} te kopen</p>
-                        <Button size="sm" variant="secondary" icon="Share" onClick={share} disabled={!open.length}>Delen</Button>
-                        <Button size="sm" variant="secondary" icon="Message" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank', 'noopener')} disabled={!open.length} aria-label="WhatsApp"><span className="hidden sm:inline">WhatsApp</span></Button>
+                        <p className="text-sm text-stone-500 flex-1">{open.length} {T("te kopen")}</p>
+                        <Button size="sm" variant="secondary" icon="Share" onClick={share} disabled={!open.length}>{T("Delen")}</Button>
+                        <Button size="sm" variant="secondary" icon="Message" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank', 'noopener')} disabled={!open.length} aria-label={T("WhatsApp")}><span className="hidden sm:inline">{T("WhatsApp")}</span></Button>
                     </div>
                     <div className="grid gap-4 items-start grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
                     {grouped.map(([w, list]) => {
@@ -122,13 +123,13 @@ export default function Shopping() {
                     {done.length > 0 && (
                         <section>
                             <div className="flex items-center justify-between mb-1.5 px-1">
-                                <button type="button" onClick={() => setShowDone(s => !s)} className="flex items-center gap-1 text-sm font-semibold text-stone-500"><Icon name={showDone ? 'ChevronDown' : 'ChevronRight'} size={16} />In je kar ({done.length})</button>
-                                <button type="button" onClick={async () => { if (await confirm({ title: 'Afgevinkte items wissen?', confirmLabel: 'Wissen', danger: true })) actions.clearCheckedShopping(); }} className="text-sm font-semibold text-red-600">Wis afgevinkt</button>
+                                <button type="button" onClick={() => setShowDone(s => !s)} className="flex items-center gap-1 text-sm font-semibold text-stone-500"><Icon name={showDone ? 'ChevronDown' : 'ChevronRight'} size={16} />{T("In je kar (")}{done.length})</button>
+                                <button type="button" onClick={async () => { if (await confirm({ title: T("Afgevinkte items wissen?"), confirmLabel: T("Wissen"), danger: true })) actions.clearCheckedShopping(); }} className="text-sm font-semibold text-red-600">{T("Wis afgevinkt")}</button>
                             </div>
                             {showDone && <Card className="overflow-hidden"><ul className="divide-y divide-stone-100 dark:divide-stone-800">
                                 {done.map(s => <ShopRow key={s.id} s={s} onToggle={() => actions.toggleShopping(s)} onStock={() => toStock(s)} onDelete={() => actions.deleteShopping(s)} />)}
                             </ul></Card>}
-                            <p className="text-xs text-stone-400 mt-2 px-1">Tip: tik op <Icon name="Box" size={12} className="inline" /> om een gekocht product meteen in je voorraad te zetten.</p>
+                            <p className="text-xs text-stone-400 mt-2 px-1">{T("Tip: tik op")} <Icon name="Box" size={12} className="inline" /> {T("om een gekocht product meteen in je voorraad te zetten.")}</p>
                         </section>
                     )}
                 </>
@@ -149,8 +150,8 @@ function ShopRow({ s, onToggle, onStock, onDelete }) {
                     {s.naam}
                 </span>
             </button>
-            <IconButton icon="Box" label="In voorraad zetten" onClick={onStock} size={18} className={cx(s.checked ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400')} />
-            <IconButton icon="X" label="Verwijderen" onClick={onDelete} size={18} className="text-stone-400" />
+            <IconButton icon="Box" label={T("In voorraad zetten")} onClick={onStock} size={18} className={cx(s.checked ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400')} />
+            <IconButton icon="X" label={T("Verwijderen")} onClick={onDelete} size={18} className="text-stone-400" />
         </li>
     );
 }

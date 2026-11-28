@@ -1,8 +1,15 @@
+import { t as T } from './i18n.js';
 // Vaste configuratie van de app. Alles wat hier staat is statisch (geen Firestore).
 
-export const APP_VERSION = '13.0';
+export const APP_VERSION = '13.1';
 
 export const VERSION_HISTORY = [
+    {
+        version: '13.1',
+        changes: [
+            'Meertalig: de app bestaat nu in het Nederlands, Frans en Engels. Kies je taal bij Instellingen → Jouw app, of bovenaan het inlogscherm. Je keuze volgt je naar al je toestellen.'
+        ]
+    },
     {
         version: '13.0',
         changes: [
@@ -85,9 +92,9 @@ export const VERSION_HISTORY = [
 
 // Locatietypes. De sleutels ('vriezer', 'frig', 'voorraad') zijn ook de waarden in Firestore.
 export const TYPES = [
-    { id: 'vriezer', label: 'Vriezer', short: 'Vriezer', icon: 'Snowflake', tone: 'sky' },
-    { id: 'frig', label: 'Frigo', short: 'Frigo', icon: 'Fridge', tone: 'emerald' },
-    { id: 'voorraad', label: 'Stock', short: 'Stock', icon: 'Box', tone: 'amber' }
+    { id: 'vriezer', label: T("Vriezer"), short: T("Vriezer"), icon: 'Snowflake', tone: 'sky' },
+    { id: 'frig', label: T("Frigo"), short: T("Frigo"), icon: 'Fridge', tone: 'emerald' },
+    { id: 'voorraad', label: T("Stock"), short: T("Stock"), icon: 'Box', tone: 'amber' }
 ];
 export const TYPE_BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
@@ -96,38 +103,38 @@ export const MENU_LOCATION_ID = 'custom_menu'; // weekmenu-gerechten staan in 'i
 // Rondleiding. Optioneel per stap: recht (enkel tonen als de gebruiker dat recht heeft) en ga (pagina die achter de stap opent).
 export const TOUR_VERSION = 3;
 export const DEFAULT_TOUR_STEPS = [
-    { title: 'Welkom bij Voorraad.', icon: 'Sparkles', colorName: 'blue', ga: 'voorraad/vriezer',
-        content: 'Weet altijd wat er in je vriezer, frigo en kast ligt, en gooi minder weg.\n\nIn een paar stappen tonen we alles. Swipe of tik op Volgende.' },
-    { title: 'Vriezer, frigo en stock', icon: 'Snowflake', colorName: 'blue', ga: 'voorraad/vriezer',
-        content: 'Onderaan wissel je tussen je vriezer, frigo en stock (voorraadkast). Elke plek heeft eigen locaties (bv. "Diepvries garage") met lades of planken.' },
-    { title: 'Product toevoegen', icon: 'Plus', colorName: 'green', recht: 'toevoegen', ga: 'voorraad/vriezer',
-        content: 'Tik op de ronde + knop. Typ de naam: de app stelt zelf een emoji, categorie en houdbaarheid voor.\n\nSnel even iets bijzetten? Typ het in het gele vak "Snel toevoegen" en druk op Enter.' },
-    { title: 'Barcode scannen', icon: 'Scan', colorName: 'indigo', recht: 'scan', ga: 'voorraad/voorraad',
-        content: 'Tik op de streepjesknop naast het zoekveld en houd de barcode voor de camera. Bekende producten vullen zichzelf in; wat je zelf invult, onthoudt de app voor de volgende keer.' },
-    { title: 'Opmaken', icon: 'Utensils', colorName: 'orange', recht: 'opmaken', ga: 'voorraad/vriezer',
-        content: 'Iets opgegeten of weggegooid? Tik op de oranje vork-en-mes-knop. Kies hoeveel (ook per ¼, bv. 1,5 zak) en of het opgegeten, weggegooid of een foutje was.\n\nVergist? Tik op "Ongedaan maken" in de melding.' },
-    { title: 'Bewerken en meer', icon: 'Edit', colorName: 'gray', recht: 'bewerken', ga: 'voorraad/vriezer',
-        content: 'Met het potlood pas je een product aan. Tik op het product zelf voor alle acties: kopie, verplaatsen, etiket afdrukken of inplannen in je weekmenu.' },
-    { title: 'Wat moet eerst op?', icon: 'Alert', colorName: 'red', ga: 'voorraad/vriezer',
-        content: 'De rode balk bovenaan toont wat verlopen is of binnenkort vervalt, en wat al lang in de vriezer ligt.\n\nHet lijntje links van elk product zegt het ook: rood = moet op, oranje = binnenkort, groen = in orde.' },
-    { title: 'Lades, datum of kaart', icon: 'Dashboard', colorName: 'blue', ga: 'voorraad/vriezer',
-        content: 'Boven de lijst kies je hoe je kijkt: per lade, gesorteerd op datum, of als kaart van je vriezer met elke lade als vakje. Tik op een vakje om die lade te openen.' },
-    { title: "Foto's", icon: 'Camera', colorName: 'pink', recht: 'fotos', ga: 'voorraad/vriezer',
-        content: "Geef een product een foto (in het formulier) of een hele lade (cameraatje naast de naam van de lade). Zo zie je meteen wat er in dat zakje zit." },
-    { title: 'Etiketten', icon: 'Printer', colorName: 'gray', recht: 'etiketten', ga: 'voorraad/vriezer',
-        content: 'Druk etiketjes af voor je diepvrieszakjes: open een product en kies Etiket, of selecteer er meerdere.\n\nScan de QR-code later met je gsm-camera: het product opent meteen om op te maken.' },
-    { title: 'Boodschappenlijst', icon: 'Cart', colorName: 'purple', recht: 'lijst', ga: 'lijst',
-        content: 'Zet producten op je lijst, per winkel. Vink af in de winkel en zet ze met één tik in je voorraad.\n\nTip: geef een product een minimum voorraad, dan komt het vanzelf op je lijst als het bijna op is.' },
-    { title: 'Weekmenu en recepten', icon: 'Calendar', colorName: 'yellow', recht: 'weekmenu', ga: 'menu/week',
-        content: 'Via de drie streepjes linksboven vind je je weekmenu en recepten. Plan maaltijden in met wat je nog in huis hebt.' },
-    { title: 'Samen beheren', icon: 'Users', colorName: 'indigo', recht: 'delen', ga: 'meer',
-        content: 'Bij Instellingen → Delen nodig je iemand uit om samen dezelfde voorraad te beheren, of maak je een bekijk-link (alleen kijken, zonder account).' },
-    { title: 'Gezinsleden', icon: 'User', colorName: 'green', ga: 'meer',
-        content: 'Gebruiken meerdere mensen hetzelfde account? Voeg ze toe bij Instellingen → Gezinsleden. Op elk toestel kies je wie je bent; in het logboek zie je wie wat deed.' },
-    { title: 'Meldingen', icon: 'Bell', colorName: 'orange', ga: 'meer',
-        content: 'Zet bij Instellingen → "Meldingen op dit toestel" de meldingen aan. Je krijgt dan elke ochtend een seintje als er iets op moet.\n\niOS (iPhone/iPad): zet de app eerst op je beginscherm via Safari → Deel → Zet op beginscherm, en open ze van daaruit.\n\nAndroid: tik op Toestaan als Chrome om toestemming vraagt. Tip: installeer de app via ⋮ → App installeren.' },
-    { title: 'Klaar!', icon: 'Check', colorName: 'green', ga: 'voorraad/vriezer',
-        content: 'Je kan deze rondleiding altijd opnieuw bekijken via Instellingen → Hulp.\n\nVeel plezier, en minder weggooien!' }
+    { title: T("Welkom bij Voorraad."), icon: 'Sparkles', colorName: 'blue', ga: 'voorraad/vriezer',
+        content: T("Weet altijd wat er in je vriezer, frigo en kast ligt, en gooi minder weg.\n\nIn een paar stappen tonen we alles. Swipe of tik op Volgende.") },
+    { title: T("Vriezer, frigo en stock"), icon: 'Snowflake', colorName: 'blue', ga: 'voorraad/vriezer',
+        content: T("Onderaan wissel je tussen je vriezer, frigo en stock (voorraadkast). Elke plek heeft eigen locaties (bv. \"Diepvries garage\") met lades of planken.") },
+    { title: T("Product toevoegen"), icon: 'Plus', colorName: 'green', recht: 'toevoegen', ga: 'voorraad/vriezer',
+        content: T("Tik op de ronde + knop. Typ de naam: de app stelt zelf een emoji, categorie en houdbaarheid voor.\n\nSnel even iets bijzetten? Typ het in het gele vak \"Snel toevoegen\" en druk op Enter.") },
+    { title: T("Barcode scannen"), icon: 'Scan', colorName: 'indigo', recht: 'scan', ga: 'voorraad/voorraad',
+        content: T("Tik op de streepjesknop naast het zoekveld en houd de barcode voor de camera. Bekende producten vullen zichzelf in; wat je zelf invult, onthoudt de app voor de volgende keer.") },
+    { title: T("Opmaken"), icon: 'Utensils', colorName: 'orange', recht: 'opmaken', ga: 'voorraad/vriezer',
+        content: T("Iets opgegeten of weggegooid? Tik op de oranje vork-en-mes-knop. Kies hoeveel (ook per ¼, bv. 1,5 zak) en of het opgegeten, weggegooid of een foutje was.\n\nVergist? Tik op \"Ongedaan maken\" in de melding.") },
+    { title: T("Bewerken en meer"), icon: 'Edit', colorName: 'gray', recht: 'bewerken', ga: 'voorraad/vriezer',
+        content: T("Met het potlood pas je een product aan. Tik op het product zelf voor alle acties: kopie, verplaatsen, etiket afdrukken of inplannen in je weekmenu.") },
+    { title: T("Wat moet eerst op?"), icon: 'Alert', colorName: 'red', ga: 'voorraad/vriezer',
+        content: T("De rode balk bovenaan toont wat verlopen is of binnenkort vervalt, en wat al lang in de vriezer ligt.\n\nHet lijntje links van elk product zegt het ook: rood = moet op, oranje = binnenkort, groen = in orde.") },
+    { title: T("Lades, datum of kaart"), icon: 'Dashboard', colorName: 'blue', ga: 'voorraad/vriezer',
+        content: T("Boven de lijst kies je hoe je kijkt: per lade, gesorteerd op datum, of als kaart van je vriezer met elke lade als vakje. Tik op een vakje om die lade te openen.") },
+    { title: T("Foto's"), icon: 'Camera', colorName: 'pink', recht: 'fotos', ga: 'voorraad/vriezer',
+        content: T("Geef een product een foto (in het formulier) of een hele lade (cameraatje naast de naam van de lade). Zo zie je meteen wat er in dat zakje zit.") },
+    { title: T("Etiketten"), icon: 'Printer', colorName: 'gray', recht: 'etiketten', ga: 'voorraad/vriezer',
+        content: T("Druk etiketjes af voor je diepvrieszakjes: open een product en kies Etiket, of selecteer er meerdere.\n\nScan de QR-code later met je gsm-camera: het product opent meteen om op te maken.") },
+    { title: T("Boodschappenlijst"), icon: 'Cart', colorName: 'purple', recht: 'lijst', ga: 'lijst',
+        content: T("Zet producten op je lijst, per winkel. Vink af in de winkel en zet ze met één tik in je voorraad.\n\nTip: geef een product een minimum voorraad, dan komt het vanzelf op je lijst als het bijna op is.") },
+    { title: T("Weekmenu en recepten"), icon: 'Calendar', colorName: 'yellow', recht: 'weekmenu', ga: 'menu/week',
+        content: T("Via de drie streepjes linksboven vind je je weekmenu en recepten. Plan maaltijden in met wat je nog in huis hebt.") },
+    { title: T("Samen beheren"), icon: 'Users', colorName: 'indigo', recht: 'delen', ga: 'meer',
+        content: T("Bij Instellingen → Delen nodig je iemand uit om samen dezelfde voorraad te beheren, of maak je een bekijk-link (alleen kijken, zonder account).") },
+    { title: T("Gezinsleden"), icon: 'User', colorName: 'green', ga: 'meer',
+        content: T("Gebruiken meerdere mensen hetzelfde account? Voeg ze toe bij Instellingen → Gezinsleden. Op elk toestel kies je wie je bent; in het logboek zie je wie wat deed.") },
+    { title: T("Meldingen"), icon: 'Bell', colorName: 'orange', ga: 'meer',
+        content: T("Zet bij Instellingen → \"Meldingen op dit toestel\" de meldingen aan. Je krijgt dan elke ochtend een seintje als er iets op moet.\n\niOS (iPhone/iPad): zet de app eerst op je beginscherm via Safari → Deel → Zet op beginscherm, en open ze van daaruit.\n\nAndroid: tik op Toestaan als Chrome om toestemming vraagt. Tip: installeer de app via ⋮ → App installeren.") },
+    { title: T("Klaar!"), icon: 'Check', colorName: 'green', ga: 'voorraad/vriezer',
+        content: T("Je kan deze rondleiding altijd opnieuw bekijken via Instellingen → Hulp.\n\nVeel plezier, en minder weggooien!") }
 ];
 
 export const TOUR_COLORS = ['blue', 'green', 'orange', 'yellow', 'purple', 'red', 'pink', 'indigo', 'gray'];
@@ -249,31 +256,31 @@ export const SEARCH_SYNONYMS = {
 
 // Rechten die een beheerder per gebruiker aan/uit kan zetten (opgeslagen als users.hiddenTabs = lijst van uitgezette rechten).
 export const RIGHTS = [
-    { id: 'frig', label: 'Frigo', group: 'Onderdelen', icon: 'Fridge' },
-    { id: 'voorraad', label: 'Stock', group: 'Onderdelen', icon: 'Box' },
-    { id: 'lijst', label: 'Boodschappenlijst', group: 'Onderdelen', icon: 'Cart' },
-    { id: 'weekmenu', label: 'Weekmenu', group: 'Onderdelen', icon: 'Calendar' },
-    { id: 'recepten', label: 'Recepten', group: 'Onderdelen', icon: 'Book' },
-    { id: 'stats', label: 'Statistieken', group: 'Onderdelen', icon: 'Chart' },
-    { id: 'logboek', label: 'Logboek', group: 'Onderdelen', icon: 'Log' },
-    { id: 'delen', label: 'Delen & bekijk-link', group: 'Onderdelen', icon: 'Users' },
-    { id: 'toevoegen', label: 'Producten toevoegen', desc: 'Plus-knop, kopie, toevoegen vanuit het lijstje', group: 'Producten', icon: 'Plus' },
-    { id: 'snel', label: 'Snel toevoegen', desc: 'Typen en Enter boven de lijst', group: 'Producten', icon: 'Zap' },
-    { id: 'bewerken', label: 'Bewerken & verplaatsen', group: 'Producten', icon: 'Edit' },
-    { id: 'opmaken', label: 'Opmaken / gebruiken', desc: 'Oranje vork-en-mes-knop', group: 'Producten', icon: 'Utensils' },
-    { id: 'verwijderen', label: 'Verwijderen', group: 'Producten', icon: 'Trash' },
-    { id: 'scan', label: 'Barcode scannen', group: 'Extra functies', icon: 'Scan' },
-    { id: 'fotos', label: "Foto's toevoegen", group: 'Extra functies', icon: 'Camera' },
-    { id: 'etiketten', label: 'Etiketten afdrukken', group: 'Extra functies', icon: 'Printer' },
-    { id: 'balans', label: 'Controle-knop', group: 'Extra functies', icon: 'CheckSquare' },
-    { id: 'locaties', label: 'Locaties & lades beheren', group: 'Instellingen', icon: 'Layers' },
-    { id: 'categorieen', label: 'Categorieën & eenheden', group: 'Instellingen', icon: 'Tag' },
-    { id: 'export', label: 'Exporteren, afdrukken & back-up', group: 'Instellingen', icon: 'Download' }
+    { id: 'frig', label: T("Frigo"), group: 'Onderdelen', icon: 'Fridge' },
+    { id: 'voorraad', label: T("Stock"), group: 'Onderdelen', icon: 'Box' },
+    { id: 'lijst', label: T("Boodschappenlijst"), group: 'Onderdelen', icon: 'Cart' },
+    { id: 'weekmenu', label: T("Weekmenu"), group: 'Onderdelen', icon: 'Calendar' },
+    { id: 'recepten', label: T("Recepten"), group: 'Onderdelen', icon: 'Book' },
+    { id: 'stats', label: T("Statistieken"), group: 'Onderdelen', icon: 'Chart' },
+    { id: 'logboek', label: T("Logboek"), group: 'Onderdelen', icon: 'Log' },
+    { id: 'delen', label: T("Delen & bekijk-link"), group: 'Onderdelen', icon: 'Users' },
+    { id: 'toevoegen', label: T("Producten toevoegen"), desc: T("Plus-knop, kopie, toevoegen vanuit het lijstje"), group: 'Producten', icon: 'Plus' },
+    { id: 'snel', label: T("Snel toevoegen"), desc: T("Typen en Enter boven de lijst"), group: 'Producten', icon: 'Zap' },
+    { id: 'bewerken', label: T("Bewerken & verplaatsen"), group: 'Producten', icon: 'Edit' },
+    { id: 'opmaken', label: T("Opmaken / gebruiken"), desc: T("Oranje vork-en-mes-knop"), group: 'Producten', icon: 'Utensils' },
+    { id: 'verwijderen', label: T("Verwijderen"), group: 'Producten', icon: 'Trash' },
+    { id: 'scan', label: T("Barcode scannen"), group: 'Extra functies', icon: 'Scan' },
+    { id: 'fotos', label: T("Foto's toevoegen"), group: 'Extra functies', icon: 'Camera' },
+    { id: 'etiketten', label: T("Etiketten afdrukken"), group: 'Extra functies', icon: 'Printer' },
+    { id: 'balans', label: T("Controle-knop"), group: 'Extra functies', icon: 'CheckSquare' },
+    { id: 'locaties', label: T("Locaties & lades beheren"), group: 'Instellingen', icon: 'Layers' },
+    { id: 'categorieen', label: T("Categorieën & eenheden"), group: 'Instellingen', icon: 'Tag' },
+    { id: 'export', label: T("Exporteren, afdrukken & back-up"), group: 'Instellingen', icon: 'Download' }
 ];
 export const RIGHT_GROUPS = ['Onderdelen', 'Producten', 'Extra functies', 'Instellingen'];
 // Snelle sjablonen in de rechten-instellingen
 export const RIGHT_PRESETS = [
-    { id: 'alles', label: 'Alles mag', icon: 'Check', hidden: [] },
-    { id: 'eenvoudig', label: 'Eenvoudig', icon: 'Sparkles', hidden: ['weekmenu', 'recepten', 'stats', 'logboek', 'delen', 'balans', 'locaties', 'categorieen', 'export', 'etiketten'] },
-    { id: 'bekijken', label: 'Enkel bekijken', icon: 'Eye', hidden: ['toevoegen', 'snel', 'bewerken', 'opmaken', 'verwijderen', 'fotos', 'scan', 'locaties', 'categorieen', 'balans'] }
+    { id: 'alles', label: T("Alles mag"), icon: 'Check', hidden: [] },
+    { id: 'eenvoudig', label: T("Eenvoudig"), icon: 'Sparkles', hidden: ['weekmenu', 'recepten', 'stats', 'logboek', 'delen', 'balans', 'locaties', 'categorieen', 'export', 'etiketten'] },
+    { id: 'bekijken', label: T("Enkel bekijken"), icon: 'Eye', hidden: ['toevoegen', 'snel', 'bewerken', 'opmaken', 'verwijderen', 'fotos', 'scan', 'locaties', 'categorieen', 'balans'] }
 ];

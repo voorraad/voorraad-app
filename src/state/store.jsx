@@ -5,6 +5,7 @@ import { forgetPhoto } from '../lib/push.js';
 import { pakketVan, limiet } from '../lib/pakketten.js';
 import { CATEGORIEEN_VRIES, DEFAULT_TOUR_STEPS, MENU_LOCATION_ID, UNIT_FIELD } from '../lib/constants.js';
 import { isMenuEntry, num, round2, randomToken, sortLocaties, todayKey, emojiForCategory, normalize, formatAantal } from '../lib/utils.js';
+import { t as T, taal, syncTaal, kiesTaal } from '../lib/i18n.js';
 
 const StoreCtx = createContext(null);
 export const useStore = () => useContext(StoreCtx);
@@ -172,6 +173,13 @@ export function StoreProvider({ children }) {
     const als = isAdmin && alsId ? usersList.find(u => u.id === alsId) || null : null;
     const effMe = als || me;
     const effUid = als ? als.id : (user && user.uid);
+
+    // Taal: de keuze op het account volgt je naar elk toestel; zonder keuze bewaren we de taal van dit toestel.
+    useEffect(() => {
+        if (!user || !me || als) return;
+        if (me.taal) syncTaal(me.taal);
+        else db.collection('users').doc(user.uid).set({ taal }, { merge: true }).catch(() => { });
+    }, [user && user.uid, me && me.taal, !!me, !!als]);
     const [alsShares, setAlsShares] = useState([]);
     useEffect(() => {
         if (!als || !als.email) { setAlsShares([]); return; }
@@ -298,7 +306,7 @@ export function StoreProvider({ children }) {
         const max = limiet(pakket, id);
         const huidig = nu !== undefined ? nu : id === 'locaties' ? vriezers.length : id === 'producten' ? allItems.filter(i => !isMenuEntry(i)).length : 0;
         if (huidig + erbij <= max) return true;
-        notify(`Je pakket ${pakket.naam} laat ${max} ${({ locaties: max === 1 ? 'locatie' : 'locaties', producten: 'producten', delen: max === 1 ? 'persoon om mee te delen' : 'personen om mee te delen', gezinsleden: 'gezinsleden' })[id]} toe. Bekijk je pakket in Instellingen → Mijn pakket.`, 'error');
+        notify(T("Je pakket {0} laat {1} {2} toe. Bekijk je pakket in Instellingen → Mijn pakket.", pakket.naam, max, ({ locaties: max === 1 ? 'locatie' : 'locaties', producten: 'producten', delen: max === 1 ? 'persoon om mee te delen' : 'personen om mee te delen', gezinsleden: 'gezinsleden' })[id]), 'error');
         return false;
     };
     const stats = { wasted: 0, consumed: 0, wastedValue: 0, consumedValue: 0, ...(owner.stats || {}) };
@@ -354,7 +362,7 @@ export function StoreProvider({ children }) {
         notify,
         login: async () => {
             try { await auth.signInWithPopup(new GoogleAuthProvider()); }
-            catch (e) { if (e && e.code !== 'auth/popup-closed-by-user') notify('Inloggen mislukt: ' + (e.message || e), 'error'); }
+            catch (e) { if (e && e.code !== 'auth/popup-closed-by-user') notify(T("Inloggen mislukt: ") + (e.message || e), 'error'); }
         },
         logout: () => auth.signOut(),
         // ----- Inloggen met e-mail en wachtwoord, of Microsoft -----
@@ -379,6 +387,7 @@ export function StoreProvider({ children }) {
         },
         setMine,
         toggleDark: () => setMine({ darkMode: !(me && me.darkMode) }),
+        setTaal: async (id) => { if (user && !als) await db.collection('users').doc(user.uid).set({ taal: id }, { merge: true }).catch(() => { }); kiesTaal(id); },
 
         switchAccount: (id, silent) => switchAccount(id, silent),
 
@@ -421,7 +430,7 @@ export function StoreProvider({ children }) {
                 if (editing.ladeId && editing.ladeId !== data.ladeId) touchLade(editing.ladeId);
                 log('Bewerkt', data.naam, (changes.join(', ') || 'Geen velden gewijzigd') + (values.viaBalans ? ' (via Controle)' : ''), data.vriezerId, null,
                     { soort: 'zet', coll: 'items', id: editing.id, voor: voorVan(editing, Object.keys(data)) });
-                notify(`${data.naam} bijgewerkt`);
+                notify(T("{0} bijgewerkt", data.naam));
             } else {
                 const n = Math.min(50, Math.max(1, parseInt(times) || 1));
                 if (!binnenLimiet('producten', n)) return false;
@@ -429,7 +438,7 @@ export function StoreProvider({ children }) {
                 touchLade(data.ladeId);
                 log('Toevoegen', data.naam, `${n > 1 ? n + ' losse items' : data.aantal + ' ' + data.eenheid} in ${where}${values.viaBalans ? ' (via Controle)' : ''}`, data.vriezerId, null,
                     { soort: 'weg', coll: 'items', ids: refs.map(r => r.id) });
-                notify(n > 1 ? `${n}× ${data.naam} toegevoegd` : `${data.naam} toegevoegd`);
+                notify(n > 1 ? T("{0}× {1} toegevoegd", n, data.naam) : T("{0} toegevoegd", data.naam));
                 if (fromShoppingId) db.collection('shoppingList').doc(fromShoppingId).delete().catch(() => { });
             }
         },
@@ -454,10 +463,10 @@ export function StoreProvider({ children }) {
             const usedValue = prijs * (amount / current);
             await db.collection('items').doc(item.id).update({ aantal: newAantal, prijs: item.prijs == null ? null : round2(prijs - usedValue) });
             if (reason !== 'other') bumpStats(reason, 1, usedValue);
-            const verb = reason === 'wasted' ? 'weggegooid' : reason === 'other' ? 'afgetrokken' : 'gebruikt';
+            const verb = reason === 'wasted' ? T('weggegooid') : reason === 'other' ? T('afgetrokken') : T('gebruikt');
             log(reason === 'consumed' ? 'Geconsumeerd' : 'Bewerkt', item.naam, `- ${amount} ${item.eenheid}${reason === 'wasted' ? ' (weggegooid)' : reason === 'other' ? ' (foutje/anders)' : ''}`, item.vriezerId, null, { soort: 'zet', coll: 'items', id: item.id, voor: voorVan(item, ['aantal', 'prijs']) });
-            notify(`${formatAantal(amount)} ${item.eenheid} ${item.naam} ${verb}`, 'success', {
-                label: 'Ongedaan',
+            notify(`${formatAantal(amount)} ${T(item.eenheid)} ${item.naam} ${verb}`, 'success', {
+                label: T("Ongedaan"),
                 fn: async () => {
                     await db.collection('items').doc(item.id).update({ aantal: current, prijs: item.prijs == null ? null : prijs });
                     if (reason !== 'other') bumpStats(reason, -1, -usedValue);
@@ -486,8 +495,8 @@ export function StoreProvider({ children }) {
                     winkel: shoppingOpt.winkel || '', checked: false, userId: ownerId
                 });
             }
-            notify(shopRef ? `${item.naam} verwijderd en op je lijstje gezet` : `${item.naam} verwijderd`, 'success', {
-                label: 'Ongedaan',
+            notify(shopRef ? T("{0} verwijderd en op je lijstje gezet", item.naam) : T("{0} verwijderd", item.naam), 'success', {
+                label: T("Ongedaan"),
                 fn: async () => {
                     await db.collection('items').doc(id).set(data);
                     if (trash) db.collection('prullenbak').doc(trash).delete().catch(() => { });
@@ -503,7 +512,7 @@ export function StoreProvider({ children }) {
             const list = derived.items.filter(i => ids.includes(i.id));
             await runBatched(list.map(i => b => b.delete(db.collection('items').doc(i.id))));
             list.forEach(i => { const trash = toTrash('items', i, i.naam); log('Verwijderd', i.naam, 'Via selectie', i.vriezerId, null, trash ? { soort: 'terug', trash } : null); });
-            notify(`${list.length} producten verwijderd`);
+            notify(T("{0} producten verwijderd", list.length));
         },
 
         async moveItems(ids, vriezerId, ladeId) {
@@ -513,7 +522,7 @@ export function StoreProvider({ children }) {
             touchLade(ladeId);
             derived.items.filter(i => ids.includes(i.id)).forEach(i => log('Bewerkt', i.naam, `Verplaatst naar ${loc ? loc.naam : '?'}${lade ? ' › ' + lade.naam : ''}`, vriezerId, null,
                 { soort: 'zet', coll: 'items', id: i.id, voor: voorVan(i, ['vriezerId', 'ladeId', 'ladeNaam']) }));
-            notify(ids.length === 1 ? 'Verplaatst' : `${ids.length} producten verplaatst`);
+            notify(ids.length === 1 ? T("Verplaatst") : T("{0} producten verplaatst", ids.length));
         },
 
         planItem: (item, key) => {
@@ -543,7 +552,7 @@ export function StoreProvider({ children }) {
             if (shopping.some(s => !s.checked && normalize(s.naam) === normalize(item.naam))) return;
             await db.collection('shoppingList').add({ naam: item.naam, aantal: round2(min - totaal) || 1, eenheid: item.eenheid || 'stuks', winkel: '', checked: false, userId: ownerId });
             log('Lijst', item.naam, `Automatisch op het lijstje (onder minimum ${min})`);
-            notify(`${item.naam} staat op je boodschappenlijst`, 'info');
+            notify(T("{0} staat op je boodschappenlijst", item.naam), 'info');
         },
 
         // ----- Boodschappen -----
@@ -570,7 +579,7 @@ export function StoreProvider({ children }) {
             const done = shopping.filter(s => s.checked);
             await runBatched(done.map(s => b => b.delete(db.collection('shoppingList').doc(s.id))));
             if (done.length) log('Lijst', done.map(s => s.naam).join(', '), `${done.length} afgevinkte items opgeruimd`);
-            notify(`${done.length} afgevinkte items opgeruimd`);
+            notify(T("{0} afgevinkte items opgeruimd", done.length));
         },
 
         // ----- Locaties & lades -----
@@ -592,7 +601,7 @@ export function StoreProvider({ children }) {
         },
         async deleteLocatie(loc) {
             if (lades.some(l => l.vriezerId === loc.id) || derived.items.some(i => i.vriezerId === loc.id)) {
-                notify('Maak deze locatie eerst leeg (lades en producten).', 'error'); return false;
+                notify(T("Maak deze locatie eerst leeg (lades en producten)."), 'error'); return false;
             }
             await db.collection('vriezers').doc(loc.id).delete();
             const trash = toTrash('vriezers', loc, loc.naam);
@@ -629,10 +638,10 @@ export function StoreProvider({ children }) {
             await db.collection('lades').doc(lade.id).update({ foto: foto || '' });
             if (lade.foto && lade.foto !== (foto || '')) forget(lade.foto);
             log('Lade', lade.naam, foto ? (lade.foto ? 'Andere foto' : 'Foto toegevoegd') : 'Foto verwijderd', lade.vriezerId);
-            notify(foto ? 'Foto van de lade bewaard' : 'Foto verwijderd');
+            notify(foto ? T("Foto van de lade bewaard") : T("Foto verwijderd"));
         },
         async deleteLade(lade) {
-            if (derived.items.some(i => i.ladeId === lade.id)) { notify('Maak deze lade eerst leeg.', 'error'); return false; }
+            if (derived.items.some(i => i.ladeId === lade.id)) { notify(T("Maak deze lade eerst leeg."), 'error'); return false; }
             await db.collection('lades').doc(lade.id).delete();
             const trash = toTrash('lades', lade, lade.naam);
             log('Lade', lade.naam, 'Lade verwijderd', lade.vriezerId, null, trash ? { soort: 'terug', trash } : null);
@@ -672,7 +681,7 @@ export function StoreProvider({ children }) {
             try { sessionStorage.setItem('voorraad_als', u.id); } catch (e) { }
             setAlsId(u.id);
             await switchAccount(u.id, true);
-            notify(`Je bekijkt de app nu als ${u.displayName || u.email}`);
+            notify(T("Je bekijkt de app nu als {0}", u.displayName || u.email));
         },
         async stopAls() {
             try { sessionStorage.removeItem('voorraad_als'); } catch (e) { }
@@ -684,7 +693,7 @@ export function StoreProvider({ children }) {
         async restoreTrash(t) {
             if (t.coll === 'lades' && t.data && t.data.vriezerId) {
                 const loc = await db.collection('vriezers').doc(t.data.vriezerId).get().catch(() => null);
-                if (!loc || !loc.exists) { notify('De locatie van deze lade bestaat niet meer. Zet eerst de locatie terug.', 'error'); return false; }
+                if (!loc || !loc.exists) { notify(T("De locatie van deze lade bestaat niet meer. Zet eerst de locatie terug."), 'error'); return false; }
             }
             await db.collection(t.coll).doc(t.docId).set(t.data);
             await db.collection('prullenbak').doc(t.id).delete();
@@ -692,7 +701,7 @@ export function StoreProvider({ children }) {
             if (isAdmin) db.collection('logs').where('undo.trash', '==', t.id).get().then(s => s.docs.forEach(d => d.ref.update({ ongedaan: { op: new Date(), door: user.uid } }))).catch(() => { });
             log(t.coll === 'items' ? 'Toevoegen' : t.coll === 'shoppingList' ? 'Lijst' : t.coll === 'recepten' ? 'Recept' : t.coll === 'lades' ? 'Lade' : 'Locatie',
                 t.naam, 'Teruggezet uit de prullenbak', t.coll === 'vriezers' ? t.docId : t.data.vriezerId, t.userId);
-            notify(`${t.naam || 'Item'} teruggezet`);
+            notify(T("{0} teruggezet", t.naam || 'Item'));
             return true;
         },
         deleteTrash: (t) => db.collection('prullenbak').doc(t.id).delete(),
@@ -705,7 +714,7 @@ export function StoreProvider({ children }) {
                         const veld = u.coll === 'vriezers' ? 'vriezerId' : 'ladeId';
                         for (const id of u.ids || []) {
                             const vol = await db.collection('items').where(veld, '==', id).limit(1).get();
-                            if (!vol.empty) { notify(`Er ${u.coll === 'vriezers' ? 'liggen nog producten in deze locatie' : 'liggen nog producten in deze lade'}. Verplaats of verwijder die eerst.`, 'error'); return false; }
+                            if (!vol.empty) { notify(u.coll === 'vriezers' ? T("Er liggen nog producten in deze locatie. Verplaats of verwijder die eerst.") : T("Er liggen nog producten in deze lade. Verplaats of verwijder die eerst."), 'error'); return false; }
                         }
                     }
                     for (const id of u.ids || []) {
@@ -714,18 +723,18 @@ export function StoreProvider({ children }) {
                     }
                 } else if (u.soort === 'zet') {
                     const d = await db.collection(u.coll).doc(u.id).get();
-                    if (!d.exists) { notify('Dit bestaat niet meer, ongedaan maken lukt niet.', 'error'); return false; }
+                    if (!d.exists) { notify(T("Dit bestaat niet meer, ongedaan maken lukt niet."), 'error'); return false; }
                     await d.ref.update(u.voor);
                 } else if (u.soort === 'terug') {
                     const t = await db.collection('prullenbak').doc(u.trash).get();
-                    if (!t.exists) { notify('Dit staat niet meer in de prullenbak (ouder dan 30 dagen of al teruggezet).', 'error'); return false; }
+                    if (!t.exists) { notify(T("Dit staat niet meer in de prullenbak (ouder dan 30 dagen of al teruggezet)."), 'error'); return false; }
                     if (!(await actions.restoreTrash({ id: t.id, ...t.data() }))) return false;
                 }
                 await db.collection('logs').doc(l.id).update({ ongedaan: { op: new Date(), door: user.uid } });
                 if (u.soort !== 'terug') log('Bewerkt', l.item, `Ongedaan gemaakt via logboek: ${l.details || l.action}`, l.locId, l.targetUserId);
-                notify('Ongedaan gemaakt');
+                notify(T("Ongedaan gemaakt"));
                 return true;
-            } catch (e) { notify('Ongedaan maken mislukt: ' + e.message, 'error'); return false; }
+            } catch (e) { notify(T("Ongedaan maken mislukt: ") + e.message, 'error'); return false; }
         },
 
         // ----- Recepten -----
@@ -742,7 +751,7 @@ export function StoreProvider({ children }) {
             else nieuwId = (await db.collection('recepten').add({ ...clean, userId: ownerId })).id;
             log('Recept', clean.naam, id ? 'Recept aangepast' : `Nieuw recept (${clean.ingredienten.length} ingrediënten)`, null, null,
                 id ? (oud ? { soort: 'zet', coll: 'recepten', id, voor: voorVan(oud, Object.keys(clean)) } : null) : { soort: 'weg', coll: 'recepten', ids: [nieuwId] });
-            notify(id ? 'Recept bijgewerkt' : 'Recept opgeslagen');
+            notify(id ? T("Recept bijgewerkt") : T("Recept opgeslagen"));
         },
         deleteRecipe: (r) => { const trash = toTrash('recepten', r, r.naam); log('Recept', r.naam, 'Recept verwijderd', null, null, trash ? { soort: 'terug', trash } : null); return db.collection('recepten').doc(r.id).delete(); },
 
@@ -758,19 +767,19 @@ export function StoreProvider({ children }) {
             log('Lade', lade.naam, `Gecontroleerd${list.length || upd.length ? ` (${list.length} weg, ${upd.length} aangepast)` : ', alles klopte'}`, lade.vriezerId);
             upd.forEach(c => log('Bewerkt', c.item.naam, `Aantal: ${c.item.aantal} ➔ ${c.aantal} (via Controle)`, c.item.vriezerId, null, { soort: 'zet', coll: 'items', id: c.item.id, voor: { aantal: c.item.aantal } }));
             await db.collection('lades').doc(lade.id).update({ laatstGecontroleerd: new Date(), laatstGewijzigd: new Date() }).catch(() => { });
-            notify(`${lade.naam} gecontroleerd`);
+            notify(T("{0} gecontroleerd", lade.naam));
         },
 
         // ----- Delen -----
         async invite(emailRaw) {
             const email = emailRaw.trim().toLowerCase();
             if (!email) return;
-            if (email === (user.email || '').toLowerCase()) { notify('Je kan jezelf niet uitnodigen.', 'error'); return; }
-            if (outgoingShares.some(s => s.sharedWithEmail === email && s.status !== 'declined')) { notify('Deze persoon is al uitgenodigd of heeft al toegang.', 'error'); return; }
+            if (email === (user.email || '').toLowerCase()) { notify(T("Je kan jezelf niet uitnodigen."), 'error'); return; }
+            if (outgoingShares.some(s => s.sharedWithEmail === email && s.status !== 'declined')) { notify(T("Deze persoon is al uitgenodigd of heeft al toegang."), 'error'); return; }
             if (!binnenLimiet('delen', 1, outgoingShares.filter(s => s.status !== 'declined').length)) return;
             await db.collection('shares').add({ ownerId: user.uid, ownerEmail: user.email, sharedWithEmail: email, role: 'editor', status: 'pending', createdAt: new Date().toISOString() });
             log('Delen', email, 'Uitgenodigd om samen te beheren', null, user.uid);
-            notify('Uitnodiging verstuurd');
+            notify(T("Uitnodiging verstuurd"));
             return true;
         },
         async acceptInvite(s) {
@@ -779,14 +788,14 @@ export function StoreProvider({ children }) {
             accessDone.current.add(s.id);
             await switchAccount(s.ownerId, true);
             log('Delen', user.email || '', `Uitnodiging aanvaard van ${s.ownerEmail}`, null, s.ownerId);
-            notify(`Je beheert nu ook de voorraad van ${s.ownerEmail}`);
+            notify(T("Je beheert nu ook de voorraad van {0}", s.ownerEmail));
         },
         declineInvite: (s) => { log('Delen', user.email || '', `Uitnodiging geweigerd van ${s.ownerEmail}`, null, user.uid); return db.collection('shares').doc(s.id).update({ status: 'declined' }); },
         async revokeShare(s) {
             await db.collection('shares').doc(s.id).delete();
             if (s.acceptedUid) db.collection('toegang').doc(`${s.ownerId}_${s.acceptedUid}`).delete().catch(() => { });
             log('Delen', s.sharedWithEmail, 'Toegang ingetrokken', null, user.uid);
-            notify('Toegang ingetrokken');
+            notify(T("Toegang ingetrokken"));
         },
         async togglePublicLink() {
             const token = (me && me.publicShareToken) || randomToken();
@@ -800,7 +809,7 @@ export function StoreProvider({ children }) {
             const token = randomToken();
             await setMine({ publicShareToken: token });
             await syncPublicShare(me && me.publicShareEnabled ? token : null, old);
-            notify('Nieuwe link gemaakt. De oude werkt niet meer.');
+            notify(T("Nieuwe link gemaakt. De oude werkt niet meer."));
         },
 
         // ----- Admin -----
@@ -809,7 +818,7 @@ export function StoreProvider({ children }) {
         async resetTourForEveryone() {
             const snap = await db.collection('users').get();
             await runBatched(snap.docs.map(d => b => b.update(d.ref, { hasSeenTutorial: false })));
-            notify('Rondleiding gereset voor iedereen');
+            notify(T("Rondleiding gereset voor iedereen"));
         },
         log
     };
@@ -819,30 +828,30 @@ export function StoreProvider({ children }) {
         // Al op deze voorraad: niets leegmaken, anders blijft het scherm leeg
         // (de listeners starten dan niet opnieuw omdat ownerId niet verandert).
         if (id === ownerId) {
-            if (!silent) notify(id === user.uid ? 'Je bekijkt je eigen voorraad' : 'Je bekijkt deze voorraad al');
+            if (!silent) notify(id === user.uid ? T("Je bekijkt je eigen voorraad") : T("Je bekijkt deze voorraad al"));
             return;
         }
         setOwnerId(id);
         setVriezers([]); setLades([]); setAllItems([]); setShopping([]); setRecepten([]);
         await db.collection('users').doc(user.uid).set({ activeBeheerdeUserId: id }, { merge: true }).catch(() => { });
-        if (!silent) notify(id === user.uid ? 'Terug naar je eigen voorraad' : 'Gewisseld van voorraad');
+        if (!silent) notify(id === user.uid ? T("Terug naar je eigen voorraad") : T("Gewisseld van voorraad"));
     }
 
     // Lijst met voorraden waar je naartoe kan wisselen.
     const accounts = useMemo(() => {
         if (!user) return [];
         if (als) {
-            const l = [{ id: als.id, label: 'Mijn voorraad', email: als.email }];
+            const l = [{ id: als.id, label: T("Mijn voorraad"), email: als.email }];
             alsShares.filter(s => s.status === 'accepted').forEach(s => { if (!l.some(a => a.id === s.ownerId)) l.push({ id: s.ownerId, label: s.ownerEmail, email: s.ownerEmail }); });
             return l;
         }
-        const list = [{ id: user.uid, label: 'Mijn voorraad', email: user.email }];
+        const list = [{ id: user.uid, label: T("Mijn voorraad"), email: user.email }];
         incomingShares.filter(s => s.status === 'accepted').forEach(s => {
             if (!list.some(a => a.id === s.ownerId)) list.push({ id: s.ownerId, label: s.ownerEmail, email: s.ownerEmail });
         });
         if (isAdmin && ownerId && !list.some(a => a.id === ownerId)) {
             const u = usersList.find(x => x.id === ownerId);
-            list.push({ id: ownerId, label: (u && (u.email || u.displayName)) || 'Ander account', email: u && u.email, viaAdmin: true });
+            list.push({ id: ownerId, label: (u && (u.email || u.displayName)) || T("Ander account"), email: u && u.email, viaAdmin: true });
         }
         return list;
     }, [user, incomingShares, isAdmin, ownerId, usersList, als && als.id, alsShares]);

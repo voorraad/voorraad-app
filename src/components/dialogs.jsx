@@ -5,6 +5,7 @@ import { useUi } from '../state/ui.jsx';
 import { Sheet, Merk, metMerk, Button, Field, Input, Select, Stepper, Segmented, StorePicker } from './ui.jsx';
 import { WINKELS, TYPES, TYPE_BY_ID, APP_VERSION, VERSION_HISTORY, TOUR_TONE } from '../lib/constants.js';
 import { cx, num, emojiFor, formatAantal, sortLocaties, byName, mondayOf, addDays, dateKey, weekdayLabel, smartMatch, isMenuEntry, todayKey, tourKey } from '../lib/utils.js';
+import { t as T, locale } from '../lib/i18n.js';
 
 // ---------- Bevestigen / vraag ----------
 export function ConfirmDialog() {
@@ -12,11 +13,11 @@ export function ConfirmDialog() {
     if (!confirmState) return null;
     const done = (ok) => { confirmState.resolve(ok); setConfirmState(null); };
     return (
-        <Sheet open size="sm" onClose={() => done(false)} title={confirmState.title || 'Ben je zeker?'}>
+        <Sheet open size="sm" onClose={() => done(false)} title={confirmState.title || T("Ben je zeker?")}>
             {confirmState.message && <p className="text-sm text-stone-600 dark:text-stone-300 -mt-1">{confirmState.message}</p>}
             <div className="flex gap-2 mt-5">
-                {!confirmState.hideCancel && <Button variant="secondary" className="flex-1" onClick={() => done(false)}>{confirmState.cancelLabel || 'Annuleren'}</Button>}
-                <Button variant={confirmState.danger ? 'danger' : 'primary'} className="flex-1" onClick={() => done(true)}>{confirmState.confirmLabel || 'OK'}</Button>
+                {!confirmState.hideCancel && <Button variant="secondary" className="flex-1" onClick={() => done(false)}>{confirmState.cancelLabel || T("Annuleren")}</Button>}
+                <Button variant={confirmState.danger ? 'danger' : 'primary'} className="flex-1" onClick={() => done(true)}>{confirmState.confirmLabel || T("OK")}</Button>
             </div>
         </Sheet>
     );
@@ -34,8 +35,8 @@ export function PromptDialog() {
                 {promptState.message && <p className="text-sm text-stone-600 dark:text-stone-300 -mt-1 mb-3">{promptState.message}</p>}
                 <Input autoFocus value={val} placeholder={promptState.placeholder} onChange={e => setVal(e.target.value)} />
                 <div className="flex gap-2 mt-4">
-                    <Button variant="secondary" className="flex-1" onClick={() => done(null)}>Annuleren</Button>
-                    <Button type="submit" className="flex-1" disabled={!val.trim()}>{promptState.confirmLabel || 'Opslaan'}</Button>
+                    <Button variant="secondary" className="flex-1" onClick={() => done(null)}>{T("Annuleren")}</Button>
+                    <Button type="submit" className="flex-1" disabled={!val.trim()}>{promptState.confirmLabel || T("Opslaan")}</Button>
                 </div>
             </form>
         </Sheet>
@@ -65,17 +66,17 @@ export function RemoveDialog() {
     const go = async () => {
         setBusy(true);
         try { await actions.removeItem(item, reason, toList ? { aantal, winkel } : null); closeRemove(); }
-        catch (e) { actions.notify('Verwijderen mislukt', 'error'); }
+        catch (e) { actions.notify(T("Verwijderen mislukt"), 'error'); }
         finally { setBusy(false); }
     };
     const reasons = [
-        { id: 'consumed', label: 'Opgegeten', icon: 'Utensils' },
-        { id: 'wasted', label: 'Weggegooid', icon: 'Trash' },
-        { id: 'other', label: 'Foutje / anders', icon: 'X' }
+        { id: 'consumed', label: T("Opgegeten"), icon: 'Utensils' },
+        { id: 'wasted', label: T("Weggegooid"), icon: 'Trash' },
+        { id: 'other', label: T("Foutje / anders"), icon: 'X' }
     ];
     return (
-        <Sheet open onClose={closeRemove} title={`${item.naam} verwijderen`} subtitle={`${formatAantal(item.aantal)} ${item.eenheid}`}>
-            <p className="text-sm font-semibold text-stone-500 mb-2">Wat is er mee gebeurd?</p>
+        <Sheet open onClose={closeRemove} title={T("{0} verwijderen", item.naam)} subtitle={`${formatAantal(item.aantal)} ${T(item.eenheid)}`}>
+            <p className="text-sm font-semibold text-stone-500 mb-2">{T("Wat is er mee gebeurd?")}</p>
             <div className="grid grid-cols-3 gap-2">
                 {reasons.map(r => (
                     <button key={r.id} type="button" onClick={() => setReason(r.id)}
@@ -87,12 +88,12 @@ export function RemoveDialog() {
                     </button>
                 ))}
             </div>
-            <p className="text-xs text-stone-400 mt-2">Dit telt mee in je statistieken (opgegeten vs. verspild).</p>
+            <p className="text-xs text-stone-400 mt-2">{T("Dit telt mee in je statistieken (opgegeten vs. verspild).")}</p>
 
             <div className={cx('mt-4 rounded-2xl border p-3 transition-colors', toList ? 'border-teal-300 bg-teal-50/60 dark:border-teal-800 dark:bg-teal-950/30' : 'border-stone-200 dark:border-stone-700')}>
                 <label className="flex items-center gap-3 cursor-pointer">
                     <input type="checkbox" checked={toList} onChange={e => setToList(e.target.checked)} className="w-5 h-5 accent-teal-600" />
-                    <span className="font-semibold text-stone-800 dark:text-stone-100 flex items-center gap-2"><Icon name="Cart" size={18} /> Op boodschappenlijst zetten</span>
+                    <span className="font-semibold text-stone-800 dark:text-stone-100 flex items-center gap-2"><Icon name="Cart" size={18} /> {T("Op boodschappenlijst zetten")}</span>
                 </label>
                 {toList && (
                     <div className="space-y-2 mt-3">
@@ -102,8 +103,8 @@ export function RemoveDialog() {
                 )}
             </div>
             <div className="flex gap-2 mt-5">
-                <Button variant="secondary" className="flex-1" onClick={closeRemove}>Annuleren</Button>
-                <Button variant={reason === 'wasted' ? 'danger' : 'primary'} className="flex-1" onClick={go} disabled={busy}>Verwijderen</Button>
+                <Button variant="secondary" className="flex-1" onClick={closeRemove}>{T("Annuleren")}</Button>
+                <Button variant={reason === 'wasted' ? 'danger' : 'primary'} className="flex-1" onClick={go} disabled={busy}>{T("Verwijderen")}</Button>
             </div>
         </Sheet>
     );
@@ -126,13 +127,13 @@ export function MoveSheet() {
     const locLades = lades.filter(l => l.vriezerId === locId).sort(byName);
     const go = async () => { await actions.moveItems(moveIds, locId, ladeId); closeMove(); };
     return (
-        <Sheet open onClose={closeMove} title={moveIds.length === 1 && first ? `${first.naam} verplaatsen` : `${moveIds.length} producten verplaatsen`}>
+        <Sheet open onClose={closeMove} title={moveIds.length === 1 && first ? T("{0} verplaatsen", first.naam) : T("{0} producten verplaatsen", moveIds.length)}>
             <div className="space-y-4">
                 <Segmented value={type} onChange={t => { setType(t); const l = sortLocaties(vriezers.filter(v => v.type === t))[0]; setLocId(l ? l.id : ''); setLadeId(''); }}
                     options={TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon }))} />
-                {locs.length === 0 ? <p className="text-sm text-stone-500">Nog geen locaties van dit type. Maak er een aan via Meer › Locaties.</p> : (
+                {locs.length === 0 ? <p className="text-sm text-stone-500">{T("Nog geen locaties van dit type. Maak er een aan via Meer › Locaties.")}</p> : (
                     <>
-                        <Field group label="Locatie">
+                        <Field group label={T("Locatie")}>
                             <div className="grid grid-cols-2 gap-2">
                                 {locs.map(l => (
                                     <button key={l.id} type="button" onClick={() => { setLocId(l.id); setLadeId(''); }}
@@ -140,7 +141,7 @@ export function MoveSheet() {
                                 ))}
                             </div>
                         </Field>
-                        <Field group label="Lade">
+                        <Field group label={T("Lade")}>
                             <div className="grid grid-cols-2 gap-2">
                                 {[{ id: '', naam: 'Geen lade' }, ...locLades].map(l => (
                                     <button key={l.id || 'none'} type="button" onClick={() => setLadeId(l.id)}
@@ -152,8 +153,8 @@ export function MoveSheet() {
                 )}
             </div>
             <div className="flex gap-2 mt-5">
-                <Button variant="secondary" className="flex-1" onClick={closeMove}>Annuleren</Button>
-                <Button className="flex-1" onClick={go} disabled={!locId} icon="Move">Verplaatsen</Button>
+                <Button variant="secondary" className="flex-1" onClick={closeMove}>{T("Annuleren")}</Button>
+                <Button className="flex-1" onClick={go} disabled={!locId} icon="Move">{T("Verplaatsen")}</Button>
             </div>
         </Sheet>
     );
@@ -173,11 +174,11 @@ export function PlanSheet() {
         const mon = mondayOf(new Date(), week);
         const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
         return (
-            <Sheet open onClose={closePlan} title={`${plan.item.naam} inplannen`} subtitle="Op welke dag eet je dit?">
+            <Sheet open onClose={closePlan} title={T("{0} inplannen", plan.item.naam)} subtitle={T("Op welke dag eet je dit?")}>
                 <div className="flex items-center justify-between mb-3">
-                    <Button variant="ghost" size="sm" icon="ChevronLeft" onClick={() => setWeek(w => w - 1)} disabled={week <= 0}>Vorige</Button>
-                    <span className="text-sm font-semibold text-stone-600 dark:text-stone-300">{week === 0 ? 'Deze week' : week === 1 ? 'Volgende week' : `Over ${week} weken`}</span>
-                    <Button variant="ghost" size="sm" onClick={() => setWeek(w => w + 1)}>Volgende <Icon name="ChevronRight" size={16} /></Button>
+                    <Button variant="ghost" size="sm" icon="ChevronLeft" onClick={() => setWeek(w => w - 1)} disabled={week <= 0}>{T("Vorige")}</Button>
+                    <span className="text-sm font-semibold text-stone-600 dark:text-stone-300">{week === 0 ? T("Deze week") : week === 1 ? T("Volgende week") : T("Over {0} weken", week)}</span>
+                    <Button variant="ghost" size="sm" onClick={() => setWeek(w => w + 1)}>{T("Volgende")} <Icon name="ChevronRight" size={16} /></Button>
                 </div>
                 <div className="grid grid-cols-1 gap-1.5">
                     {days.map(d => {
@@ -185,15 +186,15 @@ export function PlanSheet() {
                         const past = k < todayKey();
                         const on = plan.item.geplandeDatum === k;
                         return (
-                            <button key={k} type="button" disabled={past} onClick={async () => { await actions.planItem(plan.item, k); actions.notify(`Ingepland op ${weekdayLabel(d)}`); closePlan(); }}
+                            <button key={k} type="button" disabled={past} onClick={async () => { await actions.planItem(plan.item, k); actions.notify(T("Ingepland op {0}", weekdayLabel(d))); closePlan(); }}
                                 className={cx('h-12 px-4 rounded-xl flex items-center justify-between text-left font-medium disabled:opacity-40', on ? 'bg-pink-50 text-pink-800 ring-2 ring-pink-400 dark:bg-pink-950/40 dark:text-pink-200' : 'bg-stone-50 hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700')}>
-                                <span>{weekdayLabel(d)}{k === todayKey() && <span className="ml-2 text-xs font-bold text-pink-600">vandaag</span>}</span>
-                                <span className="text-sm text-stone-400">{d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })}</span>
+                                <span>{weekdayLabel(d)}{k === todayKey() && <span className="ml-2 text-xs font-bold text-pink-600">{T("vandaag")}</span>}</span>
+                                <span className="text-sm text-stone-400">{d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>
                             </button>
                         );
                     })}
                 </div>
-                {plan.item.geplandeDatum && <Button variant="ghost" block className="mt-3" onClick={async () => { await actions.planItem(plan.item, null); closePlan(); }}>Niet meer inplannen</Button>}
+                {plan.item.geplandeDatum && <Button variant="ghost" block className="mt-3" onClick={async () => { await actions.planItem(plan.item, null); closePlan(); }}>{T("Niet meer inplannen")}</Button>}
             </Sheet>
         );
     }
@@ -203,33 +204,33 @@ export function PlanSheet() {
     const recs = canSee('recepten') ? recepten.filter(r => smartMatch(r.naam, q)).sort(byName) : [];
     const addFree = async () => { if (!q.trim()) return; await actions.addMenuEntry(dateKey(date), q); closePlan(); };
     return (
-        <Sheet open onClose={closePlan} title={`Wat eten we ${weekdayLabel(date).toLowerCase()}?`} subtitle={date.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })}>
+        <Sheet open onClose={closePlan} title={T("Wat eten we {0}?", weekdayLabel(date).toLowerCase())} subtitle={date.toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}>
             <form onSubmit={e => { e.preventDefault(); addFree(); }} className="flex gap-2 sticky top-0 bg-white dark:bg-stone-900 pb-3 z-10">
-                <Input autoFocus placeholder="Zoek of typ een gerecht…" value={q} onChange={e => setQ(e.target.value)} />
-                <Button type="submit" disabled={!q.trim()} icon="Plus" className="flex-shrink-0">Zet op menu</Button>
+                <Input autoFocus placeholder={T("Zoek of typ een gerecht…")} value={q} onChange={e => setQ(e.target.value)} />
+                <Button type="submit" disabled={!q.trim()} icon="Plus" className="flex-shrink-0">{T("Zet op menu")}</Button>
             </form>
             {recs.length > 0 && (
                 <>
-                    <p className="text-xs font-semibold text-stone-400 uppercase tracking-wide mt-1 mb-1.5">Recepten</p>
+                    <p className="text-xs font-semibold text-stone-400 uppercase tracking-wide mt-1 mb-1.5">{T("Recepten")}</p>
                     <ul className="mb-3">
                         {recs.slice(0, 20).map(r => (
                             <li key={r.id}><button type="button" onClick={async () => { await actions.addMenuEntry(dateKey(date), r.naam, { receptId: r.id, emoji: '📖' }); closePlan(); }}
                                 className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-stone-50 dark:hover:bg-stone-800 text-left">
-                                <span className="text-xl w-8 text-center">📖</span><span className="font-medium flex-1 truncate">{r.naam}</span><span className="text-xs text-stone-400">{r.categorie}</span>
+                                <span className="text-xl w-8 text-center">📖</span><span className="font-medium flex-1 truncate">{r.naam}</span><span className="text-xs text-stone-400">{T(r.categorie)}</span>
                             </button></li>
                         ))}
                     </ul>
                 </>
             )}
-            <p className="text-xs font-semibold text-stone-400 uppercase tracking-wide mt-1 mb-1.5">Uit vriezer & frigo</p>
-            {avail.length === 0 ? <p className="text-sm text-stone-500 py-3">Niets gevonden{q ? ` voor "${q}"` : ''}.</p> : (
+            <p className="text-xs font-semibold text-stone-400 uppercase tracking-wide mt-1 mb-1.5">{T("Uit vriezer & frigo")}</p>
+            {avail.length === 0 ? <p className="text-sm text-stone-500 py-3">{T("Niets gevonden")}{q ? T(" voor \"{0}\"", q) : ''}.</p> : (
                 <ul>
                     {avail.slice(0, 60).map(i => (
                         <li key={i.id}><button type="button" onClick={async () => { await actions.planItem(i, dateKey(date)); closePlan(); }}
                             className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-stone-50 dark:hover:bg-stone-800 text-left">
                             <span className="text-xl w-8 text-center">{emojiFor(i)}</span>
                             <span className="font-medium flex-1 truncate">{i.naam}</span>
-                            <span className="text-xs text-stone-400 flex-shrink-0">{formatAantal(i.aantal)} {i.eenheid} · {TYPE_BY_ID[typeOf(i)].label}</span>
+                            <span className="text-xs text-stone-400 flex-shrink-0">{formatAantal(i.aantal)} {T(i.eenheid)} · {TYPE_BY_ID[typeOf(i)].label}</span>
                         </button></li>
                     ))}
                 </ul>
@@ -243,13 +244,14 @@ export function NewsSheet() {
     const { showNews, setShowNews } = useUi();
     if (!showNews) return null;
     return (
-        <Sheet open onClose={() => setShowNews(false)} title="Wat is er nieuw" subtitle={`Versie ${APP_VERSION}`} size="lg">
+        <Sheet open onClose={() => setShowNews(false)} title={T("Wat is er nieuw")} subtitle={T("Versie {0}", APP_VERSION)} size="lg">
             <div className="space-y-6">
                 {VERSION_HISTORY.map((v, i) => (
                     <div key={v.version}>
-                        <p className={cx('font-bold mb-2', i === 0 ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400')}>Versie {v.version}</p>
+                        <p className={cx('font-bold mb-2', i === 0 ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400')}>{T("Versie")} {v.version}</p>
                         <ul className="space-y-2">
-                            {v.changes.map((c, j) => {
+                            {v.changes.map((c0, j) => {
+                                const c = T(c0);
                                 const idx = c.indexOf(': ');
                                 const head = idx > 0 && idx < 24 ? c.slice(0, idx) : null;
                                 const body = head ? c.slice(idx + 2) : c;
@@ -300,15 +302,15 @@ export function Tour() {
                 <div className={cx('w-20 h-20 mx-auto rounded-3xl flex items-center justify-center mb-5', TOUR_TONE[s.colorName] || TOUR_TONE.blue)}>
                     <Icon name={s.icon} size={38} />
                 </div>
-                {keys && <p className="text-xs font-bold uppercase tracking-wide text-teal-600 mb-1">{showTour.nieuw ? 'Nieuw in de app' : 'Even uitgelegd'}</p>}
-                <h2 className="text-xl font-bold text-stone-900 dark:text-white">{metMerk(s.title)}</h2>
-                <p className="text-stone-600 dark:text-stone-300 mt-2 leading-relaxed whitespace-pre-line">{metMerk(s.content)}</p>
+                {keys && <p className="text-xs font-bold uppercase tracking-wide text-teal-600 mb-1">{showTour.nieuw ? T("Nieuw in de app") : T("Even uitgelegd")}</p>}
+                <h2 className="text-xl font-bold text-stone-900 dark:text-white">{metMerk(T(s.title))}</h2>
+                <p className="text-stone-600 dark:text-stone-300 mt-2 leading-relaxed whitespace-pre-line">{metMerk(T(s.content))}</p>
                 <div className="flex justify-center gap-1.5 my-6">
                     {steps.map((_, j) => <span key={j} className={cx('h-1.5 rounded-full transition-all', j === i ? 'w-6 bg-teal-600' : 'w-1.5 bg-stone-300 dark:bg-stone-600')} />)}
                 </div>
                 <div className="flex gap-2">
-                    {i > 0 ? <Button variant="secondary" className="flex-1" onClick={prev}>Vorige</Button> : <Button variant="ghost" className="flex-1" onClick={finish}>Overslaan</Button>}
-                    <Button className="flex-1" onClick={next}>{i < steps.length - 1 ? 'Volgende' : 'Aan de slag'}</Button>
+                    {i > 0 ? <Button variant="secondary" className="flex-1" onClick={prev}>{T("Vorige")}</Button> : <Button variant="ghost" className="flex-1" onClick={finish}>{T("Overslaan")}</Button>}
+                    <Button className="flex-1" onClick={next}>{i < steps.length - 1 ? T("Volgende") : T("Aan de slag")}</Button>
                 </div>
             </div>
         </Sheet>

@@ -1,17 +1,18 @@
 // Pakketten (abonnementen): welke functies en hoeveel ruimte iemand krijgt.
 // Definities staan in settings/pakketten { lijst: [...], standaard: id }; per gebruiker users/{uid}.pakket.
 import { RIGHTS } from './constants.js';
+import { t as T } from './i18n.js';
 
 export const LIMIETEN = [
-    { id: 'locaties', label: 'Locaties', uitleg: 'vriezers, frigo\'s en kasten', icon: 'Snowflake' },
-    { id: 'producten', label: 'Producten', uitleg: 'in de voorraad tegelijk', icon: 'Box' },
-    { id: 'delen', label: 'Mensen om mee te delen', uitleg: 'samen beheren', icon: 'Users' },
-    { id: 'gezinsleden', label: 'Gezinsleden', uitleg: 'namen op één account', icon: 'User' }
+    { id: 'locaties', label: T("Locaties"), uitleg: T("vriezers, frigo's en kasten"), icon: 'Snowflake' },
+    { id: 'producten', label: T("Producten"), uitleg: T("in de voorraad tegelijk"), icon: 'Box' },
+    { id: 'delen', label: T("Mensen om mee te delen"), uitleg: T("samen beheren"), icon: 'Users' },
+    { id: 'gezinsleden', label: T("Gezinsleden"), uitleg: T("namen op één account"), icon: 'User' }
 ];
 // Extra's die geen 'recht' zijn maar wel in een pakket kunnen zitten
 export const EXTRAS = [
-    { id: 'meldingen', label: 'Meldingen op de gsm', icon: 'Bell' },
-    { id: 'mail', label: 'Dagrapport per mail', icon: 'Message' }
+    { id: 'meldingen', label: T("Meldingen op de gsm"), icon: 'Bell' },
+    { id: 'mail', label: T("Dagrapport per mail"), icon: 'Message' }
 ];
 
 // Ingebouwd pakket: alles, zonder limieten (voor wie nog geen pakket heeft, zodat er niets verandert)

@@ -1,4 +1,5 @@
 import { db, auth } from './firebase.js';
+import { t as T } from './i18n.js';
 
 // ---------- Pushmeldingen (Web Push via de eigen server) ----------
 const b64ToBytes = (s) => {
@@ -24,7 +25,7 @@ export async function pushState() {
 
 export async function enablePush(uid, publicKey) {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Je hebt meldingen geweigerd. Zet ze aan in de instellingen van je gsm of browser.' : 'Geen toestemming gekregen.');
+    if (perm !== 'granted') throw new Error(perm === 'denied' ? T("Je hebt meldingen geweigerd. Zet ze aan in de instellingen van je gsm of browser.") : T("Geen toestemming gekregen."));
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (sub) {
@@ -60,10 +61,10 @@ export function deviceName() {
 // ---------- Foto-opslag op de eigen server ----------
 export async function uploadPhoto(fotoUrl, dataUrl) {
     const user = auth.currentUser;
-    if (!user) throw new Error('Niet ingelogd');
+    if (!user) throw new Error(T("Niet ingelogd"));
     const token = await user.getIdToken();
     const res = await fetch(fotoUrl.replace(/\/$/, '') + '/foto', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: dataUrl }) });
-    if (!res.ok) throw new Error('Upload mislukt (' + res.status + ')');
+    if (!res.ok) throw new Error(T("Upload mislukt (") + res.status + ')');
     return (await res.json()).url;
 }
 
@@ -82,9 +83,9 @@ export function forgetPhoto(server, url, wacht = 20000) {
 }
 // Beheer: ongebruikte foto's op de server tellen (wis = false) of verwijderen (wis = true).
 export async function cleanupPhotos(server, wis) {
-    const user = auth.currentUser; if (!user) throw new Error('Niet ingelogd');
+    const user = auth.currentUser; if (!user) throw new Error(T("Niet ingelogd"));
     const res = await fetch(server.replace(/\/$/, '') + '/opruimen' + (wis ? '?wis=1' : ''), { method: 'POST', headers: { Authorization: 'Bearer ' + await user.getIdToken() } });
-    if (res.status === 404) throw new Error('Werk eerst je server bij (versie 1.1.0 nodig)');
-    if (!res.ok) throw new Error('Server gaf fout ' + res.status);
+    if (res.status === 404) throw new Error(T("Werk eerst je server bij (versie 1.1.0 nodig)"));
+    if (!res.ok) throw new Error(T("Server gaf fout ") + res.status);
     return res.json();
 }

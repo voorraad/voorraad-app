@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Icon from '../lib/icons.jsx';
 import { cx, num, round2, formatAantal } from '../lib/utils.js';
 import { BADGE, DOT, WINKELS } from '../lib/constants.js';
+import { t as T } from '../lib/i18n.js';
 
 // ---------- Merknaam: "Voorraad." met de punt in teal ----------
 export function Merk({ className }) {
@@ -66,7 +67,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, size =
                             {subtitle && <p className="text-sm text-stone-500 dark:text-stone-400 mt-0.5">{subtitle}</p>}
                         </div>
                         {dismissable && (
-                            <button onClick={onClose} className="-mr-2 -mt-1 p-2 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 dark:hover:text-stone-200" aria-label="Sluiten">
+                            <button onClick={onClose} className="-mr-2 -mt-1 p-2 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 dark:hover:text-stone-200" aria-label={T("Sluiten")}>
                                 <Icon name="X" size={20} />
                             </button>
                         )}
@@ -142,10 +143,10 @@ export function Stepper({ value, onChange, min = 0, max = 5000, step, className,
     const h = size === 'sm' ? 'h-9' : 'h-11';
     return (
         <div className={cx('flex items-stretch rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 overflow-hidden', h, className)}>
-            <button type="button" aria-label="Minder" onClick={() => set(v - stepFor(-1))} className="w-10 flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-700 active:bg-stone-200"><Icon name="Minus" size={16} /></button>
+            <button type="button" aria-label={T("Minder")} onClick={() => set(v - stepFor(-1))} className="w-10 flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-700 active:bg-stone-200"><Icon name="Minus" size={16} /></button>
             <input inputMode="decimal" value={String(value ?? '').replace('.', ',')} onChange={e => onChange(e.target.value.replace(',', '.'))} onBlur={() => set(v)}
                 className="w-14 flex-1 min-w-0 text-center bg-transparent font-semibold text-stone-900 dark:text-stone-100 outline-none" />
-            <button type="button" aria-label="Meer" onClick={() => set(v + stepFor(1))} className="w-10 flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-700 active:bg-stone-200"><Icon name="Plus" size={16} /></button>
+            <button type="button" aria-label={T("Meer")} onClick={() => set(v + stepFor(1))} className="w-10 flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-700 active:bg-stone-200"><Icon name="Plus" size={16} /></button>
         </div>
     );
 }
@@ -247,7 +248,7 @@ export function Toast({ toast, onClose }) {
 }
 
 export function QtyText({ item, className }) {
-    return <span className={className}><span className="font-semibold tabular-nums">{formatAantal(item.aantal)}</span> {item.eenheid}</span>;
+    return <span className={className}><span className="font-semibold tabular-nums">{formatAantal(item.aantal)}</span> {T(item.eenheid)}</span>;
 }
 
 // Lijst-rij voor menu's en instellingen
@@ -281,9 +282,9 @@ export function StoreIcon({ name, size = 20, className }) {
 // Kies een winkel met logo's (horizontaal scrollen).
 export function StorePicker({ value, onChange, className }) {
     return (
-        <div className={cx('flex flex-wrap gap-1.5', className)} role="radiogroup" aria-label="Winkel">
+        <div className={cx('flex flex-wrap gap-1.5', className)} role="radiogroup" aria-label={T("Winkel")}>
             <button type="button" role="radio" aria-checked={!value} onClick={() => onChange('')}
-                className={cx('h-9 px-3 rounded-full border text-sm font-medium flex-shrink-0', !value ? 'bg-stone-900 text-white border-stone-900 dark:bg-white dark:text-stone-900' : 'bg-white border-stone-200 text-stone-600 dark:bg-stone-800 dark:border-stone-700 dark:text-stone-300')}>Geen</button>
+                className={cx('h-9 px-3 rounded-full border text-sm font-medium flex-shrink-0', !value ? 'bg-stone-900 text-white border-stone-900 dark:bg-white dark:text-stone-900' : 'bg-white border-stone-200 text-stone-600 dark:bg-stone-800 dark:border-stone-700 dark:text-stone-300')}>{T("Geen")}</button>
             {WINKELS.filter(w => w.domain).map(w => (
                 <button key={w.name} type="button" role="radio" aria-checked={value === w.name} onClick={() => onChange(w.name)}
                     className={cx('h-9 pl-1.5 pr-3 rounded-full border text-sm font-medium flex items-center gap-1.5 flex-shrink-0', value === w.name ? 'border-teal-600 bg-teal-50 text-teal-900 ring-2 ring-teal-600/20 dark:bg-teal-950/50 dark:text-teal-100' : 'bg-white border-stone-200 text-stone-700 dark:bg-stone-800 dark:border-stone-700 dark:text-stone-200')}>

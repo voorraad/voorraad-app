@@ -5,6 +5,7 @@ import { useUi } from '../state/ui.jsx';
 import { Toggle, Select, Chip } from './ui.jsx';
 import { MELDING_SOORTEN, DAGEN, VERGRENDELD } from '../lib/meldingen.js';
 import { sortLocaties, toDate, formatDateTime, cx } from '../lib/utils.js';
+import { t as T } from '../lib/i18n.js';
 
 // Locaties uit alle voorraden van deze gebruiker (eigen + gedeeld met hem/haar).
 // owners: lijst van voorraad-id's (gewone gebruiker: uit de app zelf); zonder lijst zoekt de beheerder het op.
@@ -40,9 +41,9 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
     const zet = async (id, c) => {
         if (!admin && !c && VERGRENDELD.includes(id)) {
             const ok = await confirm({
-                title: 'Vraag het aan de beheerder',
-                message: 'Berichten en uitnodigingen staan altijd aan, zodat je niets belangrijks mist. Alleen de beheerder kan ze uitzetten. Wil je het vragen?',
-                confirmLabel: 'Vraag aan beheerder'
+                title: T("Vraag het aan de beheerder"),
+                message: T("Berichten en uitnodigingen staan altijd aan, zodat je niets belangrijks mist. Alleen de beheerder kan ze uitzetten. Wil je het vragen?"),
+                confirmLabel: T("Vraag aan beheerder")
             });
             if (ok && onVraag) onVraag(id);
             return;
@@ -53,9 +54,9 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
     return (
         <div>
             <label className="flex items-center gap-3 mt-2">
-                <span className="flex-1 text-sm text-stone-600 dark:text-stone-300">Dagelijkse meldingen om</span>
+                <span className="flex-1 text-sm text-stone-600 dark:text-stone-300">{T("Dagelijkse meldingen om")}</span>
                 <Select className="h-9 w-32 text-sm" value={p.tijd || ''} onChange={e => save({ tijd: e.target.value })}>
-                    <option value="">{standaardUur} (standaard)</option>
+                    <option value="">{standaardUur} {T("(standaard)")}</option>
                     {uren.filter(u => u !== standaardUur).map(u => <option key={u} value={u}>{u}</option>)}
                 </Select>
             </label>
@@ -70,12 +71,12 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
                             <Icon name={m.icon} size={18} className={m.tone + ' mt-2.5 flex-shrink-0'} />
                             <div className="flex-1 min-w-0">
                                 <Toggle checked={!!p[m.id]} onChange={c => zet(m.id, c)} label={<span className="inline-flex items-center gap-1.5">{m.label}{slot && <Icon name="Lock" size={13} className="text-stone-400" />}</span>}
-                                    description={m.uitleg + (slot && !admin ? ' Uitzetten kan enkel de beheerder.' : '')} />
+                                    description={m.uitleg + (slot && !admin ? T(" Uitzetten kan enkel de beheerder.") : '')} />
                                 {gevraagd && <p className={'text-xs -mt-1 mb-1 ' + (admin ? 'text-amber-700 dark:text-amber-300 font-semibold' : 'text-amber-600')}>
-                                    <Icon name="Clock" size={12} className="inline -mt-0.5 mr-1" />{admin ? 'Vraagt om dit uit te zetten' : 'Gevraagd aan de beheerder'} ({formatDateTime(toDate(verzoek[m.id]))})</p>}
+                                    <Icon name="Clock" size={12} className="inline -mt-0.5 mr-1" />{admin ? T("Vraagt om dit uit te zetten") : T("Gevraagd aan de beheerder")} ({formatDateTime(toDate(verzoek[m.id]))})</p>}
                                 {m.id === 'lijst' && p.lijst && (
                                     <label className="flex items-center gap-2 text-sm text-stone-600 dark:text-stone-300 -mt-1 mb-1">
-                                        Op
+                                        {T("Op")}
                                         <Select className="h-9 w-36 text-sm" value={p.lijstDag} onChange={e => save({ lijstDag: Number(e.target.value) })}>
                                             {[1, 2, 3, 4, 5, 6, 0].map(d => <option key={d} value={d}>{DAGEN[d]}</option>)}
                                         </Select>
@@ -84,19 +85,19 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
                                 {m.id === 'mail' && p.mail && (
                                     <div className="-mt-1 mb-1 space-y-1.5">
                                         <label className="flex items-center gap-2 text-sm text-stone-600 dark:text-stone-300">
-                                            Om
+                                            {T("Om")}
                                             <Select className="h-9 w-28 text-sm" value={p.mailUur || '20:00'} onChange={e => save({ mailUur: e.target.value })}>
                                                 {Array.from({ length: 18 }, (_, i) => String(6 + i).padStart(2, '0') + ':00').map(u => <option key={u} value={u}>{u}</option>)}
                                             </Select>
-                                            {email && <span className="text-xs text-stone-500 truncate">naar {email}</span>}
+                                            {email && <span className="text-xs text-stone-500 truncate">{T("naar")} {email}</span>}
                                         </label>
-                                        {onTestMail && <button type="button" onClick={onTestMail} className="text-xs font-semibold text-teal-700 dark:text-teal-300">Stuur nu een testmail</button>}
-                                        {laatsteMail && <p className={cx('text-xs', laatsteMail.ok ? 'text-stone-500' : 'text-red-600')}>{laatsteMail.test ? 'Test' : 'Laatste'} {formatDateTime(toDate(laatsteMail.op))}: {laatsteMail.ok ? (laatsteMail.leeg ? 'niets te melden, geen mail nodig' : 'verstuurd') : laatsteMail.fout}</p>}
+                                        {onTestMail && <button type="button" onClick={onTestMail} className="text-xs font-semibold text-teal-700 dark:text-teal-300">{T("Stuur nu een testmail")}</button>}
+                                        {laatsteMail && <p className={cx('text-xs', laatsteMail.ok ? 'text-stone-500' : 'text-red-600')}>{laatsteMail.test ? T("Test") : T("Laatste")} {formatDateTime(toDate(laatsteMail.op))}: {laatsteMail.ok ? (laatsteMail.leeg ? T("niets te melden, geen mail nodig") : T("verstuurd")) : laatsteMail.fout}</p>}
                                     </div>
                                 )}
                                 {m.id === 'activiteit' && p.activiteit && (
                                     <div className="-mt-1 mb-1">
-                                        <p className="text-xs text-stone-500 mb-1">Van wie? {(p.activiteitVan || []).length ? '' : '(niets gekozen = iedereen)'}</p>
+                                        <p className="text-xs text-stone-500 mb-1">{T("Van wie?")} {(p.activiteitVan || []).length ? '' : T("(niets gekozen = iedereen)")}</p>
                                         <div className="flex flex-wrap gap-1.5">
                                             {gebruikers.filter(g => g.id !== uid).map(g => {
                                                 const on = (p.activiteitVan || []).includes(g.id);
@@ -107,15 +108,15 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
                                 )}
                                 {m.id === 'wijziging' && p.wijziging && uid && (
                                     <div className="-mt-1 mb-1">
-                                        {!locs ? <p className="text-xs text-stone-400">Locaties laden…</p>
-                                            : !locs.length ? <p className="text-xs text-stone-500">Nog geen locaties.</p>
+                                        {!locs ? <p className="text-xs text-stone-400">{T("Locaties laden…")}</p>
+                                            : !locs.length ? <p className="text-xs text-stone-500">{T("Nog geen locaties.")}</p>
                                                 : <div className="flex flex-wrap gap-1.5">
                                                     {locs.map(l => {
                                                         const on = (p.locaties || []).includes(l.id);
-                                                        return <Chip key={l.id} active={on} onClick={() => save({ locaties: on ? p.locaties.filter(x => x !== l.id) : [...(p.locaties || []), l.id] })}>{l.naam}{!l.eigen && <span className="opacity-60"> · gedeeld</span>}</Chip>;
+                                                        return <Chip key={l.id} active={on} onClick={() => save({ locaties: on ? p.locaties.filter(x => x !== l.id) : [...(p.locaties || []), l.id] })}>{l.naam}{!l.eigen && <span className="opacity-60"> {T("· gedeeld")}</span>}</Chip>;
                                                     })}
                                                 </div>}
-                                        {locs && locs.length > 0 && !(p.locaties || []).length && <p className="text-xs text-amber-600 mt-1">Kies minstens één locatie.</p>}
+                                        {locs && locs.length > 0 && !(p.locaties || []).length && <p className="text-xs text-amber-600 mt-1">{T("Kies minstens één locatie.")}</p>}
                                     </div>
                                 )}
                             </div>

@@ -1,4 +1,5 @@
 import { SEARCH_SYNONYMS, CATEGORY_EMOJI, DEFAULT_CATS, EENHEDEN, MENU_LOCATION_ID } from './constants.js';
+import { t as T, locale } from './i18n.js';
 
 // ---------- Datums ----------
 // Firestore geeft Timestamp-objecten terug; oudere data bevat soms strings. Alles naar Date.
@@ -40,27 +41,27 @@ export const daysUntil = (v) => {
 
 export const formatDate = (v) => {
     const d = toDate(v);
-    return d ? d.toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
+    return d ? d.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
 };
 export const formatShortDate = (v) => {
     const d = toDate(v);
-    return d ? d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }) : '–';
+    return d ? d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '–';
 };
 export const formatDateTime = (v) => {
     const d = toDate(v);
-    return d ? d.toLocaleString('nl-BE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–';
+    return d ? d.toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–';
 };
 export const formatAge = (days) => {
-    if (days < 1) return 'vandaag';
-    if (days === 1) return '1 dag';
-    if (days < 31) return `${days} dagen`;
+    if (days < 1) return T('vandaag');
+    if (days === 1) return T('1 dag');
+    if (days < 31) return T('{0} dagen', days);
     const m = Math.floor(days / 30.4);
-    if (m < 12) return `${m} ${m === 1 ? 'maand' : 'maanden'}`;
+    if (m < 12) return m === 1 ? T('1 maand') : T('{0} maanden', m);
     const y = Math.floor(m / 12), rest = m % 12;
-    return `${y} jaar${rest ? ` ${rest} mnd` : ''}`;
+    return rest ? T('{0} jaar {1} mnd', y, rest) : T('{0} jaar', y);
 };
 export const weekdayLabel = (d, opts = { weekday: 'long' }) => {
-    const s = toDate(d).toLocaleDateString('nl-BE', opts);
+    const s = toDate(d).toLocaleDateString(locale(), opts);
     return s.charAt(0).toUpperCase() + s.slice(1);
 };
 export const mondayOf = (d = new Date(), weekOffset = 0) => {
@@ -170,13 +171,13 @@ export const URGENCY = { expired: 0, veryold: 1, soon: 2, week: 3, old: 4, month
 
 export const statusText = (st) => {
     if (st.kind === 'tht') {
-        if (st.days < -1) return `${-st.days} dagen over datum`;
-        if (st.days === -1) return 'gisteren vervallen';
-        if (st.days === 0) return 'vervalt vandaag';
-        if (st.days === 1) return 'vervalt morgen';
-        return `nog ${st.days} dagen`;
+        if (st.days < -1) return T('{0} dagen over datum', -st.days);
+        if (st.days === -1) return T('gisteren vervallen');
+        if (st.days === 0) return T('vervalt vandaag');
+        if (st.days === 1) return T('vervalt morgen');
+        return T('nog {0} dagen', st.days);
     }
-    if (st.kind === 'age') return `${formatAge(st.days)} ingevroren`;
+    if (st.kind === 'age') return T('{0} ingevroren', formatAge(st.days));
     return '';
 };
 export const STATUS_TONE = {
@@ -227,7 +228,7 @@ export const loadScript = (src) => new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${src}"]`)) return resolve();
     const s = document.createElement('script');
     s.src = src; s.async = true; s.crossOrigin = 'anonymous';
-    s.onload = resolve; s.onerror = () => reject(new Error('Kon ' + src + ' niet laden'));
+    s.onload = resolve; s.onerror = () => reject(new Error(T("Kon ") + src + T(" niet laden")));
     document.head.appendChild(s);
 });
 

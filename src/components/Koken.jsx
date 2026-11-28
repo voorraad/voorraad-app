@@ -6,6 +6,7 @@ import { Card, Button, Sheet, Field, Input, Select, Stepper, Chip } from './ui.j
 import { PhotoInput } from './media.jsx';
 import { useUrgent } from './Urgent.jsx';
 import { cx, ingredientMatches, todayKey, addDays, dateKey, sortLocaties } from '../lib/utils.js';
+import { t as T } from '../lib/i18n.js';
 
 // ---------- Wat kan ik koken? ----------
 // Recepten gesorteerd op: hoeveel producten die eerst op moeten ze gebruiken, dan hoeveel je al in huis hebt.
@@ -32,7 +33,7 @@ export function WatKanIkKoken({ onOpen, compact }) {
     if (!ideeen.length && !namen.length) return null;
     return (
         <Card className="p-4">
-            <p className="font-semibold flex items-center gap-2"><Icon name="Utensils" size={17} className="text-teal-600" />Wat kan ik koken?</p>
+            <p className="font-semibold flex items-center gap-2"><Icon name="Utensils" size={17} className="text-teal-600" />{T("Wat kan ik koken?")}</p>
             {ideeen.length ? (
                 <ul className="mt-2 divide-y divide-stone-100 dark:divide-stone-800">
                     {ideeen.slice(0, compact ? 3 : 6).map(({ r, have, total, gebruikt }) => (
@@ -42,8 +43,8 @@ export function WatKanIkKoken({ onOpen, compact }) {
                                 <span className="flex-1 min-w-0">
                                     <span className="block text-sm font-semibold truncate">{r.naam}</span>
                                     <span className="block text-xs text-stone-500 truncate">
-                                        {gebruikt.length ? <span className="text-orange-600 font-medium">Maakt op: {gebruikt.map(i => i.naam).join(', ')}</span> : null}
-                                        {gebruikt.length ? ' · ' : ''}{have}/{total} in huis
+                                        {gebruikt.length ? <span className="text-orange-600 font-medium">{T("Maakt op:")} {gebruikt.map(i => i.naam).join(', ')}</span> : null}
+                                        {gebruikt.length ? ' · ' : ''}{have}/{total} {T("in huis")}
                                     </span>
                                 </span>
                                 <Icon name="ChevronRight" size={16} className="text-stone-400" />
@@ -51,8 +52,8 @@ export function WatKanIkKoken({ onOpen, compact }) {
                         </li>
                     ))}
                 </ul>
-            ) : <p className="text-sm text-stone-500 mt-1">Geen van je recepten gebruikt wat eerst op moet.</p>}
-            {namen.length > 0 && <Button size="sm" variant="ghost" icon="Search" className="mt-2 -ml-2" onClick={() => zoekOnline(namen)}>Zoek online een recept met {namen.slice(0, 3).join(', ')}</Button>}
+            ) : <p className="text-sm text-stone-500 mt-1">{T("Geen van je recepten gebruikt wat eerst op moet.")}</p>}
+            {namen.length > 0 && <Button size="sm" variant="ghost" icon="Search" className="mt-2 -ml-2" onClick={() => zoekOnline(namen)}>{T("Zoek online een recept met")} {namen.slice(0, 3).join(', ')}</Button>}
         </Card>
     );
 }
@@ -84,42 +85,42 @@ export function RestjeSheet() {
             if (ok === false) { setBusy(false); return; }
             actions.track('restjes');
             close();
-        } catch (e) { actions.notify('Bewaren mislukt: ' + e.message, 'error'); }
+        } catch (e) { actions.notify(T("Bewaren mislukt: ") + e.message, 'error'); }
         setBusy(false);
     };
     return (
-        <Sheet open onClose={close} title="Restje bewaren" subtitle="Je krijgt een seintje voor het op moet" size="sm"
-            footer={<Button block icon="Check" disabled={busy || !s.naam.trim() || !s.vriezerId} onClick={save}>Bewaren</Button>}>
+        <Sheet open onClose={close} title={T("Restje bewaren")} subtitle={T("Je krijgt een seintje voor het op moet")} size="sm"
+            footer={<Button block icon="Check" disabled={busy || !s.naam.trim() || !s.vriezerId} onClick={save}>{T("Bewaren")}</Button>}>
             <div className="space-y-4">
-                <Field label="Wat is er over?"><Input autoFocus value={s.naam} onChange={e => set({ naam: e.target.value })} placeholder="Bv. Spaghetti bolognese" /></Field>
+                <Field label={T("Wat is er over?")}><Input autoFocus value={s.naam} onChange={e => set({ naam: e.target.value })} placeholder={T("Bv. Spaghetti bolognese")} /></Field>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Porties"><Stepper value={s.porties} onChange={n => set({ porties: n })} min={1} max={20} /></Field>
-                    <Field label="Waar?">
+                    <Field label={T("Porties")}><Stepper value={s.porties} onChange={n => set({ porties: n })} min={1} max={20} /></Field>
+                    <Field label={T("Waar?")}>
                         <Select value={s.vriezerId} onChange={e => set({ vriezerId: e.target.value, ladeId: '' })}>
                             {locs.map(l => <option key={l.id} value={l.id}>{l.naam}</option>)}
                         </Select>
                     </Field>
                 </div>
                 {lades.some(l => l.vriezerId === s.vriezerId) && (
-                    <Field label="Lade of plank">
+                    <Field label={T("Lade of plank")}>
                         <Select value={s.ladeId} onChange={e => set({ ladeId: e.target.value })}>
-                            <option value="">Geen</option>
+                            <option value="">{T("Geen")}</option>
                             {lades.filter(l => l.vriezerId === s.vriezerId).map(l => <option key={l.id} value={l.id}>{l.naam}</option>)}
                         </Select>
                     </Field>
                 )}
-                {inVriezer ? <p className="text-sm text-sky-700 dark:text-sky-300 flex items-center gap-2"><Icon name="Snowflake" size={15} />In de vriezer blijft het tot 3 maanden goed.</p> : (
-                    <Field label="Op eten binnen">
+                {inVriezer ? <p className="text-sm text-sky-700 dark:text-sky-300 flex items-center gap-2"><Icon name="Snowflake" size={15} />{T("In de vriezer blijft het tot 3 maanden goed.")}</p> : (
+                    <Field label={T("Op eten binnen")}>
                         <div className="flex flex-wrap gap-1.5">
-                            {HOUDBAAR.map(d => <Chip key={d} active={s.dagen === d} onClick={() => set({ dagen: d })}>{d} {d === 1 ? 'dag' : 'dagen'}</Chip>)}
+                            {HOUDBAAR.map(d => <Chip key={d} active={s.dagen === d} onClick={() => set({ dagen: d })}>{d} {d === 1 ? T("dag") : T("dagen")}</Chip>)}
                         </div>
                     </Field>
                 )}
                 {canSee('fotos') && (
                     <div className="flex items-center gap-3">
                         {s.foto && <img src={s.foto} alt="" className="w-14 h-14 rounded-xl object-cover" />}
-                        <PhotoInput onPhoto={foto => set({ foto })} label="Foto van het restje" className="h-9 px-3 rounded-xl text-sm font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 flex items-center gap-2">
-                            <Icon name="Camera" size={16} />{s.foto ? 'Andere foto' : 'Foto (optioneel)'}
+                        <PhotoInput onPhoto={foto => set({ foto })} label={T("Foto van het restje")} className="h-9 px-3 rounded-xl text-sm font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 flex items-center gap-2">
+                            <Icon name="Camera" size={16} />{s.foto ? T("Andere foto") : T("Foto (optioneel)")}
                         </PhotoInput>
                     </div>
                 )}

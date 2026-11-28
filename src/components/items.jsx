@@ -9,6 +9,7 @@ import {
     cx, num, emojiFor, formatAantal, formatDate, itemStatus, statusText, STATUS_TONE, STATUS_BAR,
     daysSince, formatAge, euro, weekdayLabel, parseDateKey, categoriesFor
 } from '../lib/utils.js';
+import { t as T } from '../lib/i18n.js';
 
 // Eén product in een lijst.
 export function ItemRow({ item, type, showWhere, selectable, selected, onToggle, compact }) {
@@ -21,7 +22,7 @@ export function ItemRow({ item, type, showWhere, selectable, selected, onToggle,
     const sText = statusText(st);
     const meta = [];
     if (showWhere) meta.push(`${loc ? loc.naam : '?'}${lade ? ' › ' + lade.naam : ''}`);
-    else if (type === 'vriezer' && st.kind !== 'age' && item.ingevrorenOp) meta.push(`ingevroren ${formatDate(item.ingevrorenOp)}`);
+    else if (type === 'vriezer' && st.kind !== 'age' && item.ingevrorenOp) meta.push(T('ingevroren {0}', formatDate(item.ingevrorenOp)));
 
     const quickUse = (e) => { e.stopPropagation(); openConsume(item); };
 
@@ -42,22 +43,22 @@ export function ItemRow({ item, type, showWhere, selectable, selected, onToggle,
                     {!compact && item.geplandeDatum && <Icon name="Calendar" size={13} className="text-pink-500 flex-shrink-0" />}
                 </div>
                 <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[13px] text-stone-500 dark:text-stone-400 leading-snug">
-                    <span><span className="font-semibold text-stone-700 dark:text-stone-200 tabular-nums">{formatAantal(item.aantal)}</span> {item.eenheid}</span>
+                    <span><span className="font-semibold text-stone-700 dark:text-stone-200 tabular-nums">{formatAantal(item.aantal)}</span> {T(item.eenheid)}</span>
                     {sText && <span className={cx('font-medium', STATUS_TONE[st.level])}>{sText}</span>}
-                    {!sText && item.houdbaarheidsDatum && !item.altijdGoed && <span>THT {formatDate(item.houdbaarheidsDatum)}</span>}
+                    {!sText && item.houdbaarheidsDatum && !item.altijdGoed && <span>{T("THT")} {formatDate(item.houdbaarheidsDatum)}</span>}
                     {meta.map(m => <span key={m} className="truncate">{m}</span>)}
-                    {!compact && cat && item.categorie !== 'Geen' && <Badge color={cat.color}>{item.categorie}</Badge>}
+                    {!compact && cat && item.categorie !== 'Geen' && <Badge color={cat.color}>{T(item.categorie)}</Badge>}
                 </div>
                 {!compact && item.notitie && <p className="text-xs text-stone-400 dark:text-stone-500 truncate italic mt-0.5">{item.notitie}</p>}
             </div>
             {!selectable && canSee('bewerken') && (
-                <button type="button" onClick={(e) => { e.stopPropagation(); openForm({ item }); }} aria-label={`${item.naam} bewerken`} title="Bewerken"
+                <button type="button" onClick={(e) => { e.stopPropagation(); openForm({ item }); }} aria-label={T("{0} bewerken", item.naam)} title={T("Bewerken")}
                     className="w-10 h-10 rounded-full flex items-center justify-center text-stone-500 bg-stone-100 hover:bg-stone-200 hover:text-stone-800 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 active:scale-90 transition flex-shrink-0 print:hidden">
                     <Icon name="Edit" size={17} />
                 </button>
             )}
             {!selectable && canSee('opmaken') && (
-                <button type="button" onClick={quickUse} aria-label={`${item.naam} opeten of gebruiken`} title="Opeten / gebruiken"
+                <button type="button" onClick={quickUse} aria-label={T("{0} opeten of gebruiken", item.naam)} title={T("Opeten / gebruiken")}
                     className="w-10 h-10 rounded-full flex items-center justify-center bg-orange-500 text-white shadow-sm shadow-orange-500/30 hover:bg-orange-600 active:scale-90 transition flex-shrink-0 print:hidden">
                     <Icon name="Utensils" size={18} strokeWidth={2.2} />
                 </button>
@@ -94,12 +95,12 @@ export function ItemSheet() {
     };
 
     const tiles = [
-        canSee('bewerken') && { icon: 'Edit', label: 'Bewerk', onClick: () => { closeItem(); openForm({ item }); } },
-        canSee('toevoegen') && { icon: 'Copy', label: 'Kopie', onClick: () => { closeItem(); openForm({ duplicateOf: item }); } },
-        canSee('bewerken') && { icon: 'Move', label: 'Verplaats', onClick: () => { closeItem(); openMove([item.id]); } },
-        canSee('etiketten') && { icon: 'Printer', label: 'Etiket', onClick: () => { closeItem(); openLabels([item.id]); } },
-        canSee('weekmenu') ? { icon: 'Calendar', label: 'Plan in', onClick: () => { closeItem(); openPlan({ item }); } }
-            : canSee('lijst') && { icon: 'Cart', label: 'Op lijst', onClick: async () => { await actions.addShopping({ naam: item.naam, aantal: 1, eenheid: item.eenheid }); actions.notify('Op je boodschappenlijst gezet'); } }
+        canSee('bewerken') && { icon: 'Edit', label: T("Bewerk"), onClick: () => { closeItem(); openForm({ item }); } },
+        canSee('toevoegen') && { icon: 'Copy', label: T("Kopie"), onClick: () => { closeItem(); openForm({ duplicateOf: item }); } },
+        canSee('bewerken') && { icon: 'Move', label: T("Verplaats"), onClick: () => { closeItem(); openMove([item.id]); } },
+        canSee('etiketten') && { icon: 'Printer', label: T("Etiket"), onClick: () => { closeItem(); openLabels([item.id]); } },
+        canSee('weekmenu') ? { icon: 'Calendar', label: T("Plan in"), onClick: () => { closeItem(); openPlan({ item }); } }
+            : canSee('lijst') && { icon: 'Cart', label: T("Op lijst"), onClick: async () => { await actions.addShopping({ naam: item.naam, aantal: 1, eenheid: item.eenheid }); actions.notify(T("Op je boodschappenlijst gezet")); } }
     ].filter(Boolean);
     const facts = [
         ['Plaats', `${loc ? loc.naam : 'Onbekend'}${lade ? ' › ' + lade.naam : ''}`],
@@ -107,7 +108,7 @@ export function ItemSheet() {
         type !== 'vriezer' && item.ingevrorenOp ? ['Toegevoegd', formatDate(item.ingevrorenOp)] : null,
         item.houdbaarheidsDatum && !item.altijdGoed ? ['Houdbaar tot', formatDate(item.houdbaarheidsDatum)] : null,
         item.altijdGoed ? ['Houdbaarheid', 'Altijd goed'] : null,
-        num(item.minimumVoorraad) > 0 ? ['Minimum', `${formatAantal(item.minimumVoorraad)} ${item.eenheid}`] : null,
+        num(item.minimumVoorraad) > 0 ? [T('Minimum'), `${formatAantal(item.minimumVoorraad)} ${T(item.eenheid)}`] : null,
         num(item.prijs) > 0 ? ['Waarde', euro(item.prijs)] : null,
         item.toegevoegdDoor ? ['Toegevoegd door', item.toegevoegdDoor] : null,
         item.geplandeDatum ? ['Op het menu', weekdayLabel(parseDateKey(item.geplandeDatum), { weekday: 'long', day: 'numeric', month: 'long' })] : null
@@ -117,13 +118,13 @@ export function ItemSheet() {
         <Sheet open onClose={closeItem} title={null}>
             <div className="flex items-start gap-4">
                 {item.foto
-                    ? <button type="button" onClick={() => openPhoto({ src: item.foto, title: item.naam, onDelete: canSee('fotos') && canSee('bewerken') ? () => actions.updateItem(item, { foto: '' }, 'foto verwijderd').then(() => actions.notify('Foto verwijderd')) : null })} className="flex-shrink-0" aria-label="Foto groot bekijken"><img src={item.foto} alt="" className="w-20 h-20 rounded-2xl object-cover bg-stone-100" /></button>
+                    ? <button type="button" onClick={() => openPhoto({ src: item.foto, title: item.naam, onDelete: canSee('fotos') && canSee('bewerken') ? () => actions.updateItem(item, { foto: '' }, 'foto verwijderd').then(() => actions.notify(T("Foto verwijderd"))) : null })} className="flex-shrink-0" aria-label={T("Foto groot bekijken")}><img src={item.foto} alt="" className="w-20 h-20 rounded-2xl object-cover bg-stone-100" /></button>
                     : <span className="text-5xl leading-none mt-1" aria-hidden="true">{emojiFor(item)}</span>}
                 <div className="min-w-0 flex-1">
                     <h2 className="text-xl font-bold text-stone-900 dark:text-white leading-tight break-words">{item.naam}</h2>
                     <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                        <span className="text-stone-700 dark:text-stone-200"><span className="font-bold text-lg tabular-nums">{formatAantal(item.aantal)}</span> {item.eenheid}</span>
-                        {cat && <Badge color={cat.color}>{item.categorie}</Badge>}
+                        <span className="text-stone-700 dark:text-stone-200"><span className="font-bold text-lg tabular-nums">{formatAantal(item.aantal)}</span> {T(item.eenheid)}</span>
+                        {cat && <Badge color={cat.color}>{T(item.categorie)}</Badge>}
                         <Badge color="gray">{TYPE_BY_ID[type].label}</Badge>
                     </div>
                     {statusText(st) && <p className={cx('text-sm font-semibold mt-1', STATUS_TONE[st.level])}>{statusText(st)}</p>}
@@ -132,8 +133,8 @@ export function ItemSheet() {
 
             {canSee('opmaken') && <div className="mt-5 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 flex items-center gap-2">
                 <Stepper value={amount} onChange={setAmount} min={0.25} max={num(item.aantal, 1)} step={0.25} className="w-36 flex-shrink-0" />
-                <span className="text-sm text-stone-500 truncate flex-1">{item.eenheid}</span>
-                <Button onClick={use} disabled={busy} icon={all ? 'Check' : 'Minus'}>{all ? 'Alles op' : 'Gebruik'}</Button>
+                <span className="text-sm text-stone-500 truncate flex-1">{T(item.eenheid)}</span>
+                <Button onClick={use} disabled={busy} icon={all ? 'Check' : 'Minus'}>{all ? T("Alles op") : T("Gebruik")}</Button>
             </div>}
 
             <dl className="mt-4 divide-y divide-stone-100 dark:divide-stone-800">
@@ -152,7 +153,7 @@ export function ItemSheet() {
             {tiles.length > 0 && <div className="grid gap-2 mt-5" style={{ gridTemplateColumns: `repeat(${Math.min(5, tiles.length)}, minmax(0, 1fr))` }}>
                 {tiles.map(t => <ActionTile key={t.label} {...t} />)}
             </div>}
-            {canSee('verwijderen') && <Button variant="danger-soft" block icon="Trash" className="mt-3" onClick={() => { closeItem(); openRemove({ item }); }}>Verwijderen</Button>}
+            {canSee('verwijderen') && <Button variant="danger-soft" block icon="Trash" className="mt-3" onClick={() => { closeItem(); openRemove({ item }); }}>{T("Verwijderen")}</Button>}
         </Sheet>
     );
 }
@@ -166,9 +167,9 @@ function ActionTile({ icon, label, onClick }) {
 }
 
 const REASONS = [
-    { id: 'consumed', label: 'Opgegeten', icon: 'Utensils', on: 'border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-950/40 dark:text-orange-200' },
-    { id: 'wasted', label: 'Weggegooid', icon: 'Trash', on: 'border-red-500 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300' },
-    { id: 'other', label: 'Foutje / anders', icon: 'X', on: 'border-stone-500 bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-100' }
+    { id: 'consumed', label: T("Opgegeten"), icon: 'Utensils', on: 'border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-950/40 dark:text-orange-200' },
+    { id: 'wasted', label: T("Weggegooid"), icon: 'Trash', on: 'border-red-500 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300' },
+    { id: 'other', label: T("Foutje / anders"), icon: 'X', on: 'border-stone-500 bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-100' }
 ];
 
 // Kies zelf hoeveel je opeet/gebruikt (per ¼). Ongedaan maken blijft mogelijk via de melding.
@@ -195,11 +196,11 @@ export function ConsumeSheet() {
     };
     const quick = [0.25, 0.5, 1, 2].filter(q => q < max);
     return (
-        <Sheet open onClose={closeConsume} size="sm" title={`${item.naam}`} subtitle={`Je hebt ${formatAantal(item.aantal)} ${item.eenheid}. Hoeveel haal je eraf?`}>
+        <Sheet open onClose={closeConsume} size="sm" title={`${item.naam}`} subtitle={T("Je hebt {0} {1}. Hoeveel haal je eraf?", formatAantal(item.aantal), T(item.eenheid))}>
             <form onSubmit={e => { e.preventDefault(); go(); }}>
                 <div className="flex items-center gap-3">
                     <Stepper value={amount} onChange={setAmount} min={0.25} max={max} step={0.25} className="flex-1" />
-                    <span className="text-stone-500 w-16 truncate">{item.eenheid}</span>
+                    <span className="text-stone-500 w-16 truncate">{T(item.eenheid)}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-3">
                     {quick.map(q => (
@@ -207,10 +208,10 @@ export function ConsumeSheet() {
                             className={cx('h-9 px-3.5 rounded-full text-sm font-semibold', val === q ? 'bg-orange-500 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200')}>{formatAantal(q)}</button>
                     ))}
                     <button type="button" onClick={() => setAmount(max)}
-                        className={cx('h-9 px-3.5 rounded-full text-sm font-semibold', all ? 'bg-orange-500 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200')}>Alles ({formatAantal(max)})</button>
+                        className={cx('h-9 px-3.5 rounded-full text-sm font-semibold', all ? 'bg-orange-500 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200')}>{T("Alles (")}{formatAantal(max)})</button>
                 </div>
-                <p className="text-xs font-semibold text-stone-500 mt-5 mb-1.5">Wat is er mee gebeurd?</p>
-                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Reden">
+                <p className="text-xs font-semibold text-stone-500 mt-5 mb-1.5">{T("Wat is er mee gebeurd?")}</p>
+                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={T("Reden")}>
                     {REASONS.map(r => (
                         <button key={r.id} type="button" role="radio" aria-checked={reason === r.id} onClick={() => setReason(r.id)}
                             className={cx('h-16 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors',
@@ -220,10 +221,10 @@ export function ConsumeSheet() {
                     ))}
                 </div>
                 <div className="flex gap-2 mt-5">
-                    <Button variant="secondary" className="flex-1" onClick={closeConsume}>Annuleren</Button>
+                    <Button variant="secondary" className="flex-1" onClick={closeConsume}>{T("Annuleren")}</Button>
                     <button type="submit" disabled={busy || val <= 0}
                         className={cx('flex-1 h-11 rounded-xl font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-50', reason === 'wasted' ? 'bg-red-600 hover:bg-red-700' : reason === 'other' ? 'bg-stone-700 hover:bg-stone-800' : 'bg-orange-500 hover:bg-orange-600')}>
-                        <Icon name={REASONS.find(r => r.id === reason).icon} size={18} />{all ? (reason === 'consumed' ? 'Alles op' : 'Alles weg') : `${formatAantal(val)} ${reason === 'consumed' ? 'gebruiken' : reason === 'wasted' ? 'weggooien' : 'aftrekken'}`}
+                        <Icon name={REASONS.find(r => r.id === reason).icon} size={18} />{all ? (reason === 'consumed' ? T("Alles op") : T("Alles weg")) : `${formatAantal(val)} ${reason === 'consumed' ? 'gebruiken' : reason === 'wasted' ? 'weggooien' : 'aftrekken'}`}
                     </button>
                 </div>
             </form>
