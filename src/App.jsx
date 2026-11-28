@@ -325,6 +325,7 @@ function NavMenu({ activeKey, types, counts, menuTabs, openCount, onSwitch, owne
                 <Avatar user={user} />
                 <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{user.displayName || user.email}</p><p className="text-xs text-stone-400 truncate">{user.email}</p></div>
                 <IconButton icon={me.darkMode ? 'Sun' : 'Moon'} label="Thema wisselen" onClick={actions.toggleDark} />
+                <IconButton icon="LogOut" label="Uitloggen" className="hover:text-red-600" onClick={actions.logout} />
             </div>
         </>
     );
