@@ -5,7 +5,7 @@ import { useStore } from '../../state/store.jsx';
 import { useUi } from '../../state/ui.jsx';
 import { Card, Button, Toggle, SectionTitle, Select, Textarea, Segmented } from '../../components/ui.jsx';
 import { userTone } from '../../lib/userColors.js';
-import { cx, toDate, formatDateTime, mondayOf, dateKey, normalize, downloadBlob, isMenuEntry, euro, num, round2, plural } from '../../lib/utils.js';
+import { cx, toDate, gezienOp, formatDateTime, mondayOf, dateKey, normalize, downloadBlob, isMenuEntry, euro, num, round2, plural } from '../../lib/utils.js';
 
 const nameOf = (u) => (u && (u.displayName || (u.email || '').split('@')[0])) || '?';
 const Avatar = ({ u, usersList, size = 'w-8 h-8 text-xs' }) => (
@@ -54,8 +54,8 @@ export function NewUsersBanner() {
 // ================= Inactieve gebruikers =================
 export const inactiveUsers = (usersList, days = 30) => {
     const limit = Date.now() - days * 864e5;
-    return usersList.filter(u => !u.disabled && (toDate(u.laatstGezien) || 0) < limit)
-        .sort((a, b) => (toDate(a.laatstGezien) || 0) - (toDate(b.laatstGezien) || 0));
+    return usersList.filter(u => !u.disabled && (gezienOp(u) || 0) < limit)
+        .sort((a, b) => (gezienOp(a) || 0) - (gezienOp(b) || 0));
 };
 
 export function InactiveUsers() {
@@ -63,7 +63,7 @@ export function InactiveUsers() {
     const { go } = useUi();
     const [days, setDays] = useState(30);
     const list = inactiveUsers(usersList, days);
-    const ago = (u) => { const d = toDate(u.laatstGezien); return d ? `${Math.floor((Date.now() - d) / 864e5)} dagen geleden` : 'nooit ingelogd'; };
+    const ago = (u) => { const d = gezienOp(u); return d ? `${Math.floor((Date.now() - d) / 864e5)} dagen geleden` : 'nooit ingelogd'; };
     return (
         <section>
             <SectionTitle action={<Segmented size="sm" className="w-44" value={days} onChange={setDays} options={[{ id: 30, label: '30 d' }, { id: 60, label: '60 d' }, { id: 90, label: '90 d' }]} />}>Inactieve gebruikers</SectionTitle>
