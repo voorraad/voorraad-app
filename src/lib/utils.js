@@ -241,3 +241,9 @@ export const tourKey = (s) => {
     let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
     return 't' + (h >>> 0).toString(36);
 };
+
+// Laatst gezien: het laatste moment dat iemand de app opende (laatstGezien) of gebruikte (actiefOp, elke minuut zolang de app open staat).
+export function gezienOp(u) {
+    const a = toDate(u && u.laatstGezien), b = toDate(u && u.actiefOp);
+    return a && b ? (a > b ? a : b) : (a || b || null);
+}

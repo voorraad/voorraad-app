@@ -29,7 +29,7 @@ import { Week, Recipes } from './Menu.jsx';
 import { UrgentList } from '../components/Urgent.jsx';
 import { exportCSV, exportPDF, exportBackup } from '../lib/exporters.js';
 import { APP_VERSION, TYPES, DOT } from '../lib/constants.js';
-import { cx, formatDateTime, toDate, itemStatus, isMenuEntry, smartMatch, statusText, STATUS_TONE, emojiFor, formatAantal, URGENCY, euro } from '../lib/utils.js';
+import { cx, formatDateTime, toDate, gezienOp, itemStatus, isMenuEntry, smartMatch, statusText, STATUS_TONE, emojiFor, formatAantal, URGENCY, euro } from '../lib/utils.js';
 
 // Aparte beheerpagina voor admins (#/admin). Admins komen hier na het inloggen terecht.
 const TABS = [
@@ -44,6 +44,14 @@ const TABS = [
 ];
 // Onderaan op de gsm: de belangrijkste vier + 'Meer'
 const MOBIEL = ['overzicht', 'dashboard', 'support', 'app'];
+
+
+// Laatst gezien, of "nu in de app" als iemand de app op dit moment open heeft.
+function Gezien({ u }) {
+    if (isOnline(u)) return <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold"><span className="w-2 h-2 rounded-full bg-emerald-500" />nu in de app</span>;
+    const d = gezienOp(u);
+    return d ? formatDateTime(d) : 'nooit';
+}
 
 export default function AdminPage() {
     const { user, me, actions } = useStore();
@@ -135,7 +143,7 @@ function AdminOverview() {
         .onSnapshot(s => setLogs(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => { }), []);
 
     const weekAgo = Date.now() - 7 * 864e5;
-    const active7 = usersList.filter(u => (toDate(u.laatstGezien) || 0) >= weekAgo).length;
+    const active7 = usersList.filter(u => (gezienOp(u) || 0) >= weekAgo).length;
     const blocked = usersList.filter(u => u.disabled).length;
     const loaded = Object.values(stats).filter(s => !s.error);
     const totalItems = loaded.reduce((a, s) => a + s.items, 0);
@@ -163,7 +171,7 @@ function AdminOverview() {
     const rows = useMemo(() => usersList.filter(u => !onlyMember(u) && (matches(u) || (members[u.id] || []).some(matches))).sort((a, b) => {
         if (sort === 'producten') return ((stats[b.id] || {}).items || 0) - ((stats[a.id] || {}).items || 0);
         if (sort === 'verlopen') return ((stats[b.id] || {}).expired || 0) - ((stats[a.id] || {}).expired || 0);
-        return (toDate(b.laatstGezien) || 0) - (toDate(a.laatstGezien) || 0);
+        return (gezienOp(b) || 0) - (gezienOp(a) || 0);
     }), [usersList, stats, q, sort, members, groep, groepen, pakF, globalSettings.pakketten]);
     const nm = (id) => { const u = usersList.find(x => x.id === id); return u ? (u.email || u.displayName || '').split('@')[0] : '?'; };
 
@@ -241,7 +249,7 @@ function AdminOverview() {
                                                     </span>
                                                 </span>
                                             </td>
-                                            <td className="px-2 py-2.5 text-stone-500 whitespace-nowrap hidden sm:table-cell">{u.laatstGezien ? formatDateTime(u.laatstGezien) : 'nooit'}</td>
+                                            <td className="px-2 py-2.5 text-stone-500 whitespace-nowrap hidden sm:table-cell"><Gezien u={u} /></td>
                                             <td className="px-2 py-2.5 text-right tabular-nums">{s ? (s.error ? '–' : s.items) : '…'}</td>
                                             <td className={cx('px-2 py-2.5 text-right tabular-nums', s && s.expired ? 'text-red-600 font-semibold' : '')}>{s ? (s.error ? '–' : s.expired) : '…'}</td>
                                             <td className="px-2 sm:px-4 py-1.5">
@@ -266,7 +274,7 @@ function AdminOverview() {
                                                         </span>
                                                     </span>
                                                 </td>
-                                                <td className="hidden sm:table-cell" />
+                                                <td className="px-2 py-1.5 text-stone-500 whitespace-nowrap hidden sm:table-cell"><Gezien u={m} /></td>
                                                 <td className="px-2 text-right text-xs text-stone-400" colSpan={2}>{stats[m.id] && stats[m.id].items ? `eigen: ${stats[m.id].items}` : ''}</td>
                                                 <td className="px-2 sm:px-4 py-1">
                                                     <span className="flex justify-end"><Button size="sm" variant="ghost" icon="Box" aria-label={`Bekijk ${m.email}`} onClick={() => go('admin/dashboard/' + m.id)}><span className="hidden sm:inline">Bekijk</span></Button></span>
@@ -482,7 +490,7 @@ function AdminUser() {
                         </div>
                     </div>
                     <div className="w-full sm:w-auto text-xs text-stone-500 space-y-0.5 sm:text-right">
-                        <p>Laatst gezien: <b className="text-stone-700 dark:text-stone-200">{u.laatstGezien ? formatDateTime(u.laatstGezien) : 'nooit'}</b></p>
+                        <p>Laatst gezien: <b className="text-stone-700 dark:text-stone-200"><Gezien u={u} /></b></p>
                         {u.loginMethode && <p>Logt in met <b className="text-stone-700 dark:text-stone-200">{({ 'google.com': 'Google', password: 'e-mail en wachtwoord', 'microsoft.com': 'Microsoft' })[u.loginMethode] || u.loginMethode}</b>{u.loginMethode === 'password' && <span className={u.emailBevestigd ? 'text-emerald-600' : 'text-amber-600'}> · {u.emailBevestigd ? 'bevestigd' : 'niet bevestigd'}</span>}</p>}
                         <p className="font-mono break-all">{u.id}</p>
                     </div>

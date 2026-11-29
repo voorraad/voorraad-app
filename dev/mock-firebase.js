@@ -85,6 +85,7 @@
         add('recepten', { naam: 'Groentesoep', personen: 6, categorie: 'Soep', fotoUrl: '', userId: U, ingredienten: [{ naam: 'Wortelen', aantal: 3, eenheid: 'stuks' }, { naam: 'Prei', aantal: 1, eenheid: 'stuks' }], stappen: ['Alles snijden en koken.'] });
         add('shares', { ownerId: U2, ownerEmail: 'marie@voorbeeld.be', sharedWithEmail: 'jaiderjannis@gmail.com', status: 'pending', role: 'editor' });
         add('shares', { ownerId: U, ownerEmail: 'jaiderjannis@gmail.com', sharedWithEmail: 'partner@voorbeeld.be', status: 'accepted', role: 'editor' });
+        if (params.get('meebeheer')) { add('shares', { ownerId: U, ownerEmail: 'jaiderjannis@gmail.com', sharedWithEmail: 'oma@voorbeeld.be', acceptedUid: 'u3', status: 'accepted', role: 'editor' }); Object.assign(coll('users').get('u3') || {}, { laatstGezien: new Date(Date.now() - 3 * 864e5), actiefOp: new Date(Date.now() - 3600e3) }); }
         add('vriezers', { naam: 'Vriezer Marie', type: 'vriezer', userId: U2, color: 'pink', order: 0 });
         add('logs', { action: 'Toevoegen', item: 'Gehakt', details: '3 pak in Diepvries keuken', actorId: U, actorName: 'Jaider Jannis', targetUserId: U, timestamp: d(-1) });
         add('logs', { action: 'Verwijderd', item: 'Kaas', details: 'Weggegooid (verspild)', actorId: 'p', actorName: 'Partner', targetUserId: U, timestamp: d(-0.5) });

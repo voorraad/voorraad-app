@@ -8,7 +8,7 @@ import { TYPES, TOUR_COLORS, TOUR_TONE, DEFAULT_TOUR_STEPS, TOUR_VERSION, RIGHTS
 
 const TOUR_PAGES = [['', 'Geen'], ['voorraad/vriezer', 'Vriezer'], ['voorraad/frig', 'Frigo'], ['voorraad/voorraad', 'Stock'], ['lijst', 'Boodschappen'], ['menu/week', 'Weekmenu'], ['menu/recepten', 'Recepten'], ['meer', 'Instellingen']];
 import { TALEN } from '../../lib/i18n.js';
-import { cx, formatDateTime, sortLocaties, byName, emojiFor, formatAantal, smartMatch, tourKey } from '../../lib/utils.js';
+import { cx, formatDateTime, gezienOp, sortLocaties, byName, emojiFor, formatAantal, smartMatch, tourKey } from '../../lib/utils.js';
 
 export const TAB_OPTIONS = RIGHTS.map(r => [r.id, r.label]);
 
@@ -52,7 +52,7 @@ export function UserList({ extra, onNavigate, autoFocus, dashPath = 'meer/dashbo
                                 <span className={cx('w-2.5 h-2.5 rounded-full flex-shrink-0 mr-2', u.disabled ? 'bg-red-500' : 'bg-emerald-500')} title={u.disabled ? 'Geblokkeerd' : 'Actief'} />
                                 <button type="button" onClick={() => setOpen(isOpen ? null : u.id)} className="flex-1 min-w-0 text-left py-1">
                                     <span className="block font-medium truncate">{u.email || u.displayName || u.id}{u.id === user.uid && <span className="text-xs text-stone-400"> (jij)</span>}</span>
-                                    <span className="block text-xs text-stone-400 truncate">{active ? 'je bekijkt deze voorraad · ' : ''}laatst gezien {u.laatstGezien ? formatDateTime(u.laatstGezien) : 'nooit'}</span>
+                                    <span className="block text-xs text-stone-400 truncate">{active ? 'je bekijkt deze voorraad · ' : ''}laatst gezien {gezienOp(u) ? formatDateTime(gezienOp(u)) : 'nooit'}</span>
                                 </button>
                                 {active
                                     ? <span className="h-9 px-3 rounded-xl text-xs font-bold bg-teal-600 text-white flex items-center">Actief</span>
