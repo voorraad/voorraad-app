@@ -37,6 +37,7 @@
         coll('users').set('u3', { email: 'oma@voorbeeld.be', displayName: 'Oma', disabled: false });
         if (scenario === 'admin' || scenario === 'default') coll('admins').set(U, { yes: true });
         coll('settings').set('onboarding', { isActive: true });
+        if (params.get('oudefoto')) coll('settings').set('push', { publicKey: 'x', fotoUrl: 'https://api.jouwnaam.be', versie: '2.0.0', status: {} });
         if (params.get('deel')) Object.assign(coll('users').get(U), { publicShareToken: params.get('deel'), publicShareEnabled: true });
         if (scenario === 'new') { coll('users').delete(U); return; }
 
@@ -65,7 +66,7 @@
         it('Friet', vg, '', '', { aantal: 1, eenheid: 'zak', categorie: 'Friet', emoji: '🍟', ingevrorenOp: d(-5) });
         it('Melk', fr, f1, 'Bovenste plank', { aantal: 2, eenheid: 'fles', categorie: 'Zuivel', emoji: '🥛', houdbaarheidsDatum: d(2), minimumVoorraad: 2 });
         it('Yoghurt', fr, f1, 'Bovenste plank', { aantal: 4, eenheid: 'pot', categorie: 'Zuivel', emoji: '🥣', houdbaarheidsDatum: d(-1) });
-        it('Gouda', fr, f1, 'Bovenste plank', { aantal: 1, categorie: 'Kaas', emoji: '🧀', houdbaarheidsDatum: d(12) });
+        it('Gouda', fr, f1, 'Bovenste plank', { aantal: 1, categorie: 'Kaas', emoji: '🧀', houdbaarheidsDatum: d(12), ...(params.get('oudefoto') ? { foto: 'https://voorraad.tail1234.ts.net/fotos/u1/a.jpg' } : {}) });
         it('Kipfilet beleg', fr, f1, 'Bovenste plank', { aantal: 1, eenheid: 'pak', categorie: 'Beleg', emoji: '🥪', houdbaarheidsDatum: d(0) });
         it('Wortelen', fr, f2, 'Groentelade', { aantal: 1, eenheid: 'zak', categorie: 'Groenten', emoji: '🥕', houdbaarheidsDatum: d(6) });
         it('Sla', fr, f2, 'Groentelade', { aantal: 1, categorie: 'Groenten', emoji: '🥬', houdbaarheidsDatum: d(-4) });
