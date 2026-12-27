@@ -24,6 +24,8 @@ document.documentElement.lang = taal;
 
 export function t(s, ...args) {
     let out = (taal !== 'nl' && CATALOGUS[taal] && CATALOGUS[taal][s]) || s;
+    // 'kort:…' = korte versie van een woord (bv. voor tabbladen); zonder vertaling gewoon het woord zelf.
+    if (out.startsWith('kort:')) out = t(out.slice(5));
     if (args.length) out = out.replace(/\{(\d+)\}/g, (m, i) => (args[i] === undefined || args[i] === null ? '' : String(args[i])));
     return out;
 }

@@ -1,5 +1,8 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"kort:Stock": "Pantry",
+"Medicijn": "Meds",
+"Huis": "Home",
 "Allergenen & voedingswaarde": "Allergens & nutrition",
 "Recept importeren via link": "Import a recipe from a link",
 "Automatisch opmaak-weekmenu": "Automatic use-it-up menu",

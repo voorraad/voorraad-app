@@ -108,12 +108,12 @@ export const VERSION_HISTORY = [
 
 // Locatietypes. De sleutels ('vriezer', 'frig', 'voorraad') zijn ook de waarden in Firestore.
 export const TYPES = [
-    { id: 'vriezer', label: T("Vriezer"), short: T("Vriezer"), icon: 'Snowflake', tone: 'sky' },
+    { id: 'vriezer', label: T("Vriezer"), short: T("kort:Vriezer"), icon: 'Snowflake', tone: 'sky' },
     { id: 'frig', label: T("Frigo"), short: T("Frigo"), icon: 'Fridge', tone: 'emerald' },
-    { id: 'voorraad', label: T("Stock"), short: T("Stock"), icon: 'Box', tone: 'amber' },
+    { id: 'voorraad', label: T("Stock"), short: T("kort:Stock"), icon: 'Box', tone: 'amber' },
     // Extra soorten voorraad: enkel zichtbaar als de gebruiker ze aanzet (Instellingen → Soorten voorraad) en het recht heeft.
-    { id: 'medicijnen', label: T("Medicijnkast"), short: T("Medicijnen"), icon: 'Pill', tone: 'rose', extra: true },
-    { id: 'huishouden', label: T("Huishouden"), short: T("Huishouden"), icon: 'Spray', tone: 'violet', extra: true },
+    { id: 'medicijnen', label: T("Medicijnkast"), short: T("Medicijn"), icon: 'Pill', tone: 'rose', extra: true },
+    { id: 'huishouden', label: T("Huishouden"), short: T("Huis"), icon: 'Spray', tone: 'violet', extra: true },
     { id: 'dieren', label: T("Dierenvoer"), short: T("Dieren"), icon: 'Paw', tone: 'orange', extra: true },
     { id: 'wijn', label: T("Wijnkelder"), short: T("Wijn"), icon: 'Wine', tone: 'red', extra: true }
 ];
