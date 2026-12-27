@@ -3,6 +3,17 @@ import React from 'react';
 // Lucide-achtige iconen als inline SVG (geen externe bibliotheek nodig).
 const P = {
     Plus: <path d="M5 12h14M12 5v14" />,
+    Mic: <g><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" /></g>,
+    Pill: <g><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /><path d="m8.5 8.5 7 7" /></g>,
+    Wine: <g><path d="M8 22h8M12 15v7M7 2h10l1 6a6 6 0 0 1-12 0l1-6Z" /><path d="M6.5 8h11" /></g>,
+    Paw: <g><circle cx="11" cy="4.5" r="2" /><circle cx="18" cy="8.5" r="2" /><circle cx="4.5" cy="9.5" r="2" /><path d="M8.5 14.5c1-2.5 2.5-3.5 3.5-3.5s3 1 4 3.5c.8 2-.3 4.5-2.5 4.5-1 0-1.5-.5-1.5-.5s-.5.5-1.5.5c-2.2 0-3.3-2.5-2-4.5Z" /></g>,
+    Baby: <g><path d="M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5" /><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1" /></g>,
+    Trophy: <g><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" /></g>,
+    Wallet: <g><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V5" /></g>,
+    Leaf: <g><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z" /><path d="M2 21c0-3 1.9-5.4 5.2-6" /></g>,
+    Shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />,
+    Pot: <g><path d="M3 10h18M5 10v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7M2 10h2M20 10h2M9 6c0-1 1-1 1-2s-1-1-1-2M14 6c0-1 1-1 1-2s-1-1-1-2" /></g>,
+    Spray: <g><path d="M9 3h5v4H9zM8 10a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10Z" /><path d="M14 4h3l2-1M17 7l2 1" /></g>,
     Minus: <path d="M5 12h14" />,
     Bell: <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />,
     Trash: <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6" />,

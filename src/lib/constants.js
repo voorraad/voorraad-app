@@ -1,9 +1,25 @@
 import { t as T } from './i18n.js';
 // Vaste configuratie van de app. Alles wat hier staat is statisch (geen Firestore).
 
-export const APP_VERSION = '13.1';
+export const APP_VERSION = '14.0';
 
 export const VERSION_HISTORY = [
+    {
+        version: '14.0',
+        changes: [
+            'Toevoegen met je stem: tik op de microfoon en zeg bv. "drie zakken erwten in lade 2".',
+            'Batchkoken: een grote pot verdelen in porties, met een etiket per portie.',
+            'Recept importeren: plak een link van een receptensite en de ingrediënten en stappen komen er vanzelf in.',
+            'Opmaak-weekmenu: met één tik vult de app je week aan met wat eerst op moet.',
+            'Allergenen en Nutri-Score bij gescande producten, met een waarschuwing per gezinslid.',
+            'Bewaargids: hoelang blijft iets goed, mag het in de vriezer en hoe ontdooi je het.',
+            '"Ik ben in de winkel": laat wie mee beheert weten dat je aan het winkelen bent.',
+            'Bespaard en badges: zie hoeveel eten je redde, verdien badges en doe mee aan de uitdaging van de maand.',
+            'Budget: je uitgaven per maand, per winkel en per categorie.',
+            'Meer dan eten: zet een medicijnkast, huishouden, dierenvoer of wijnkelder aan bij Instellingen → Soorten voorraad.',
+            'Moedermelk bijhouden: met datum en uur, de oudste eerst, en ontdooien met één tik.'
+        ]
+    },
     {
         version: '13.1',
         changes: [
@@ -94,8 +110,15 @@ export const VERSION_HISTORY = [
 export const TYPES = [
     { id: 'vriezer', label: T("Vriezer"), short: T("Vriezer"), icon: 'Snowflake', tone: 'sky' },
     { id: 'frig', label: T("Frigo"), short: T("Frigo"), icon: 'Fridge', tone: 'emerald' },
-    { id: 'voorraad', label: T("Stock"), short: T("Stock"), icon: 'Box', tone: 'amber' }
+    { id: 'voorraad', label: T("Stock"), short: T("Stock"), icon: 'Box', tone: 'amber' },
+    // Extra soorten voorraad: enkel zichtbaar als de gebruiker ze aanzet (Instellingen → Soorten voorraad) en het recht heeft.
+    { id: 'medicijnen', label: T("Medicijnkast"), short: T("Medicijnen"), icon: 'Pill', tone: 'rose', extra: true },
+    { id: 'huishouden', label: T("Huishouden"), short: T("Huishouden"), icon: 'Spray', tone: 'violet', extra: true },
+    { id: 'dieren', label: T("Dierenvoer"), short: T("Dieren"), icon: 'Paw', tone: 'orange', extra: true },
+    { id: 'wijn', label: T("Wijnkelder"), short: T("Wijn"), icon: 'Wine', tone: 'red', extra: true }
 ];
+export const EXTRA_TYPES = TYPES.filter(t => t.extra);
+export const BASIS_TYPES = TYPES.filter(t => !t.extra);
 export const TYPE_BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
 export const MENU_LOCATION_ID = 'custom_menu'; // weekmenu-gerechten staan in 'items' met dit vriezerId
@@ -211,16 +234,39 @@ export const CATEGORIEEN_VOORRAAD = [
     { name: 'Snacks', color: 'orange' }, { name: 'Drank', color: 'blue' }, { name: 'Huishoud', color: 'gray' },
     { name: 'Ander', color: 'gray' }
 ];
-export const DEFAULT_CATS = { vriezer: CATEGORIEEN_VRIES, frig: CATEGORIEEN_FRIG, voorraad: CATEGORIEEN_VOORRAAD };
-export const ALL_DEFAULT_CAT_NAMES = new Set([...CATEGORIEEN_VRIES, ...CATEGORIEEN_FRIG, ...CATEGORIEEN_VOORRAAD].map(c => c.name));
+export const CATEGORIEEN_MEDICIJNEN = [
+    { name: 'Pijnstillers', color: 'red' }, { name: 'Koorts & griep', color: 'orange' }, { name: 'Allergie', color: 'yellow' },
+    { name: 'Maag & darmen', color: 'green' }, { name: 'Verbanden & EHBO', color: 'blue' }, { name: 'Huid & zalf', color: 'pink' },
+    { name: 'Vitaminen', color: 'yellow' }, { name: 'Voorschrift', color: 'purple' }, { name: 'Ander', color: 'gray' }
+];
+export const CATEGORIEEN_HUISHOUDEN = [
+    { name: 'Poetsmiddelen', color: 'blue' }, { name: 'Was', color: 'teal' }, { name: 'Afwas', color: 'green' },
+    { name: 'Papier', color: 'gray' }, { name: 'Verzorging', color: 'pink' }, { name: 'Baby', color: 'yellow' },
+    { name: 'Batterijen & lampen', color: 'orange' }, { name: 'Ander', color: 'gray' }
+];
+export const CATEGORIEEN_DIEREN = [
+    { name: 'Droogvoer', color: 'orange' }, { name: 'Natvoer', color: 'red' }, { name: 'Snoepjes', color: 'pink' },
+    { name: 'Strooisel', color: 'gray' }, { name: 'Verzorging', color: 'blue' }, { name: 'Ander', color: 'gray' }
+];
+export const CATEGORIEEN_WIJN = [
+    { name: 'Rood', color: 'red' }, { name: 'Wit', color: 'yellow' }, { name: 'Rosé', color: 'pink' },
+    { name: 'Bubbels', color: 'blue' }, { name: 'Dessertwijn', color: 'orange' }, { name: 'Bier', color: 'yellow' },
+    { name: 'Sterke drank', color: 'purple' }, { name: 'Ander', color: 'gray' }
+];
+export const DEFAULT_CATS = { vriezer: CATEGORIEEN_VRIES, frig: CATEGORIEEN_FRIG, voorraad: CATEGORIEEN_VOORRAAD, medicijnen: CATEGORIEEN_MEDICIJNEN, huishouden: CATEGORIEEN_HUISHOUDEN, dieren: CATEGORIEEN_DIEREN, wijn: CATEGORIEEN_WIJN };
+export const ALL_DEFAULT_CAT_NAMES = new Set(Object.values(DEFAULT_CATS).flat().map(c => c.name));
 
 export const EENHEDEN = {
     vriezer: ['stuks', 'zak', 'portie', 'doos', 'gram', 'kilo', 'bakje', 'pak'],
     frig: ['stuks', 'zak', 'portie', 'doos', 'gram', 'kilo', 'bakje', 'pak', 'fles', 'pot'],
-    voorraad: ['stuks', 'pak', 'fles', 'blik', 'pot', 'liter', 'kilo', 'gram', 'zak', 'doos']
+    voorraad: ['stuks', 'pak', 'fles', 'blik', 'pot', 'liter', 'kilo', 'gram', 'zak', 'doos'],
+    medicijnen: ['doos', 'strip', 'tablet', 'flesje', 'tube', 'stuks', 'ml'],
+    huishouden: ['stuks', 'fles', 'pak', 'rol', 'doos', 'liter'],
+    dieren: ['zak', 'blik', 'kilo', 'gram', 'pak', 'stuks'],
+    wijn: ['fles', 'magnum', 'bak', 'blik', 'stuks']
 };
 // Veldnaam in het users-document per type.
-export const UNIT_FIELD = { vriezer: 'customUnitsVries', frig: 'customUnitsFrig', voorraad: 'customUnitsVoorraad' };
+export const UNIT_FIELD = { vriezer: 'customUnitsVries', frig: 'customUnitsFrig', voorraad: 'customUnitsVoorraad', medicijnen: 'customUnitsMedicijnen', huishouden: 'customUnitsHuishouden', dieren: 'customUnitsDieren', wijn: 'customUnitsWijn' };
 
 export const AVAILABLE_TAGS = ['Restje', 'Snel klaar', 'Voor bezoek', 'Glutenvrij', 'Pittig', 'Vegetarisch', 'Aanbieding'];
 export const CATEGORIEEN_RECEPT = ['Hoofdgerecht', 'Voorgerecht', 'Dessert', 'Ontbijt', 'Lunch', 'Snack', 'Soep', 'Basisrecept'];
@@ -229,8 +275,22 @@ export const EENHEDEN_RECEPT = ['stuks', 'gram', 'kilo', 'ml', 'liter', 'el', 't
 export const CATEGORY_EMOJI = {
     Vlees: '🥩', Vis: '🐟', Groenten: '🥦', Fruit: '🍎', Brood: '🍞', IJs: '🍦', Restjes: '🥡', Saus: '🥫',
     Friet: '🍟', Pizza: '🍕', Pasta: '🍝', Rijst: '🍚', Conserven: '🥫', Kruiden: '🌿', Bakproducten: '🥖',
-    Snacks: '🍿', Drank: '🥤', Soep: '🍲', Huishoud: '🧻', Ander: '📦', Zuivel: '🥛', Kaas: '🧀', Beleg: '🥪'
+    Snacks: '🍿', Drank: '🥤', Soep: '🍲', Huishoud: '🧻', Ander: '📦', Zuivel: '🥛', Kaas: '🧀', Beleg: '🥪',
+    Pijnstillers: '💊', 'Koorts & griep': '🤒', Allergie: '🤧', 'Maag & darmen': '💊', 'Verbanden & EHBO': '🩹', 'Huid & zalf': '🧴', Vitaminen: '🍊', Voorschrift: '📋',
+    Poetsmiddelen: '🧽', Was: '🧺', Afwas: '🍽️', Papier: '🧻', Verzorging: '🧴', Baby: '👶', 'Batterijen & lampen': '🔋',
+    Droogvoer: '🦴', Natvoer: '🥫', Snoepjes: '🦴', Strooisel: '🐈',
+    Rood: '🍷', Wit: '🥂', 'Rosé': '🍷', Bubbels: '🍾', Dessertwijn: '🍯', Bier: '🍺', 'Sterke drank': '🥃', Moedermelk: '🍼'
 };
+
+// De 14 allergenen die in de EU op het etiket moeten staan. tag = Open Food Facts (en:…).
+export const ALLERGENEN = [
+    { id: 'gluten', label: T("Gluten"), emoji: '🌾' }, { id: 'milk', label: T("Melk"), emoji: '🥛' }, { id: 'eggs', label: T("Ei"), emoji: '🥚' },
+    { id: 'nuts', label: T("Noten"), emoji: '🌰' }, { id: 'peanuts', label: T("Pinda's"), emoji: '🥜' }, { id: 'soybeans', label: T("Soja"), emoji: '🫘' },
+    { id: 'fish', label: T("Vis"), emoji: '🐟' }, { id: 'crustaceans', label: T("Schaaldieren"), emoji: '🦐' }, { id: 'molluscs', label: T("Weekdieren"), emoji: '🦪' },
+    { id: 'celery', label: T("Selder"), emoji: '🥬' }, { id: 'mustard', label: T("Mosterd"), emoji: '🟡' }, { id: 'sesame-seeds', label: T("Sesam"), emoji: '⚪' },
+    { id: 'sulphur-dioxide-and-sulphites', label: T("Sulfiet"), emoji: '🍷' }, { id: 'lupin', label: T("Lupine"), emoji: '🌼' }
+];
+export const ALLERGEEN_BY_ID = Object.fromEntries(ALLERGENEN.map(a => [a.id, a]));
 
 export const EMOJI_CATEGORIES = {
     Fruit: ['🍏', '🍐', '🍊', '🍋', '🍌', '🍎', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🥑', '🫒'],
@@ -265,6 +325,13 @@ export const RIGHTS = [
     { id: 'stats', label: "Statistieken", group: 'Onderdelen', icon: 'Chart' },
     { id: 'logboek', label: "Logboek", group: 'Onderdelen', icon: 'Log' },
     { id: 'delen', label: "Delen & bekijk-link", group: 'Onderdelen', icon: 'Users' },
+    { id: 'medicijnen', label: "Medicijnkast", desc: "Extra soort voorraad, zelf aan te zetten", group: 'Onderdelen', icon: 'Pill' },
+    { id: 'huishouden', label: "Huishouden", desc: "Poetsproducten en verzorging", group: 'Onderdelen', icon: 'Spray' },
+    { id: 'dieren', label: "Dierenvoer", group: 'Onderdelen', icon: 'Paw' },
+    { id: 'wijn', label: "Wijnkelder", group: 'Onderdelen', icon: 'Wine' },
+    { id: 'budget', label: "Budget", desc: "Uitgaven per maand, winkel en categorie", group: 'Onderdelen', icon: 'Wallet' },
+    { id: 'gered', label: "Bespaard & badges", desc: "Wat je redde, badges en uitdaging van de maand", group: 'Onderdelen', icon: 'Trophy' },
+    { id: 'bewaargids', label: "Bewaargids", desc: "Hoelang blijft iets goed, invriezen en ontdooien", group: 'Onderdelen', icon: 'Leaf' },
     { id: 'toevoegen', label: "Producten toevoegen", desc: "Plus-knop, kopie, toevoegen vanuit het lijstje", group: 'Producten', icon: 'Plus' },
     { id: 'snel', label: "Snel toevoegen", desc: "Typen en Enter boven de lijst", group: 'Producten', icon: 'Zap' },
     { id: 'bewerken', label: "Bewerken & verplaatsen", group: 'Producten', icon: 'Edit' },
@@ -274,6 +341,13 @@ export const RIGHTS = [
     { id: 'fotos', label: "Foto's toevoegen", group: 'Extra functies', icon: 'Camera' },
     { id: 'etiketten', label: "Etiketten afdrukken", group: 'Extra functies', icon: 'Printer' },
     { id: 'balans', label: "Controle-knop", group: 'Extra functies', icon: 'CheckSquare' },
+    { id: 'stem', label: "Toevoegen met je stem", group: 'Extra functies', icon: 'Mic' },
+    { id: 'batchkoken', label: "Batchkoken", desc: "Een grote pot verdelen in porties, met etiketten", group: 'Extra functies', icon: 'Pot' },
+    { id: 'moedermelk', label: "Moedermelk bijhouden", desc: "Zelf aan te zetten bij Instellingen", group: 'Extra functies', icon: 'Baby' },
+    { id: 'allergenen', label: "Allergenen & voedingswaarde", desc: "Waarschuwing per gezinslid, Nutri-Score", group: 'Extra functies', icon: 'Shield' },
+    { id: 'receptImport', label: "Recept importeren via link", group: 'Extra functies', icon: 'Link' },
+    { id: 'opmaakMenu', label: "Automatisch opmaak-weekmenu", group: 'Extra functies', icon: 'Sparkles' },
+    { id: 'winkel', label: "Ik ben in de winkel", desc: "Seintje naar wie mee beheert", group: 'Extra functies', icon: 'Cart' },
     { id: 'locaties', label: "Locaties & lades beheren", group: 'Instellingen', icon: 'Layers' },
     { id: 'categorieen', label: "Categorieën & eenheden", group: 'Instellingen', icon: 'Tag' },
     { id: 'export', label: "Exporteren, afdrukken & back-up", group: 'Instellingen', icon: 'Download' }
@@ -282,6 +356,6 @@ export const RIGHT_GROUPS = ['Onderdelen', 'Producten', 'Extra functies', 'Inste
 // Snelle sjablonen in de rechten-instellingen
 export const RIGHT_PRESETS = [
     { id: 'alles', label: "Alles mag", icon: 'Check', hidden: [] },
-    { id: 'eenvoudig', label: "Eenvoudig", icon: 'Sparkles', hidden: ['weekmenu', 'recepten', 'stats', 'logboek', 'delen', 'balans', 'locaties', 'categorieen', 'export', 'etiketten'] },
+    { id: 'eenvoudig', label: "Eenvoudig", icon: 'Sparkles', hidden: ['weekmenu', 'recepten', 'stats', 'logboek', 'delen', 'balans', 'locaties', 'categorieen', 'export', 'etiketten', 'budget', 'allergenen', 'receptImport', 'opmaakMenu', 'batchkoken'] },
     { id: 'bekijken', label: "Enkel bekijken", icon: 'Eye', hidden: ['toevoegen', 'snel', 'bewerken', 'opmaken', 'verwijderen', 'fotos', 'scan', 'locaties', 'categorieen', 'balans'] }
 ];

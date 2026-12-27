@@ -9,14 +9,15 @@ import { UrgentBanner, PendingInvites } from '../components/Urgent.jsx';
 import { TYPES, TYPE_BY_ID, LOC_DOT } from '../lib/constants.js';
 import { cx, smartMatch, sortLocaties, byName, itemStatus, URGENCY, daysUntil, daysSince, toDate, formatDate, categoriesFor, guessProduct, addDays, emojiForCategory, emojiFor } from '../lib/utils.js';
 import { t as T } from '../lib/i18n.js';
+import { StemKnop } from '../components/Extras.jsx';
 
 const GROUP_KEY = 'voorraad_groep';
 
 export default function Stock({ type: typeProp, embedded } = {}) {
     const store = useStore();
     const { vriezers, lades, items, me, owner, typeOf, canSee, actions, dataLoaded, opVakantie } = store;
-    const { route, go, openForm, openMove, openAudit, prompt, confirm, openScan, openLabels, openPhoto, openRestje } = useUi();
-    const visibleTypes = TYPES.filter(t => t.id === 'vriezer' || canSee(t.id));
+    const { route, go, openForm, openMove, openAudit, prompt, confirm, openScan, openLabels, openPhoto, openRestje, openBatch, openMelk } = useUi();
+    const visibleTypes = store.types;
     const canSelect = ['recepten', 'etiketten', 'bewerken', 'verwijderen'].some(canSee);
     const wanted = typeProp || route.sub;
     const type = visibleTypes.some(t => t.id === wanted) ? wanted : 'vriezer';
@@ -104,7 +105,7 @@ export default function Stock({ type: typeProp, embedded } = {}) {
         setGroup(naam);
     };
     const addLocatie = async () => {
-        const naam = await prompt({ title: T("Nieuwe {0}", TYPE_BY_ID[type].label.toLowerCase()), placeholder: type === 'voorraad' ? T("Bv. Voorraadkast") : type === 'frig' ? T("Bv. Frigo keuken") : T("Bv. Diepvries garage") });
+        const naam = await prompt({ title: T("Nieuwe {0}", TYPE_BY_ID[type].label.toLowerCase()), placeholder: ({ voorraad: T("Bv. Voorraadkast"), frig: T("Bv. Frigo keuken"), medicijnen: T("Bv. Badkamerkast"), huishouden: T("Bv. Kast onder de gootsteen"), dieren: T("Bv. Garage"), wijn: T("Bv. Kelder") })[type] || T("Bv. Diepvries garage") });
         if (naam) await actions.addLocatie({ naam, type, locatieGroep: group });
     };
 
@@ -142,6 +143,7 @@ export default function Stock({ type: typeProp, embedded } = {}) {
                         className="w-full h-11 pl-10 pr-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/15 text-[15px]" />
                 </div>
                 {canSee('scan') && <IconButton icon="Scan" label={T("Barcode scannen")} onClick={() => openScan({ type })} variant="outline" className="rounded-xl w-11 h-11" />}
+                <StemKnop type={type} />
                 <IconButton icon="Filter" label={T("Sorteren & filteren")} onClick={() => setShowFilter(true)} variant="outline" className={cx('rounded-xl w-11 h-11 relative', (catFilter || sortBy !== 'name') && 'border-teal-500 text-teal-700 dark:text-teal-300')} />
                 {canSelect && <IconButton icon="CheckSquare" label={T("Selecteren")} onClick={() => { setSelecting(s => !s); setSelected(new Set()); }} variant="outline" className={cx('rounded-xl w-11 h-11', selecting && 'bg-teal-600 text-white border-teal-600 hover:bg-teal-700')} />}
             </div>
@@ -160,11 +162,23 @@ export default function Stock({ type: typeProp, embedded } = {}) {
                     {quick && <Button size="sm" type="submit" variant="soft">{T("Voeg toe")}</Button>}
                 </form>
             )}
-            {type === 'frig' && locs.length > 0 && !selecting && !embedded && canSee('toevoegen') && (
-                <button type="button" onClick={openRestje} className="w-full h-11 px-3 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-900 flex items-center justify-center gap-2 print:hidden">
-                    <span aria-hidden="true">🥡</span>{T("Restje bewaren")}
-                </button>
-            )}
+            {(type === 'frig' || type === 'vriezer') && locs.length > 0 && !selecting && !embedded && canSee('toevoegen') && (() => {
+                const knoppen = [
+                    type === 'frig' && { k: 'restje', emoji: '🥡', label: T("Restje bewaren"), fn: openRestje },
+                    type === 'vriezer' && canSee('batchkoken') && { k: 'batch', emoji: '🍲', label: T("Batchkoken"), fn: openBatch },
+                    me.moedermelk && canSee('moedermelk') && { k: 'melk', emoji: '🍼', label: T("Moedermelk"), fn: () => openMelk({ type }) }
+                ].filter(Boolean);
+                if (!knoppen.length) return null;
+                return (
+                    <div className="grid gap-2 print:hidden" style={{ gridTemplateColumns: `repeat(${knoppen.length}, minmax(0, 1fr))` }}>
+                        {knoppen.map(b => (
+                            <button key={b.k} type="button" onClick={b.fn} className="h-11 px-3 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-900 flex items-center justify-center gap-2 min-w-0">
+                                <span aria-hidden="true">{b.emoji}</span><span className="truncate">{b.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                );
+            })()}
 
             {!dataLoaded ? <LoadingList /> : locs.length === 0 ? (
                 <Card><EmptyState icon={TYPE_BY_ID[type].icon} title={T("Nog geen {0}{1}", TYPE_BY_ID[type].label.toLowerCase(), group !== 'Thuis' ? T(" in {0}", group) : '')}

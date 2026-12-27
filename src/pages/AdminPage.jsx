@@ -496,7 +496,7 @@ function AdminUser() {
                     </div>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-2 mt-4">
-                    {[...TYPES.map(t => [t.label, counts[t.id], 'voorraad']), ['Verlopen', urgentCount, 'eerst'], ['Locaties', vriezers.length, 'locaties'], ['Lades', lades.length, 'locaties'], ['Op lijstje', shopping.filter(x => !x.checked).length, 'lijst'], ['Recepten', recepten.length, 'recepten']]
+                    {[...TYPES.filter(t => !t.extra || counts[t.id]).map(t => [t.label, counts[t.id], 'voorraad']), ['Verlopen', urgentCount, 'eerst'], ['Locaties', vriezers.length, 'locaties'], ['Lades', lades.length, 'locaties'], ['Op lijstje', shopping.filter(x => !x.checked).length, 'lijst'], ['Recepten', recepten.length, 'recepten']]
                         .map(([lbl, n, tab]) => (
                             <button key={lbl} type="button" onClick={() => to(tab)} className="text-left rounded-xl bg-stone-50 dark:bg-stone-800/60 hover:bg-stone-100 dark:hover:bg-stone-800 px-3 py-2">
                                 <p className={cx('text-lg font-bold tabular-nums', lbl === 'Verlopen' && n ? 'text-red-600' : '')}>{ready ? n : '…'}</p>
@@ -524,7 +524,7 @@ function AdminUser() {
                     {sub === 'voorraad' && (
                         <div className="space-y-4">
                             <div className="flex flex-wrap items-center gap-3">
-                                <Segmented value={type} onChange={setType} className="max-w-xl flex-1" options={TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: counts[t.id] }))} />
+                                <Segmented value={type} onChange={setType} className="max-w-xl flex-1" options={TYPES.filter(t => !t.extra || counts[t.id]).map(t => ({ id: t.id, label: t.label, icon: t.icon, count: counts[t.id] }))} />
                                 <Button icon="Plus" onClick={() => openForm({ type, nonce: Date.now() })}>Product</Button>
                             </div>
                             <Stock type={type} embedded />

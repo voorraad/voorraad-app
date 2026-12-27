@@ -129,7 +129,7 @@ en herstart: `systemctl restart voorraad`.
 
 ### B. Met een Cloudflare Tunnel
 
-Daarvoor heb je een eigen domeinnaam nodig die bij Cloudflare beheerd wordt (bv. `jouwnaam.be`).
+Daarvoor heb je een eigen domeinnaam nodig die bij Cloudflare beheerd wordt (bv. `jouwnaam.be`). Zie **stap 10** voor het volledige stappenplan.
 
 1. Ga in Cloudflare naar **Zero Trust → Networks → Tunnels → Create a tunnel** → kies **Cloudflared**, geef een naam (bv. `voorraad`).
 2. Kies als omgeving **Debian, 64-bit** en voer de commando's die Cloudflare toont uit in de console van je container.
@@ -184,6 +184,65 @@ Hiermee kunnen klanten zelf een pakket kopen in de app (Bancontact, kaart…), d
 8. Werkt alles? Vervang de sleutel door de `live_`-sleutel en herstart.
 
 Laat je prijzen, btw-regeling, algemene voorwaarden en privacyverklaring nakijken door een boekhouder voor je echt verkoopt.
+
+## 10. (Optioneel) Je eigen domeinnaam
+
+Met een eigen domeinnaam (bv. `jouwnaam.be`) krijgt alles een vast adres, en je hebt alleen het domein nodig, ongeveer € 10 per jaar. Je server blijft gewoon op je Proxmox draaien.
+
+| Wat | Adres | Waar het draait |
+|---|---|---|
+| Je server (foto's, meldingen, betalingen) | `https://api.jouwnaam.be` | je Proxmox, via een Cloudflare Tunnel |
+| De website | `https://jouwnaam.be` | GitHub Pages (gratis) |
+| De app | voorlopig `https://voorraad.github.io/voorraad-app/`, later `https://app.jouwnaam.be` | GitHub Pages |
+| E-mail | `info@jouwnaam.be` | doorsturen naar je Gmail, of een kleine mailbox |
+
+### Stap 1. Domein kopen en naar Cloudflare zetten
+
+1. Koop je domein bij een registrar naar keuze (bv. Combell, One.com, Versio, Nomeo). Hosting heb je niet nodig, enkel de domeinnaam.
+2. Maak een gratis account op https://dash.cloudflare.com en kies **Add a domain**. Vul je domein in en kies het **Free**-abonnement.
+3. Cloudflare toont twee **nameservers** (bv. `anna.ns.cloudflare.com`). Vul die in bij je registrar, bij de instellingen van je domein (vaak "DNS-servers" of "nameservers"). Dat kan tot een paar uur duren; Cloudflare mailt je zodra het actief is.
+
+### Stap 2. Je server bereikbaar maken op `api.jouwnaam.be`
+
+1. In Cloudflare: **Zero Trust → Networks → Tunnels → Create a tunnel** → kies **Cloudflared** en geef een naam (bv. `voorraad`).
+2. Kies **Debian, 64-bit** en voer de commando's die Cloudflare toont uit in de **console van je container**. Ze installeren `cloudflared` als service die vanzelf mee opstart.
+3. Bij **Public hostname**: subdomein `api`, domein `jouwnaam.be`, type **HTTP**, URL `localhost:8080`. Bewaar.
+4. Test in je browser: `https://api.jouwnaam.be/gezond` moet `{"ok":true,…}` tonen.
+
+**Laat Tailscale Funnel voorlopig aanstaan.** Bestaande foto's en betalingen gebruiken nog het oude adres. Beide adressen werken tegelijk.
+
+### Stap 3. De server het nieuwe adres geven
+
+```bash
+nano /opt/voorraad-server/.env
+```
+
+```
+PUBLIC_URL=https://api.jouwnaam.be
+```
+
+Herstart: `systemctl restart voorraad`.
+
+Daarna, in de app: **Beheerpagina → App-instellingen → Server & meldingen → Foto's verhuizen**. Daar staat hoeveel foto's nog naar het oude adres wijzen; tik op **Naar het nieuwe adres zetten**.
+
+Gebruik je Mollie al met echte abonnementen? Abonnementen die al liepen, melden betalingen nog aan het oude adres. Laat Tailscale Funnel dan nog aan tot je die abonnementen hebt bijgewerkt (vraag gerust hulp). Bij testbetalingen maakt het niet uit.
+
+Werkt alles een paar dagen? Dan mag Funnel uit: `tailscale funnel reset`.
+
+### Stap 4. E-mail
+
+Mail vanaf je thuisverbinding versturen werkt slecht (belandt in spam), dus je server verstuurt niet zelf. Twee manieren:
+
+- **Gratis:** in Cloudflare **Email → Email Routing**: laat `info@jouwnaam.be` doorsturen naar je Gmail. Je server blijft versturen via Gmail (stap 8).
+- **Professioneler:** neem een kleine mailbox bij je registrar of een maildienst. Zet dan in `.env` de SMTP-gegevens van die mailbox en `MAIL_VAN=Voorraad. <info@jouwnaam.be>`, en herstart.
+
+### Stap 5. De website op `jouwnaam.be`
+
+Laat weten welk domein je hebt: de website wordt dan op GitHub Pages gezet met jouw domeinnaam. Je voegt daarvoor in Cloudflare een paar DNS-regels toe die GitHub geeft.
+
+### Later: de app zelf verhuizen naar `app.jouwnaam.be`
+
+Wacht daar even mee. Bij een nieuw adres moet iedereen de app opnieuw op zijn beginscherm zetten en meldingen opnieuw aanzetten. Als het zover is, komt het nieuwe adres in `.env` (`APP_URL` en `ALLOWED_ORIGINS`) en bij Firebase (Authentication → Settings → **Authorized domains**).
 
 ## Back-ups
 

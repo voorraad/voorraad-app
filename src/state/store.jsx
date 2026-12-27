@@ -3,8 +3,8 @@ import { db, auth, GoogleAuthProvider, OAuthProvider, serverTimestamp, increment
 import { authFout } from '../lib/authFout.js';
 import { forgetPhoto } from '../lib/push.js';
 import { pakketVan, limiet } from '../lib/pakketten.js';
-import { CATEGORIEEN_VRIES, DEFAULT_TOUR_STEPS, MENU_LOCATION_ID, UNIT_FIELD } from '../lib/constants.js';
-import { isMenuEntry, num, round2, randomToken, sortLocaties, todayKey, emojiForCategory, normalize, formatAantal } from '../lib/utils.js';
+import { CATEGORIEEN_VRIES, DEFAULT_TOUR_STEPS, MENU_LOCATION_ID, UNIT_FIELD, TYPES } from '../lib/constants.js';
+import { isMenuEntry, num, round2, randomToken, sortLocaties, todayKey, emojiForCategory, normalize, formatAantal, itemStatus, dateKey, addDays } from '../lib/utils.js';
 import { t as T, taal, syncTaal, kiesTaal } from '../lib/i18n.js';
 
 const StoreCtx = createContext(null);
@@ -14,7 +14,8 @@ const mapDocs = (snap) => snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
 // Alleen deze velden horen bij een product (voorkomt dat formulier-hulpvelden in Firestore belanden).
 const ITEM_FIELDS = ['naam', 'aantal', 'eenheid', 'vriezerId', 'ladeId', 'ladeNaam', 'categorie', 'minimumVoorraad', 'prijs',
-    'ingevrorenOp', 'houdbaarheidsDatum', 'notitie', 'emoji', 'geplandeDatum', 'tags', 'altijdGoed', 'foto', 'barcode', 'toegevoegdDoor'];
+    'ingevrorenOp', 'houdbaarheidsDatum', 'notitie', 'emoji', 'geplandeDatum', 'tags', 'altijdGoed', 'foto', 'barcode', 'toegevoegdDoor',
+    'allergenen', 'nutriscore', 'afgekolfdOp'];
 export const pickItemFields = (o) => Object.fromEntries(ITEM_FIELDS.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
 export function StoreProvider({ children }) {
@@ -117,7 +118,7 @@ export function StoreProvider({ children }) {
             const d = st.exists ? st.data() : null;
             if (d && d.actief) {
                 const patch = {};
-                ['customCategories', 'customUnitsVries', 'customUnitsFrig', 'customUnitsVoorraad'].forEach(k => { if (Array.isArray(d[k])) patch[k] = d[k]; });
+                ['customCategories', 'customUnitsVries', 'customUnitsFrig', 'customUnitsVoorraad', 'customUnitsMedicijnen', 'customUnitsHuishouden', 'customUnitsDieren', 'customUnitsWijn'].forEach(k => { if (Array.isArray(d[k])) patch[k] = d[k]; });
                 if (Array.isArray(d.hiddenTabs)) patch.hiddenTabs = d.hiddenTabs;
                 if (Object.keys(patch).length) await ref.set(patch, { merge: true });
                 const own = await db.collection('vriezers').where('userId', '==', u.uid).limit(1).get();
@@ -312,7 +313,11 @@ export function StoreProvider({ children }) {
         notify(T("Je pakket {0} laat {1} {2} toe. Bekijk je pakket in Instellingen → Mijn pakket.", pakket.naam, max, ({ locaties: max === 1 ? 'locatie' : 'locaties', producten: 'producten', delen: max === 1 ? 'persoon om mee te delen' : 'personen om mee te delen', gezinsleden: 'gezinsleden' })[id]), 'error');
         return false;
     };
-    const stats = { wasted: 0, consumed: 0, wastedValue: 0, consumedValue: 0, ...(owner.stats || {}) };
+    const stats = { wasted: 0, consumed: 0, wastedValue: 0, consumedValue: 0, gered: 0, geredValue: 0, maanden: {}, ...(owner.stats || {}) };
+    // Welke soorten voorraad zie je? Vriezer altijd; frigo/stock volgens je rechten; de extra soorten enkel als je ze zelf aanzette
+    // (of als deze voorraad er al locaties van heeft, bv. bij een gedeelde voorraad).
+    const extraAan = (effMe && Array.isArray(effMe.extraTypes)) ? effMe.extraTypes : [];
+    const types = TYPES.filter(t => t.id === 'vriezer' || (canSee(t.id) && (!t.extra || extraAan.includes(t.id) || vriezers.some(v => v.type === t.id))));
     const isOwnAccount = user && ownerId === effUid;
 
     // Bestaande bekijk-links (van vóór publicShares) automatisch omzetten.
@@ -344,9 +349,25 @@ export function StoreProvider({ children }) {
         ref.set({ coll, docId: id, data, naam: naam || data.naam || '', userId: data.userId || ownerId, verwijderdOp: new Date(), door: user.uid, doorNaam: (gezinslid && gezinslid.naam) || user.displayName || user.email || '', ...extra }).catch(e => console.warn('Prullenbak', e));
         return ref.id;
     };
-    const bumpStats = (kind, count, value) => ownerDoc().set({
-        stats: { [kind]: increment(count), [kind + 'Value']: increment(round2(value || 0)) }
-    }, { merge: true }).catch(e => console.warn('Kon statistiek niet opslaan', e));
+    // Statistiek bijwerken: totaal, per maand, en 'gered' (opgegeten terwijl het eerst op moest).
+    const bumpStats = (kind, count, value, item) => {
+        const maand = todayKey().slice(0, 7);
+        const v = round2(value || 0);
+        const m = { [kind]: increment(count), [kind + 'Value']: increment(v) };
+        const s = { [kind]: increment(count), [kind + 'Value']: increment(v), maanden: { [maand]: m } };
+        if (item && kind === 'consumed') {
+            const type = derived.typeOf(item);
+            const lvl = itemStatus(item, type).level;
+            if (['expired', 'veryold', 'soon', 'week', 'old'].includes(lvl)) { s.gered = increment(count); s.geredValue = increment(v); m.gered = increment(count); m.geredValue = increment(v); }
+            if (type === 'vriezer') m.vriezer = increment(count);
+        }
+        return ownerDoc().set({ stats: s }, { merge: true }).catch(e => console.warn('Kon statistiek niet opslaan', e));
+    };
+    // Aankoop bewaren voor het budget
+    const bewaarAankoop = (a) => db.collection('aankopen').add({
+        userId: ownerId, naam: a.naam || '', categorie: a.categorie || '', type: a.type || '', bedrag: round2(num(a.bedrag)), winkel: a.winkel || '',
+        datum: a.datum || todayKey(), door: user.uid, doorNaam: (gezinslid && gezinslid.naam) || user.displayName || user.email || '', op: new Date()
+    }).catch(e => console.warn('Aankoop', e));
 
     const touchLade = (ladeId) => { if (ladeId) db.collection('lades').doc(ladeId).update({ laatstGewijzigd: new Date() }).catch(() => { }); };
 
@@ -415,8 +436,8 @@ export function StoreProvider({ children }) {
             data.userId = ownerId;
             if (!editing && gezinslid) data.toegevoegdDoor = gezinslid.naam;
             // Barcode onthouden, zodat het product de volgende keer meteen herkend wordt.
-            if (data.barcode && globalSettings.barcodesDelen !== false) db.collection('barcodes').doc(data.barcode).set({ naam: data.naam, categorie: data.categorie || '', eenheid: data.eenheid || '', emoji: data.emoji || '', ...(data.foto && !data.foto.startsWith('data:') ? { foto: data.foto } : {}), door: user.uid, op: new Date() }).catch(() => { });
-            if (data.barcode) ownerDoc().set({ barcodes: { [data.barcode]: { naam: data.naam, categorie: data.categorie || '', eenheid: data.eenheid || '', emoji: data.emoji || '', ...(data.foto && !data.foto.startsWith('data:') ? { foto: data.foto } : {}) } } }, { merge: true }).catch(() => { });
+            if (data.barcode && globalSettings.barcodesDelen !== false) db.collection('barcodes').doc(data.barcode).set({ naam: data.naam, categorie: data.categorie || '', eenheid: data.eenheid || '', emoji: data.emoji || '', ...(data.foto && !data.foto.startsWith('data:') ? { foto: data.foto } : {}), ...(data.allergenen && data.allergenen.length ? { allergenen: data.allergenen } : {}), ...(data.nutriscore ? { nutriscore: data.nutriscore } : {}), door: user.uid, op: new Date() }).catch(() => { });
+            if (data.barcode) ownerDoc().set({ barcodes: { [data.barcode]: { naam: data.naam, categorie: data.categorie || '', eenheid: data.eenheid || '', emoji: data.emoji || '', ...(data.foto && !data.foto.startsWith('data:') ? { foto: data.foto } : {}), ...(data.allergenen && data.allergenen.length ? { allergenen: data.allergenen } : {}), ...(data.nutriscore ? { nutriscore: data.nutriscore } : {}) } } }, { merge: true }).catch(() => { });
             const where = `${loc ? loc.naam : (values._locNaam || '?')}${data.ladeNaam ? ' › ' + data.ladeNaam : ''}`;
             if (editing) {
                 const changes = [];
@@ -443,6 +464,8 @@ export function StoreProvider({ children }) {
                     { soort: 'weg', coll: 'items', ids: refs.map(r => r.id) });
                 notify(n > 1 ? T("{0}× {1} toegevoegd", n, data.naam) : T("{0} toegevoegd", data.naam));
                 if (fromShoppingId) db.collection('shoppingList').doc(fromShoppingId).delete().catch(() => { });
+                if (data.prijs > 0 && !values.geenAankoop) bewaarAankoop({ naam: data.naam, categorie: data.categorie, type: loc ? loc.type : '', bedrag: data.prijs * n, winkel: values.winkel || '' });
+                return { ids: refs.map(r => r.id) };
             }
         },
 
@@ -465,14 +488,14 @@ export function StoreProvider({ children }) {
             const prijs = num(item.prijs);
             const usedValue = prijs * (amount / current);
             await db.collection('items').doc(item.id).update({ aantal: newAantal, prijs: item.prijs == null ? null : round2(prijs - usedValue) });
-            if (reason !== 'other') bumpStats(reason, 1, usedValue);
+            if (reason !== 'other') bumpStats(reason, 1, usedValue, item);
             const verb = reason === 'wasted' ? T('weggegooid') : reason === 'other' ? T('afgetrokken') : T('gebruikt');
             log(reason === 'consumed' ? 'Geconsumeerd' : 'Bewerkt', item.naam, `- ${amount} ${item.eenheid}${reason === 'wasted' ? ' (weggegooid)' : reason === 'other' ? ' (foutje/anders)' : ''}`, item.vriezerId, null, { soort: 'zet', coll: 'items', id: item.id, voor: voorVan(item, ['aantal', 'prijs']) });
             notify(`${formatAantal(amount)} ${T(item.eenheid)} ${item.naam} ${verb}`, 'success', {
                 label: T("Ongedaan"),
                 fn: async () => {
                     await db.collection('items').doc(item.id).update({ aantal: current, prijs: item.prijs == null ? null : prijs });
-                    if (reason !== 'other') bumpStats(reason, -1, -usedValue);
+                    if (reason !== 'other') bumpStats(reason, -1, -usedValue, item);
                     log('Bewerkt', item.naam, 'Ongedaan gemaakt', item.vriezerId);
                 }
             });
@@ -487,8 +510,8 @@ export function StoreProvider({ children }) {
             const trash = toTrash('items', item, item.naam, { reden: reason || 'verwijderd' });
             if (item.foto) forget(item.foto, 60000); // ruim na 'Ongedaan' nog op
             const value = num(item.prijs);
-            if (reason === 'consumed') bumpStats('consumed', 1, value);
-            if (reason === 'wasted') bumpStats('wasted', 1, value);
+            if (reason === 'consumed') bumpStats('consumed', 1, value, item);
+            if (reason === 'wasted') bumpStats('wasted', 1, value, item);
             touchLade(item.ladeId);
             log('Verwijderd', item.naam, reason === 'consumed' ? 'Opgegeten' : reason === 'wasted' ? 'Weggegooid (verspild)' : 'Verwijderd', item.vriezerId, null, trash ? { soort: 'terug', trash } : null);
             let shopRef = null;
@@ -503,8 +526,8 @@ export function StoreProvider({ children }) {
                 fn: async () => {
                     await db.collection('items').doc(id).set(data);
                     if (trash) db.collection('prullenbak').doc(trash).delete().catch(() => { });
-                    if (reason === 'consumed') bumpStats('consumed', -1, -value);
-                    if (reason === 'wasted') bumpStats('wasted', -1, -value);
+                    if (reason === 'consumed') bumpStats('consumed', -1, -value, item);
+                    if (reason === 'wasted') bumpStats('wasted', -1, -value, item);
                     if (shopRef) shopRef.delete().catch(() => { });
                     log('Toevoegen', item.naam, 'Verwijderen ongedaan gemaakt', item.vriezerId);
                 }
@@ -528,6 +551,18 @@ export function StoreProvider({ children }) {
             notify(ids.length === 1 ? T("Verplaatst") : T("{0} producten verplaatst", ids.length));
         },
 
+        bewaarAankoop,
+        // Moedermelk uit de vriezer halen: naar de frigo, nog 24 uur goed.
+        async ontdooi(item, frigoId) {
+            const patch = { vriezerId: frigoId, ladeId: '', ladeNaam: '', houdbaarheidsDatum: dateKey(addDays(new Date(), 1)), notitie: [item.notitie, T("Ontdooid op {0}", new Date().toLocaleString())].filter(Boolean).join(' · ') };
+            await actions.updateItem(item, patch, 'Ontdooid (naar de frigo)');
+            notify(T("{0} ontdooit in de frigo: gebruik binnen 24 uur", item.naam));
+        },
+        // "Ik ben in de winkel": seintje naar wie deze voorraad mee beheert (de server verstuurt de melding).
+        async stuurSeintje(winkel) {
+            await db.collection('seintjes').add({ userId: ownerId, van: user.uid, vanNaam: (gezinslid && gezinslid.naam) || (user.displayName || user.email || '').split(/[ @]/)[0], winkel: winkel || '', gemaaktOp: new Date() });
+            log('Lijst', winkel || '', 'Ik ben in de winkel');
+        },
         planItem: (item, key) => {
             log('Menu', item.naam, key ? `Ingepland op ${key}` : 'Van het menu gehaald', item.vriezerId);
             return db.collection('items').doc(item.id).update({ geplandeDatum: key || null });
@@ -746,7 +781,8 @@ export function StoreProvider({ children }) {
                 naam: data.naam.trim(), fotoUrl: (data.fotoUrl || '').trim(), personen: Math.max(1, parseInt(data.personen) || 4),
                 categorie: data.categorie || 'Hoofdgerecht',
                 ingredienten: (data.ingredienten || []).filter(i => (i.naam || '').trim()).map(i => ({ naam: i.naam.trim(), aantal: i.aantal === '' ? '' : num(i.aantal, ''), eenheid: i.eenheid || 'stuks' })),
-                stappen: (data.stappen || []).map(s => s.trim()).filter(Boolean)
+                stappen: (data.stappen || []).map(s => s.trim()).filter(Boolean),
+                ...(data.bron ? { bron: data.bron } : {})
             };
             const oud = id ? recepten.find(r => r.id === id) : null;
             let nieuwId = id;
@@ -862,7 +898,7 @@ export function StoreProvider({ children }) {
     const value = {
         authState, user, me: effMe || {}, meLoaded: me !== null, isAdmin: isAdmin && !als, echteAdmin: isAdmin, als, ownerId, owner, isOwnAccount, accounts,
         vriezers, lades, allItems, shopping, recepten, incomingShares: als ? alsShares.filter(s => s.status === 'accepted') : incomingShares, outgoingShares: als ? [] : outgoingShares, usersList, globalSettings,
-        ...derived, dataLoaded, loaded, hiddenTabs, canSee, stats, gezinsleden, gezinslid, pakket, eigenPakket, binnenLimiet,
+        ...derived, dataLoaded, loaded, hiddenTabs, canSee, stats, types, gezinsleden, gezinslid, pakket, eigenPakket, binnenLimiet,
         opVakantie: !!(effMe && effMe.vakantieTot && effMe.vakantieTot >= todayKey()),
         toast, setToast, actions
     };

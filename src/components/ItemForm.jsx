@@ -4,7 +4,8 @@ import { useStore } from '../state/store.jsx';
 import { useUi } from '../state/ui.jsx';
 import { Sheet, Button, Field, Input, Select, Stepper, Segmented, Chip, Toggle, Textarea } from './ui.jsx';
 import { PhotoInput, prefillFrom } from './media.jsx';
-import { TYPES, AVAILABLE_TAGS, EMOJI_CATEGORIES, UNIT_FIELD } from '../lib/constants.js';
+import { TYPES, AVAILABLE_TAGS, EMOJI_CATEGORIES, UNIT_FIELD, DEFAULT_CATS } from '../lib/constants.js';
+import { AllergenenKiezer } from './Extras.jsx';
 import {
     cx, num, dateKey, todayKey, addDays, categoriesFor, unitsFor, guessProduct, normalize, emojiForCategory,
     sortLocaties, byName, mondayOf, weekdayLabel
@@ -54,11 +55,13 @@ function ItemFormInner({ form, close }) {
             ingevrorenOp: dateKey(source.ingevrorenOp || new Date()), houdbaarheidsDatum: source.houdbaarheidsDatum ? dateKey(source.houdbaarheidsDatum) : '',
             minimumVoorraad: source.minimumVoorraad ?? '', prijs: source.prijs ?? '', notitie: source.notitie || '', tags: source.tags || [],
             altijdGoed: !!source.altijdGoed, geplandeDatum: editing ? (source.geplandeDatum || '') : '',
-            foto: source.foto || '', barcode: source.barcode || ''
+            foto: source.foto || '', barcode: source.barcode || '',
+            allergenen: source.allergenen || [], nutriscore: source.nutriscore || ''
         } : {
             naam: p.naam || '', emoji: p.emoji || '', aantal: p.aantal || 1, eenheid: p.eenheid || 'stuks', foto: p.foto || '', barcode: p.barcode || '',
             vriezerId: p.vriezerId || firstLocOf(initialType), ladeId: p.ladeId ?? (last && last.type === initialType && !p.vriezerId ? (last.ladeId || '') : ''),
-            categorie: p.categorie || (initialType === 'voorraad' ? 'Pasta' : 'Vlees'),
+            categorie: p.categorie || ((DEFAULT_CATS[initialType] || DEFAULT_CATS.vriezer)[0].name),
+            allergenen: p.allergenen || [], nutriscore: p.nutriscore || '', winkel: p.winkel || '',
             ingevrorenOp: todayKey(), houdbaarheidsDatum: initialType !== 'vriezer' && p.houdbaarheidsDatum ? p.houdbaarheidsDatum : '', minimumVoorraad: '', prijs: '', notitie: '', tags: [], altijdGoed: false, geplandeDatum: ''
         };
         if (form.duplicateOf) base.ingevrorenOp = todayKey();
@@ -128,7 +131,7 @@ function ItemFormInner({ form, close }) {
     }
 
     const changeType = (t) => {
-        setV(s => ({ ...s, type: t, vriezerId: firstLocOf(t), ladeId: '', categorie: touched.categorie ? s.categorie : (t === 'voorraad' ? 'Pasta' : 'Vlees') }));
+        setV(s => ({ ...s, type: t, vriezerId: firstLocOf(t), ladeId: '', categorie: touched.categorie ? s.categorie : ((DEFAULT_CATS[t] || DEFAULT_CATS.vriezer)[0].name) }));
     };
 
     const submit = async (e) => {
@@ -174,7 +177,8 @@ function ItemFormInner({ form, close }) {
         return out;
     }, []);
 
-    const visibleTypes = TYPES.filter(t => t.id === 'vriezer' || canSee(t.id) || t.id === v.type);
+    const zichtbaar = useStore().types;
+    const visibleTypes = TYPES.filter(t => zichtbaar.some(z => z.id === t.id) || t.id === v.type);
     const title = editing ? 'Product bewerken' : form.duplicateOf ? 'Kopie toevoegen' : 'Product toevoegen';
 
     return (
@@ -186,7 +190,9 @@ function ItemFormInner({ form, close }) {
         }>
             <form onSubmit={submit} className="space-y-4" autoComplete="off">
                 {visibleTypes.length > 1 && (
-                    <Segmented value={v.type} onChange={changeType} options={visibleTypes.map(t => ({ id: t.id, label: t.label, icon: t.icon }))} />
+                    visibleTypes.length > 4
+                        ? <Select value={v.type} onChange={e => changeType(e.target.value)}>{visibleTypes.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</Select>
+                        : <Segmented value={v.type} onChange={changeType} options={visibleTypes.map(t => ({ id: t.id, label: t.label, icon: t.icon }))} />
                 )}
 
                 <div className="flex gap-2">
@@ -305,10 +311,15 @@ function ItemFormInner({ form, close }) {
                             <div className="flex flex-wrap gap-1.5">
                                 {AVAILABLE_TAGS.map(t => {
                                     const on = (v.tags || []).includes(t);
-                                    return <Chip key={t} active={on} onClick={() => set({ tags: on ? v.tags.filter(x => x !== t) : [...(v.tags || []), t] })}>{t}</Chip>;
+                                    return <Chip key={t} active={on} onClick={() => set({ tags: on ? v.tags.filter(x => x !== t) : [...(v.tags || []), t] })}>{T(t)}</Chip>;
                                 })}
                             </div>
                         </Field>
+                        {canSee('allergenen') && (
+                            <Field group label={T("Allergenen")} hint={v.nutriscore ? 'Nutri-Score ' + v.nutriscore.toUpperCase() : T("Bij gescande producten vult de app dit zelf in")}>
+                                <AllergenenKiezer value={v.allergenen || []} onChange={a => set({ allergenen: a })} />
+                            </Field>
+                        )}
                         <Toggle checked={v.altijdGoed} onChange={c => set({ altijdGoed: c })} label={T("Altijd goed")} description={T("Negeer datums voor dit product (bv. zout, suiker)")} />
                         {canSee('weekmenu') && (
                             <Field label={T("Inplannen in weekmenu")}>

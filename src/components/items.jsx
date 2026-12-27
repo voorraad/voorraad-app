@@ -7,9 +7,10 @@ import { TYPE_BY_ID } from '../lib/constants.js';
 import { Thumb } from './media.jsx';
 import {
     cx, num, emojiFor, formatAantal, formatDate, itemStatus, statusText, STATUS_TONE, STATUS_BAR,
-    daysSince, formatAge, euro, weekdayLabel, parseDateKey, categoriesFor
+    daysSince, formatAge, euro, weekdayLabel, parseDateKey, categoriesFor, sortLocaties
 } from '../lib/utils.js';
 import { t as T } from '../lib/i18n.js';
+import { AllergenenBlok, BewaarTip, useAllergieConflict } from './Extras.jsx';
 
 // Eén product in een lijst.
 export function ItemRow({ item, type, showWhere, selectable, selected, onToggle, compact }) {
@@ -25,6 +26,8 @@ export function ItemRow({ item, type, showWhere, selectable, selected, onToggle,
     else if (type === 'vriezer' && st.kind !== 'age' && item.ingevrorenOp) meta.push(T('ingevroren {0}', formatDate(item.ingevrorenOp)));
 
     const quickUse = (e) => { e.stopPropagation(); openConsume(item); };
+    const conflict = useAllergieConflict();
+    const nietVoor = canSee('allergenen') ? conflict(item) : [];
 
     return (
         <li className={cx('relative flex items-center gap-3 pl-4 pr-2 py-2.5 cursor-pointer select-none transition-colors',
@@ -41,6 +44,7 @@ export function ItemRow({ item, type, showWhere, selectable, selected, onToggle,
                 <div className="flex items-center gap-1.5 min-w-0">
                     <p className="font-semibold text-[15px] text-stone-900 dark:text-stone-50 truncate">{item.naam}</p>
                     {!compact && item.geplandeDatum && <Icon name="Calendar" size={13} className="text-pink-500 flex-shrink-0" />}
+                    {nietVoor.length > 0 && <span title={T("Niet voor {0}", nietVoor.map(m => m.naam).join(', '))} className="flex-shrink-0"><Icon name="Shield" size={13} className="text-red-500" /></span>}
                 </div>
                 <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[13px] text-stone-500 dark:text-stone-400 leading-snug">
                     <span><span className="font-semibold text-stone-700 dark:text-stone-200 tabular-nums">{formatAantal(item.aantal)}</span> {T(item.eenheid)}</span>
@@ -69,7 +73,7 @@ export function ItemRow({ item, type, showWhere, selectable, selected, onToggle,
 
 // Detailweergave + acties van één product.
 export function ItemSheet() {
-    const { items, locById, ladeById, typeOf, owner, actions, canSee } = useStore();
+    const { items, vriezers, locById, ladeById, typeOf, owner, actions, canSee } = useStore();
     const { itemId, closeItem, openForm, openRemove, openMove, openPlan, openLabels, openPhoto } = useUi();
     const item = items.find(i => i.id === itemId);
     const [amount, setAmount] = useState(1);
@@ -103,16 +107,18 @@ export function ItemSheet() {
             : canSee('lijst') && { icon: 'Cart', label: T("Op lijst"), onClick: async () => { await actions.addShopping({ naam: item.naam, aantal: 1, eenheid: item.eenheid }); actions.notify(T("Op je boodschappenlijst gezet")); } }
     ].filter(Boolean);
     const facts = [
-        ['Plaats', `${loc ? loc.naam : 'Onbekend'}${lade ? ' › ' + lade.naam : ''}`],
-        type === 'vriezer' && item.ingevrorenOp ? ['Ingevroren', `${formatDate(item.ingevrorenOp)} · ${formatAge(daysSince(item.ingevrorenOp))}`] : null,
-        type !== 'vriezer' && item.ingevrorenOp ? ['Toegevoegd', formatDate(item.ingevrorenOp)] : null,
-        item.houdbaarheidsDatum && !item.altijdGoed ? ['Houdbaar tot', formatDate(item.houdbaarheidsDatum)] : null,
-        item.altijdGoed ? ['Houdbaarheid', 'Altijd goed'] : null,
+        [T('Plaats'), `${loc ? loc.naam : T('Onbekend')}${lade ? ' › ' + lade.naam : ''}`],
+        type === 'vriezer' && item.ingevrorenOp ? [T('Ingevroren'), `${formatDate(item.ingevrorenOp)} · ${formatAge(daysSince(item.ingevrorenOp))}`] : null,
+        type !== 'vriezer' && item.ingevrorenOp ? [T('Toegevoegd'), formatDate(item.ingevrorenOp)] : null,
+        item.houdbaarheidsDatum && !item.altijdGoed ? [T('Houdbaar tot'), formatDate(item.houdbaarheidsDatum)] : null,
+        item.altijdGoed ? [T('Houdbaarheid'), T('Altijd goed')] : null,
         num(item.minimumVoorraad) > 0 ? [T('Minimum'), `${formatAantal(item.minimumVoorraad)} ${T(item.eenheid)}`] : null,
-        num(item.prijs) > 0 ? ['Waarde', euro(item.prijs)] : null,
-        item.toegevoegdDoor ? ['Toegevoegd door', item.toegevoegdDoor] : null,
-        item.geplandeDatum ? ['Op het menu', weekdayLabel(parseDateKey(item.geplandeDatum), { weekday: 'long', day: 'numeric', month: 'long' })] : null
+        num(item.prijs) > 0 ? [T('Waarde'), euro(item.prijs)] : null,
+        item.toegevoegdDoor ? [T('Toegevoegd door'), item.toegevoegdDoor] : null,
+        item.geplandeDatum ? [T('Op het menu'), weekdayLabel(parseDateKey(item.geplandeDatum), { weekday: 'long', day: 'numeric', month: 'long' })] : null
     ].filter(Boolean);
+    // Moedermelk uit de vriezer: ontdooien in de frigo
+    const frigo = item.categorie === 'Moedermelk' && type === 'vriezer' ? sortLocaties(vriezers.filter(v => v.type === 'frig'))[0] : null;
 
     return (
         <Sheet open onClose={closeItem} title={null}>
@@ -147,8 +153,11 @@ export function ItemSheet() {
             </dl>
             {item.notitie && <p className="mt-3 text-sm text-stone-600 dark:text-stone-300 bg-amber-50 dark:bg-amber-950/30 rounded-xl px-3 py-2">{item.notitie}</p>}
             {item.tags && item.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-3">{item.tags.map(t => <Badge key={t} color="indigo">{t}</Badge>)}</div>
+                <div className="flex flex-wrap gap-1.5 mt-3">{item.tags.map(t => <Badge key={t} color="indigo">{T(t)}</Badge>)}</div>
             )}
+            <AllergenenBlok item={item} />
+            <BewaarTip item={item} type={type} />
+            {frigo && canSee('bewerken') && <Button variant="secondary" block icon="Fridge" className="mt-3" onClick={async () => { await actions.ontdooi(item, frigo.id); closeItem(); }}>{T("Ontdooien in de frigo")}</Button>}
 
             {tiles.length > 0 && <div className="grid gap-2 mt-5" style={{ gridTemplateColumns: `repeat(${Math.min(5, tiles.length)}, minmax(0, 1fr))` }}>
                 {tiles.map(t => <ActionTile key={t.label} {...t} />)}

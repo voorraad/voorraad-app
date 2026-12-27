@@ -102,16 +102,24 @@ export function ServerPanel() {
 
 const Fact = ({ k, v }) => <div className="flex justify-between gap-4 py-1.5"><dt className="text-stone-500">{k}</dt><dd className="font-medium text-right break-all">{v}</dd></div>;
 
-// Bestaande foto's (in de database) naar de eigen server verhuizen
+// Bestaande foto's (in de database) naar de eigen server verhuizen,
+// en foto's die nog naar een oud serveradres wijzen (bv. na de overstap naar een eigen domein) laten wijzen naar het huidige adres.
+const OUD_ADRES = /^https?:\/\/[^/]+\/fotos\//;
 function PhotoMigration({ server }) {
     const { usersList, actions } = useStore();
     const data = useAllUserData(usersList);
     const [busy, setBusy] = useState(null);
-    const todo = [];
+    const nieuw = server.replace(/\/$/, '') + '/fotos/';
+    const todo = [], oud = [];
+    const bekijk = (c, x) => {
+        if (typeof x.foto !== 'string') return;
+        if (x.foto.startsWith('data:')) todo.push([c, x.id, x.foto]);
+        else if (OUD_ADRES.test(x.foto) && !x.foto.startsWith(nieuw)) oud.push([c, x.id, x.foto.replace(OUD_ADRES, nieuw)]);
+    };
     usersList.forEach(u => {
         const d = data[u.id]; if (!d || d.error) return;
-        (d.list || []).forEach(i => { if (typeof i.foto === 'string' && i.foto.startsWith('data:')) todo.push(['items', i.id, i.foto]); });
-        (d.lades || []).forEach(l => { if (typeof l.foto === 'string' && l.foto.startsWith('data:')) todo.push(['lades', l.id, l.foto]); });
+        (d.list || []).forEach(i => bekijk('items', i));
+        (d.lades || []).forEach(l => bekijk('lades', l));
     });
     const done = usersList.every(u => data[u.id]);
     const run = async () => {
@@ -124,12 +132,28 @@ function PhotoMigration({ server }) {
         setBusy(null);
         actions.notify(fail ? `${ok} verhuisd, ${fail} mislukt` : `${plural(ok, 'foto', "foto's")} verhuisd`, fail ? 'error' : 'success');
     };
+    const herwijs = async () => {
+        let ok = 0, fail = 0;
+        for (const [c, id, url] of oud) {
+            setBusy(`${ok + fail + 1}/${oud.length}`);
+            try { await db.collection(c).doc(id).update({ foto: url }); ok++; } catch (e) { fail++; }
+        }
+        refreshAllUserData();
+        setBusy(null);
+        actions.notify(fail ? `${ok} bijgewerkt, ${fail} mislukt` : `${plural(ok, 'foto', "foto's")} bijgewerkt naar ${server}`, fail ? 'error' : 'success');
+    };
     return (
         <section>
             <SectionTitle>Foto's verhuizen</SectionTitle>
-            <Card className="p-4">
+            <Card className="p-4 space-y-3">
                 <p className="text-sm text-stone-600 dark:text-stone-300">{!done ? 'Foto\'s tellen…' : todo.length ? `${plural(todo.length, 'foto zit', "foto's zitten")} nog in de database. Verhuis ze naar je server, dan laadt de app sneller.` : 'Alle foto\'s staan op je server.'}</p>
-                {todo.length > 0 && <Button className="mt-3" icon="Upload" disabled={!!busy || !done} onClick={run}>{busy ? 'Bezig ' + busy : 'Verhuizen'}</Button>}
+                {todo.length > 0 && <Button icon="Upload" disabled={!!busy || !done} onClick={run}>{busy ? 'Bezig ' + busy : 'Verhuizen'}</Button>}
+                {done && oud.length > 0 && (
+                    <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-sm">
+                        <p><b>{plural(oud.length, 'foto wijst', "foto's wijzen")} nog naar een oud serveradres.</b> Laat je oude adres (bv. Tailscale Funnel) aanstaan tot je hierop tikt; daarna laden ze via <b>{server}</b>.</p>
+                        <Button className="mt-2" size="sm" icon="Swap" disabled={!!busy} onClick={herwijs}>{busy ? 'Bezig ' + busy : 'Naar het nieuwe adres zetten'}</Button>
+                    </div>
+                )}
             </Card>
         </section>
     );

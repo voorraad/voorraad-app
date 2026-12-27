@@ -13,7 +13,7 @@ import { t as T } from '../../lib/i18n.js';
 const actieLabel = a => ({ Toevoegen: T("Toegevoegd"), Geconsumeerd: T("Opgegeten"), Verwijderd: T("Verwijderd"), Bewerkt: T("Bewerkt"), Delen: T("Delen"), Instellingen: T("Instellingen"), Lade: T("Lade"), Lijst: T("Lijstje"), Locatie: T("Locatie"), Menu: T("Menu"), Recept: T("Recept") })[a] || a;
 
 export function Statistieken() {
-    const { stats, items, typeOf, owner, canSee } = useStore();
+    const { stats, items, typeOf, owner, canSee, types } = useStore();
     const value = items.reduce((s, i) => s + num(i.prijs), 0);
     const total = stats.consumed + stats.wasted;
     const wastePct = total ? Math.round((stats.wasted / total) * 100) : 0;
@@ -48,7 +48,7 @@ export function Statistieken() {
             <Card className="p-4">
                 <p className="font-semibold mb-3">{T("Per type")}</p>
                 <div className="grid grid-cols-3 gap-2 text-center">
-                    {TYPES.filter(t => t.id === 'vriezer' || canSee(t.id)).map(t => (
+                    {types.map(t => (
                         <div key={t.id} className="rounded-xl bg-stone-50 dark:bg-stone-800/60 py-3">
                             <Icon name={t.icon} size={18} className="mx-auto text-stone-400" />
                             <p className="text-xl font-bold mt-1 tabular-nums">{items.filter(i => typeOf(i) === t.id).length}</p>
