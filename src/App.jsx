@@ -160,7 +160,12 @@ function Shell() {
     const counts = Object.fromEntries(types.map(t => [t.id, items.filter(i => typeOf(i) === t.id).length]));
 
     // Onderste balk: de voorraadtypes + boodschappen, met de + in het midden.
-    const bottom = [...types.filter(t => !t.extra).map(t => ({ key: 'voorraad/' + t.id, label: t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];
+    // Tabbladen onderaan: alle soorten voorraad die je mag zien en aanzette (ook medicijnkast, huishouden… naast Stock), dan het lijstje.
+    // Bij veel tabbladen tonen we de korte naam, zodat alles op één rij past.
+    const veelTabs = types.length + (canSee('lijst') ? 1 : 0) > 4;
+    const bottom = [...types.map(t => ({ key: 'voorraad/' + t.id, label: veelTabs ? t.short : t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];
+    // 6 tabbladen: kleiner. 7 of meer: enkel icoontjes, met de naam onder het tabblad waar je bent.
+    const dicht = bottom.length > 5 ? (bottom.length > 6 ? 'iconen' : 'klein') : '';
     const mid = Math.ceil(bottom.length / 2);
 
     const menuList = (
@@ -233,13 +238,13 @@ function Shell() {
             {/* Onderste navigatie (gsm) */}
             {!onMenu && <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 pb-[env(safe-area-inset-bottom)] print:hidden">
                 <div className="max-w-md mx-auto grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${bottom.length + (canAdd ? 1 : 0)}, minmax(0, 1fr))` }}>
-                    {bottom.slice(0, mid).map(n => <NavBtn key={n.key} n={n} active={activeKey === n.key} />)}
+                    {bottom.slice(0, mid).map(n => <NavBtn key={n.key} n={n} active={activeKey === n.key} dicht={dicht} />)}
                     {canAdd && <div className="flex justify-center">
                         <button type="button" onClick={openAdd} aria-label={T("Product toevoegen")} className="w-14 h-14 -mt-7 rounded-full bg-teal-600 hover:bg-teal-700 active:scale-95 text-white shadow-lg shadow-teal-600/30 flex items-center justify-center ring-4 ring-stone-50 dark:ring-stone-950 transition">
                             <Icon name="Plus" size={28} strokeWidth={2.5} />
                         </button>
                     </div>}
-                    {bottom.slice(mid).map(n => <NavBtn key={n.key} n={n} active={activeKey === n.key} />)}
+                    {bottom.slice(mid).map(n => <NavBtn key={n.key} n={n} active={activeKey === n.key} dicht={dicht} />)}
                 </div>
             </nav>}
 
@@ -286,11 +291,13 @@ function GlobalSheets() {
     );
 }
 
-function NavBtn({ n, active }) {
+function NavBtn({ n, active, dicht }) {
     return (
-        <a href={'#/' + n.key} className={cx('relative flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-semibold', active ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400 dark:text-stone-500')}>
-            <span className={cx('w-12 h-7 rounded-full flex items-center justify-center transition-colors', active && 'bg-teal-50 dark:bg-teal-950/60')}><Icon name={n.icon} size={21} /></span>
-            {n.label}
+        <a href={'#/' + n.key} aria-label={n.label} className={cx('relative min-w-0 flex flex-col items-center justify-center gap-0.5 h-full font-semibold', dicht ? 'text-[10px]' : 'text-[11px]', active ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400 dark:text-stone-500')}>
+            <span className={cx('h-7 rounded-full flex items-center justify-center transition-colors', dicht ? 'w-10' : 'w-12', active && 'bg-teal-50 dark:bg-teal-950/60')}><Icon name={n.icon} size={dicht ? 20 : 21} /></span>
+            {dicht === 'iconen'
+                ? (active ? <span className="whitespace-nowrap">{n.label}</span> : <span className="h-[15px]" aria-hidden="true" />)
+                : <span className="max-w-full truncate px-0.5">{n.label}</span>}
             {n.badge > 0 && <span className="absolute top-1.5 left-1/2 ml-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{n.badge > 99 ? '99+' : n.badge}</span>}
         </a>
     );

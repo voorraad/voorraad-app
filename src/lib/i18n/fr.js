@@ -1,5 +1,9 @@
 // Vertalingen: Nederlandse tekst → fr. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"kort:Vriezer": "Congél.",
+"kort:Stock": "Réserve",
+"Medicijn": "Pharma",
+"Huis": "Maison",
 "Allergenen & voedingswaarde": "Allergènes & valeur nutritive",
 "Recept importeren via link": "Importer une recette via un lien",
 "Automatisch opmaak-weekmenu": "Menu anti-gaspi automatique",
