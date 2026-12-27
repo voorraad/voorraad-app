@@ -17,6 +17,11 @@ import { Prullenbak } from './meer/Prullenbak.jsx';
 import { MijnPakket } from './meer/MijnPakket.jsx';
 import { Privacy } from './meer/Privacy.jsx';
 import { Support } from './meer/Support.jsx';
+import { Gered } from './meer/Gered.jsx';
+import { Budget } from './meer/Budget.jsx';
+import { Bewaargids } from './meer/Bewaargids.jsx';
+import { Soorten } from './meer/Soorten.jsx';
+import { EXTRA_TYPES } from '../lib/constants.js';
 import { t as T, taal, TALEN } from '../lib/i18n.js';
 
 const SUBPAGES = {
@@ -27,6 +32,10 @@ const SUBPAGES = {
     gezin: { title: T("Gezinsleden"), C: Gezin },
     snelkoppelingen: { title: T("Snelkoppelingen"), C: Snelkoppelingen },
     statistieken: { title: T("Statistieken"), C: Statistieken, right: 'stats' },
+    gered: { title: T("Bespaard & badges"), C: Gered, right: 'gered' },
+    budget: { title: T("Budget"), C: Budget, right: 'budget' },
+    bewaargids: { title: T("Bewaargids"), C: Bewaargids, right: 'bewaargids' },
+    soorten: { title: T("Soorten voorraad"), C: Soorten },
     logboek: { title: T("Logboek"), C: Logboek, right: 'logboek' },
     prullenbak: { title: T("Prullenbak"), C: Prullenbak },
     pakket: { title: T("Mijn pakket"), C: MijnPakket },
@@ -128,9 +137,16 @@ function MoreHome() {
                         {canSee('categorieen') && <Row icon="List" title={T("Eenheden")} subtitle={T("Stuks, zak, pot…")} onClick={() => go('meer/eenheden')} />}
                     </Group>
                 )}
+                {(EXTRA_TYPES.some(t => canSee(t.id)) || canSee('moedermelk')) && (
+                    <Group title={T("Meer dan eten")}>
+                        <Row icon="Pill" title={T("Soorten voorraad")} subtitle={T("Medicijnkast, huishouden, dierenvoer, wijnkelder, moedermelk")} onClick={() => go('meer/soorten')} />
+                    </Group>
+                )}
 
                 <Group title={T("Gegevens")}>
                     {canSee('stats') && <Row icon="Chart" title={T("Statistieken")} subtitle={T("Opgegeten, weggegooid en waarde")} onClick={() => go('meer/statistieken')} />}
+                    {canSee('gered') && <Row icon="Trophy" title={T("Bespaard & badges")} subtitle={T("Wat je redde, badges en de uitdaging van de maand")} onClick={() => go('meer/gered')} />}
+                    {canSee('budget') && <Row icon="Wallet" title={T("Budget")} subtitle={T("Je uitgaven per maand, winkel en categorie")} onClick={() => go('meer/budget')} />}
                     {canSee('logboek') && <Row icon="Log" title={T("Logboek")} subtitle={T("Wie deed wat, en wanneer")} onClick={() => go('meer/logboek')} />}
                     <Row icon="Trash" title={T("Prullenbak")} subtitle={T("30 dagen terug te zetten")} onClick={() => go('meer/prullenbak')} />
                     {kanExport && <Row icon="Download" title={T("Exporteren & back-up")} subtitle={T("Excel, PDF, afdrukken, back-up")} onClick={() => go('meer/export')} />}
@@ -139,6 +155,7 @@ function MoreHome() {
 
                 <Group title={T("Hulp")}>
                     {globalSettings.tourSteps && globalSettings.tourSteps.length > 0 && <Row icon="Help" title={T("Rondleiding bekijken")} onClick={() => setShowTour(true)} right={null} />}
+                    {canSee('bewaargids') && <Row icon="Leaf" title={T("Bewaargids")} subtitle={T("Hoelang blijft iets goed, invriezen en ontdooien")} onClick={() => go('meer/bewaargids')} />}
                     <Row icon="Zap" title={T("Snelkoppelingen")} subtitle={T("Scannen of toevoegen vanaf je beginscherm")} onClick={() => go('meer/snelkoppelingen')} />
                     <Row icon="Sparkles" title={T("Wat is er nieuw")} subtitle={T("Versie {0}", APP_VERSION)} onClick={() => setShowNews(true)} right={null} />
                     <Row icon="Message" title={T("Vraag of probleem melden")} subtitle={T("Rechtstreeks naar de beheerder, met schermafbeelding")} onClick={() => go('meer/support')} />

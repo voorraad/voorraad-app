@@ -10,9 +10,10 @@ import admin from 'firebase-admin';
 import webpush from 'web-push';
 import { itemStatus, shortText } from './status.js';
 import { maakBetalen } from './betalen.js';
+import { haalRecept } from './recept.js';
 import { maakBackup, lijstBackups, leesBackup, ruimPrullenbakOp, bouwRapport, bouwPersoonlijk, mailer } from './extra.js';
 
-const VERSIE = '2.0.0';
+const VERSIE = '2.1.0';
 const DATA = process.env.DATA_DIR || '/data';
 const CFG = {
     serviceAccount: process.env.SERVICE_ACCOUNT || path.join(DATA, 'service-account.json'),
@@ -95,7 +96,7 @@ let betalen; // zie onder (maakBetalen)
 
 // ---------- Meldingvoorkeuren per gebruiker (users/{uid}.meldingen) ----------
 // Zelfde standaarden als in de app (src/lib/meldingen.js).
-const STANDAARD = { tijd: '', verlopen: true, bijna: true, lang: true, menu: true, lijst: false, lijstDag: 6, week: false, uitnodiging: true, bericht: true, wijziging: false, locaties: [], activiteit: false, activiteitVan: [], mail: false, mailUur: '20:00' };
+const STANDAARD = { tijd: '', verlopen: true, bijna: true, lang: true, menu: true, lijst: false, lijstDag: 6, week: false, uitnodiging: true, bericht: true, wijziging: false, winkel: true, locaties: [], activiteit: false, activiteitVan: [], mail: false, mailUur: '20:00' };
 // Pakketten (settings/pakketten): zitten meldingen / dagrapport in het pakket van deze gebruiker?
 let pakketDoc = {};
 db.collection('settings').doc('pakketten').onSnapshot(d => { pakketDoc = d.exists ? d.data() : {}; }, () => { });
@@ -109,7 +110,7 @@ const prefsOf = (u) => {
     const p = { ...STANDAARD, ...((u && u.meldingen) || {}) };
     if (u && u.notificationsEnabled === false && !(u.meldingen)) { p.verlopen = p.bijna = p.lang = p.menu = false; } // oude schakelaar
     const x = extrasVan(u);
-    if (!x.meldingen) p.verlopen = p.bijna = p.lang = p.menu = p.lijst = p.week = p.wijziging = false; // niet in het pakket
+    if (!x.meldingen) p.verlopen = p.bijna = p.lang = p.menu = p.lijst = p.week = p.wijziging = p.winkel = false; // niet in het pakket
     if (!x.mail) p.mail = false;
     return p;
 };
@@ -289,6 +290,27 @@ db.collection('berichten').where('gemaaktOp', '>', started).onSnapshot(s => {
             .then(n => log('Bericht-melding', m.userId, n));
     });
 }, e => log('Berichten volgen mislukt:', e.message));
+
+// "Ik ben in de winkel" → melding naar wie dezelfde voorraad beheert (niet naar wie het stuurde)
+const WINKEL_TEKST = {
+    nl: (n, w) => ({ title: w ? `${n} is bij ${w}` : `${n} is in de winkel`, body: 'Nog iets nodig? Zet het nu op het lijstje.' }),
+    fr: (n, w) => ({ title: w ? `${n} est chez ${w}` : `${n} est au magasin`, body: 'Besoin de quelque chose ? Ajoute-le à la liste maintenant.' }),
+    en: (n, w) => ({ title: w ? `${n} is at ${w}` : `${n} is at the shop`, body: 'Need anything? Add it to the list now.' })
+};
+db.collection('seintjes').where('gemaaktOp', '>', started).onSnapshot(s => {
+    s.docChanges().filter(c => c.type === 'added').forEach(c => {
+        const x = c.doc.data();
+        const wie = new Set([x.userId, ...(toegang.get(x.userId) || [])]);
+        for (const uid of wie) {
+            if (uid === x.van) continue;
+            const u = users.get(uid);
+            if (!prefsOf(u).winkel) continue;
+            const t = (WINKEL_TEKST[(u && u.taal) || 'nl'] || WINKEL_TEKST.nl)(x.vanNaam || 'Iemand', x.winkel || '');
+            sendToUser(uid, { ...t, url: CFG.appUrl + '#/lijst', tag: 'winkel-' + x.userId }).then(n => log('Winkel-seintje', uid, n));
+        }
+        c.doc.ref.delete().catch(() => { }); // het seintje zelf hoeft niet bewaard te blijven
+    });
+}, e => log('Winkel-seintjes volgen mislukt:', e.message));
 
 // Nieuwe supportvraag → beheerders verwittigen
 db.collection('support').where('op', '>', started).onSnapshot(s => {
@@ -501,6 +523,7 @@ const VOORBEELD = {
     lijst: { title: 'Boodschappen: 3 dingen op je lijstje', body: 'Melk, Brood, Eieren.', url: '#/lijst' },
     week: { title: 'Je week in Voorraad.', body: '12 producten toegevoegd, 9 opgegeten, 1 weggegooid.', url: '#/meer/statistieken' },
     wijziging: { title: 'Diepvries keuken: 2 wijzigingen', body: 'Marie: Gehakt toegevoegd, Kip opgegeten.', url: '#/voorraad/vriezer' },
+    winkel: { title: 'Marie is bij Colruyt', body: 'Nog iets nodig? Zet het nu op het lijstje.', url: '#/lijst' },
     uitnodiging: { title: 'Uitnodiging om samen te beheren', body: 'Marie nodigt je uit om samen de voorraad bij te houden. Tik om te antwoorden.', url: '#/voorraad' },
     bericht: { title: 'Bericht van Voorraad.', body: 'Dit is een testbericht van de beheerder.', url: '' },
     activiteit: { title: 'Marie: 3 wijzigingen', body: '➕ Gehakt toegevoegd: 3 pak in Diepvries keuken › Lade 1\n🍽️ Kip opgegeten\n✏️ Melk: Aantal: 2 ➔ 1', url: '#/admin/logboek' },
@@ -593,6 +616,14 @@ http.createServer(async (req, res) => {
             const name = crypto.randomBytes(16).toString('hex') + '.' + TYPES[m[1]];
             fs.writeFileSync(path.join(dir, name), buf);
             return json(res, 200, { url: `${CFG.publicUrl}/fotos/${path.basename(dir)}/${name}` });
+        }
+
+        // Recept van een receptensite overnemen (de browser mag andere sites niet lezen, de server wel)
+        if (req.method === 'GET' && url.pathname === '/recept') {
+            const user = await userFrom(req);
+            if (!user) return json(res, 401, { fout: 'Niet ingelogd' });
+            try { return json(res, 200, await haalRecept(url.searchParams.get('url') || '')); }
+            catch (e) { return json(res, 422, { fout: e.message }); }
         }
 
         const fm = /^\/fotos\/([A-Za-z0-9_-]+)\/([a-f0-9]{32}\.(jpg|png|webp))$/.exec(url.pathname);

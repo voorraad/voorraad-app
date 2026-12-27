@@ -10,6 +10,7 @@ const ICOON_VERSIE = '14'; // verhogen bij een nieuw app-icoon
 import { ItemSheet, ConsumeSheet } from './components/items.jsx';
 import { UrgentSheet } from './components/Urgent.jsx';
 import { RestjeSheet } from './components/Koken.jsx';
+import { BatchSheet, MelkSheet } from './components/Extras.jsx';
 import ItemForm from './components/ItemForm.jsx';
 import AuditSheet from './components/AuditSheet.jsx';
 import { ConfirmDialog, PromptDialog, RemoveDialog, MoveSheet, PlanSheet, NewsSheet, Tour } from './components/dialogs.jsx';
@@ -63,7 +64,7 @@ function Shell() {
     const ui = useUi();
     const { route, go, openForm, setShowTour, setShowNews } = ui;
     const [newUsers] = useNewUsers();
-    const types = TYPES.filter(t => t.id === 'vriezer' || canSee(t.id));
+    const types = store.types;
     const menuTabs = [canSee('weekmenu') && 'week', canSee('recepten') && 'recepten'].filter(Boolean);
     const PAGES = ['voorraad', ...(canSee('lijst') ? ['lijst'] : []), 'meer', ...(menuTabs.length ? ['menu'] : [])];
     const canAdd = canSee('toevoegen');
@@ -159,7 +160,7 @@ function Shell() {
     const counts = Object.fromEntries(types.map(t => [t.id, items.filter(i => typeOf(i) === t.id).length]));
 
     // Onderste balk: de voorraadtypes + boodschappen, met de + in het midden.
-    const bottom = [...types.map(t => ({ key: 'voorraad/' + t.id, label: t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];
+    const bottom = [...types.filter(t => !t.extra).map(t => ({ key: 'voorraad/' + t.id, label: t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];
     const mid = Math.ceil(bottom.length / 2);
 
     const menuList = (
@@ -277,6 +278,8 @@ function GlobalSheets() {
             <PhotoViewer />
             <UrgentSheet />
             <RestjeSheet />
+            <BatchSheet />
+            <MelkSheet />
             <ConfirmDialog />
             <Toast toast={toast} onClose={() => setToast(null)} />
         </>
@@ -309,7 +312,7 @@ function NavMenu({ activeKey, types, counts, menuTabs, openCount, onSwitch, owne
         <>
             <nav className="px-3 flex-1 overflow-y-auto overscroll-contain">
                 {onSwitch && <div className="pb-2"><AccountButton acc={ownerAcc} isOwn={isOwn} onClick={onSwitch} /></div>}
-                <Head>Voorraad</Head>
+                <Head>{T("Voorraad")}</Head>
                 {types.map(t => <Item key={t.id} k={'voorraad/' + t.id} icon={t.icon} label={t.label} right={count(counts[t.id])} />)}
                 {canSee('lijst') && <Item k="lijst" icon="Cart" label={T("Boodschappen")} right={openCount > 0 ? <span className="text-xs font-bold bg-teal-600 text-white rounded-full px-2 py-0.5">{openCount}</span> : null} />}
                 {menuTabs.length > 0 && <Head>{T("Koken")}</Head>}
@@ -317,6 +320,9 @@ function NavMenu({ activeKey, types, counts, menuTabs, openCount, onSwitch, owne
                 {menuTabs.includes('recepten') && <Item k="menu/recepten" icon="Book" label={T("Recepten")} />}
                 <Head>{T("Meer")}</Head>
                 {canSee('stats') && <Item k="meer/statistieken" icon="Chart" label={T("Statistieken")} />}
+                {canSee('gered') && <Item k="meer/gered" icon="Trophy" label={T("Bespaard & badges")} />}
+                {canSee('budget') && <Item k="meer/budget" icon="Wallet" label={T("Budget")} />}
+                {canSee('bewaargids') && <Item k="meer/bewaargids" icon="Leaf" label={T("Bewaargids")} />}
                 {canSee('delen') && <Item k="meer/delen" icon="Users" label={T("Delen")} />}
                 <Item k="meer" icon="Settings" label={T("Instellingen")} />
                 {isAdmin && <Item k="admin" icon="Lock" label={T("Beheerpagina")} />}

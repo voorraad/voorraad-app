@@ -186,6 +186,8 @@ export function prefillFrom(code, info) {
         if (info.eenheid) p.eenheid = info.eenheid;
         if (info.foto) p.foto = info.foto;
         if (info.days) p.houdbaarheidsDatum = dateKey(addDays(new Date(), info.days));
+        if (info.allergenen && info.allergenen.length) p.allergenen = info.allergenen;
+        if (info.nutriscore) p.nutriscore = info.nutriscore;
     }
     return p;
 }

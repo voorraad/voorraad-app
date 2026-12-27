@@ -4,7 +4,8 @@ import { useStore } from '../state/store.jsx';
 import { useUi } from '../state/ui.jsx';
 import { Card, Button, Segmented, Sheet, Field, Input, Select, Textarea, EmptyState, IconButton, Stepper, Chip } from '../components/ui.jsx';
 import { CATEGORIEEN_RECEPT, EENHEDEN_RECEPT } from '../lib/constants.js';
-import { WatKanIkKoken } from '../components/Koken.jsx';
+import { WatKanIkKoken, useKookIdeeen } from '../components/Koken.jsx';
+import { serverApi } from '../lib/serverApi.js';
 import { cx, mondayOf, addDays, dateKey, todayKey, weekdayLabel, emojiFor, formatAantal, isMenuEntry, ingredientMatches, num, round2, byName, smartMatch } from '../lib/utils.js';
 import { t as T, locale } from '../lib/i18n.js';
 
@@ -23,7 +24,8 @@ export default function Menu() {
 
 // ---------------- Weekmenu ----------------
 export function Week() {
-    const { items, menuEntries, recepten, actions } = useStore();
+    const { items, menuEntries, recepten, actions, canSee } = useStore();
+    const { ideeen, dringend } = useKookIdeeen();
     const { openPlan, openItem } = useUi();
     const [offset, setOffset] = useState(0);
     const [recipe, setRecipe] = useState(null);
@@ -40,6 +42,41 @@ export function Week() {
                 <IconButton icon="ChevronRight" label={T("Volgende week")} onClick={() => setOffset(o => o + 1)} variant="outline" className="rounded-xl" />
                 <IconButton icon="Printer" label={T("Afdrukken")} onClick={() => window.print()} variant="outline" className="rounded-xl hidden sm:inline-flex" />
             </div>
+            {canSee('opmaakMenu') && offset >= 0 && (() => {
+                // Opmaak-weekmenu: lege dagen (vanaf vandaag) vullen met recepten die opmaken wat eerst op moet, daarna met die producten zelf.
+                const vrij = days.map(dateKey).filter(k => k >= todayKey() && !planned.some(i => i.geplandeDatum === k));
+                const vulAan = async () => {
+                    const gepland = new Set(planned.filter(i => days.some(d => dateKey(d) === i.geplandeDatum)).map(i => i.receptId || i.id));
+                    const gebruikt = new Set();
+                    const plan = [];
+                    for (const x of ideeen) {
+                        if (plan.length >= vrij.length) break;
+                        if (!x.gebruikt.length || gepland.has(x.r.id) || x.gebruikt.every(it => gebruikt.has(it.id))) continue;
+                        plan.push({ recept: x.r }); x.gebruikt.forEach(it => gebruikt.add(it.id));
+                    }
+                    for (const it of dringend) {
+                        if (plan.length >= vrij.length) break;
+                        if (gebruikt.has(it.id) || it.geplandeDatum || isMenuEntry(it)) continue;
+                        plan.push({ item: it }); gebruikt.add(it.id);
+                    }
+                    if (!plan.length) { actions.notify(T("Er moet niets dringend op. Goed bezig!")); return; }
+                    const gedaan = [];
+                    for (let i = 0; i < plan.length; i++) {
+                        const p = plan[i], k = vrij[i];
+                        if (p.recept) { const ref = await actions.addMenuEntry(k, p.recept.naam, { receptId: p.recept.id, emoji: '📖' }); gedaan.push({ menuId: ref && ref.id }); }
+                        else { await actions.planItem(p.item, k); gedaan.push({ item: p.item }); }
+                    }
+                    actions.notify(gedaan.length === 1 ? T("1 dag ingevuld met wat eerst op moet") : T("{0} dagen ingevuld met wat eerst op moet", gedaan.length), 'success', {
+                        label: T("Ongedaan"),
+                        fn: async () => { for (const g of gedaan) { if (g.item) await actions.planItem(g.item, null); else if (g.menuId) await actions.unplan({ id: g.menuId, vriezerId: 'custom_menu', naam: '' }); } }
+                    });
+                };
+                return vrij.length > 0 && (
+                    <button type="button" onClick={vulAan} className="w-full h-11 px-3 rounded-xl bg-pink-50 dark:bg-pink-950/30 border border-pink-200 dark:border-pink-900 text-sm font-semibold text-pink-800 dark:text-pink-200 flex items-center justify-center gap-2 print:hidden">
+                        <Icon name="Sparkles" size={16} />{vrij.length === 1 ? T("Vul aan met wat eerst op moet (1 lege dag)") : T("Vul aan met wat eerst op moet ({0} lege dagen)", vrij.length)}
+                    </button>
+                );
+            })()}
             <h2 className="hidden print:block text-xl font-bold">{T("Weekmenu")} {label.toLowerCase()}</h2>
             <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                 {days.map(d => {
@@ -206,7 +243,24 @@ function RecipeView({ recipe, onClose, onEdit }) {
 }
 
 function RecipeForm({ initial, id, onClose }) {
-    const { actions } = useStore();
+    const { actions, canSee, globalSettings } = useStore();
+    const [link, setLink] = useState('');
+    const [laden, setLaden] = useState(false);
+    const server = globalSettings.push && globalSettings.push.fotoUrl;
+    // Recept van een receptensite overnemen (de server leest de pagina, want de browser mag dat niet)
+    const importeer = async () => {
+        if (!/^https?:\/\//i.test(link.trim())) { actions.notify(T("Plak een volledige link, die begint met https://"), 'error'); return; }
+        setLaden(true);
+        try {
+            const j = await serverApi(server, '/recept?url=' + encodeURIComponent(link.trim()));
+            setR(x => ({ ...x, naam: j.naam || x.naam, fotoUrl: j.fotoUrl || x.fotoUrl, personen: j.personen || x.personen,
+                ingredienten: (j.ingredienten || []).length ? j.ingredienten.map(i => ({ naam: i.naam || '', aantal: i.aantal || '', eenheid: EENHEDEN_RECEPT.includes(i.eenheid) ? i.eenheid : (i.eenheid || 'stuks') })) : x.ingredienten,
+                stappen: (j.stappen || []).length ? j.stappen : x.stappen, bron: link.trim() }));
+            actions.notify(T("Recept overgenomen. Kijk het even na en bewaar."));
+            setLink('');
+        } catch (e) { actions.notify(T("Importeren lukte niet: ") + e.message, 'error'); }
+        setLaden(false);
+    };
     const [r, setR] = useState(initial);
     const [saving, setSaving] = useState(false);
     const set = (patch) => setR(x => ({ ...x, ...patch }));
@@ -222,7 +276,18 @@ function RecipeForm({ initial, id, onClose }) {
             <div className="flex gap-2"><Button variant="secondary" onClick={onClose}>{T("Annuleren")}</Button><Button className="flex-1" icon="Check" onClick={save} disabled={saving || !r.naam.trim()}>{T("Opslaan")}</Button></div>
         }>
             <div className="space-y-4">
-                <Field label={T("Naam")}><Input value={r.naam} onChange={e => set({ naam: e.target.value })} placeholder={T("Bv. Spaghetti bolognese")} autoFocus={!id} /></Field>
+                {!id && canSee('receptImport') && (
+                    <div className="rounded-2xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900 p-3">
+                        <p className="text-sm font-semibold flex items-center gap-2"><Icon name="Link" size={15} className="text-teal-600" />{T("Importeren via een link")}</p>
+                        {server ? (
+                            <div className="flex gap-2 mt-2">
+                                <Input value={link} onChange={e => setLink(e.target.value)} placeholder={T("Plak de link van een receptensite")} inputMode="url" className="flex-1 min-w-0" />
+                                <Button onClick={importeer} disabled={laden || !link.trim()} icon={laden ? undefined : 'Download'}>{laden ? T("Bezig…") : T("Haal op")}</Button>
+                            </div>
+                        ) : <p className="text-xs text-stone-500 mt-1">{T("Dit werkt via de server van Voorraad., die nog niet bereikbaar is. Vraag de beheerder.")}</p>}
+                    </div>
+                )}
+                <Field label={T("Naam")}><Input value={r.naam} onChange={e => set({ naam: e.target.value })} placeholder={T("Bv. Spaghetti bolognese")} autoFocus={!id && !canSee('receptImport')} /></Field>
                 <div className="grid grid-cols-2 gap-3">
                     <Field label={T("Categorie")}><Select value={r.categorie} onChange={e => set({ categorie: e.target.value })}>{CATEGORIEEN_RECEPT.map(c => <option key={c} value={c}>{T(c)}</option>)}</Select></Field>
                     <Field group label={T("Personen")}><Stepper value={r.personen} onChange={v => set({ personen: v })} min={1} step={1} /></Field>

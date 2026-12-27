@@ -25,7 +25,7 @@ export function Locaties() {
     const { prompt, confirm } = useUi();
     const [type, setType] = useState('vriezer');
     const [openLoc, setOpenLoc] = useState(null);
-    const types = TYPES.filter(t => t.id === 'vriezer' || canSee(t.id));
+    const types = useStore().types;
     const locs = sortLocaties(vriezers.filter(v => v.type === type));
     const groups = [...new Set(vriezers.map(v => v.locatieGroep || 'Thuis'))];
 
@@ -145,7 +145,7 @@ export function Eenheden() {
     const [newUnit, setNewUnit] = useState('');
     const custom = owner[UNIT_FIELD[type]] || (type === 'vriezer' ? owner.customUnits : null) || [];
     const list = unitsFor(custom, type);
-    const types = TYPES.filter(t => t.id === 'vriezer' || canSee(t.id));
+    const types = useStore().types;
     const add = async (e) => {
         e.preventDefault();
         const u = newUnit.trim().toLowerCase();

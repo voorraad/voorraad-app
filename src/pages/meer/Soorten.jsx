@@ -1,0 +1,55 @@
+// Soorten voorraad: extra soorten (medicijnkast, huishouden, dierenvoer, wijnkelder) en moedermelk aanzetten.
+import React from 'react';
+import Icon from '../../lib/icons.jsx';
+import { useStore } from '../../state/store.jsx';
+import { Card, Toggle, SectionTitle } from '../../components/ui.jsx';
+import { EXTRA_TYPES } from '../../lib/constants.js';
+import { t as T } from '../../lib/i18n.js';
+
+const UITLEG = {
+    medicijnen: T("Medicijnen en EHBO, met vervaldatum. Je krijgt een seintje als iets vervalt."),
+    huishouden: T("Poetsproducten, wasmiddel, toiletpapier en verzorging. Met een minimum komt het vanzelf op je lijstje."),
+    dieren: T("Voer en snoepjes voor je huisdieren, zodat je nooit zonder zit."),
+    wijn: T("Je wijnen, bieren en sterke drank, per rek of kast.")
+};
+
+export function Soorten() {
+    const { me, vriezers, canSee, actions, isOwnAccount } = useStore();
+    const aan = me.extraTypes || [];
+    const zet = async (t, on) => {
+        await actions.setMine({ extraTypes: on ? [...new Set([...aan, t.id])] : aan.filter(x => x !== t.id) });
+        // Eerste locatie meteen klaarzetten
+        if (on && isOwnAccount && canSee('locaties') && !vriezers.some(v => v.type === t.id)) await actions.addLocatie({ naam: t.label, type: t.id, color: 'gray', locatieGroep: 'Thuis' });
+    };
+    const zichtbaar = EXTRA_TYPES.filter(t => canSee(t.id));
+    return (
+        <div className="space-y-5 max-w-2xl">
+            <p className="text-sm text-stone-600 dark:text-stone-300">{T("Voorraad is meer dan eten. Zet aan wat je wil bijhouden; het verschijnt in het menu linksboven, met eigen categorieën en eenheden.")}</p>
+            {zichtbaar.length > 0 && (
+                <section>
+                    <SectionTitle>{T("Soorten voorraad")}</SectionTitle>
+                    <Card className="divide-y divide-stone-100 dark:divide-stone-800">
+                        {zichtbaar.map(t => {
+                            const heeft = vriezers.some(v => v.type === t.id);
+                            return (
+                                <div key={t.id} className="px-4 py-1 flex items-center gap-3">
+                                    <Icon name={t.icon} size={20} className="text-stone-400 flex-shrink-0" />
+                                    <div className="flex-1 min-w-0"><Toggle checked={aan.includes(t.id) || heeft} onChange={on => zet(t, on)} label={t.label} description={UITLEG[t.id] + (heeft && !aan.includes(t.id) ? ' ' + T("(staat aan omdat deze voorraad er al locaties van heeft)") : '')} /></div>
+                                </div>
+                            );
+                        })}
+                    </Card>
+                </section>
+            )}
+            {canSee('moedermelk') && (
+                <section>
+                    <SectionTitle>{T("Voor jonge ouders")}</SectionTitle>
+                    <Card className="px-4 py-1">
+                        <Toggle checked={!!me.moedermelk} onChange={c => actions.setMine({ moedermelk: c })} label={'🍼 ' + T("Moedermelk bijhouden")}
+                            description={T("Een knop in de vriezer en de frigo: hoeveel ml, datum en uur. De oudste staat altijd eerst, en ontdooien doe je met één tik.")} />
+                    </Card>
+                </section>
+            )}
+        </div>
+    );
+}

@@ -48,6 +48,8 @@ export function UiProvider({ children }) {
     const [photo, setPhoto] = useState(null);       // foto groot bekijken
     const [urgentOpen, setUrgentOpen] = useState(null);
     const [restje, setRestje] = useState(false);     // 'Restje bewaren'
+    const [batch, setBatch] = useState(false);
+    const [melk, setMelk] = useState(null);
     const [receptOpen, setReceptOpen] = useState(null); // recept-id om te openen op de receptenpagina // 'Eerst opmaken'-lijst: true of de groep (now|soon|week)
 
     const confirm = useCallback((opts) => new Promise(resolve => setConfirmState({ ...opts, resolve })), []);
@@ -69,6 +71,8 @@ export function UiProvider({ children }) {
         labelIds, openLabels: setLabelIds, closeLabels: () => setLabelIds(null),
         photo, openPhoto: setPhoto, closePhoto: () => setPhoto(null),
         restje, openRestje: () => setRestje(true), closeRestje: () => setRestje(false),
+        batch, openBatch: () => setBatch(true), closeBatch: () => setBatch(false),
+        melk, openMelk: (o) => setMelk(o || {}), closeMelk: () => setMelk(null),
         receptOpen, openRecept: (id) => { setReceptOpen(id); go('menu/recepten'); }, clearRecept: () => setReceptOpen(null),
         urgentOpen, openUrgent: (g) => setUrgentOpen(g || true), closeUrgent: () => setUrgentOpen(null)
     };

@@ -6,6 +6,7 @@ import { Card, Button, Input, Select, Stepper, EmptyState, IconButton, SectionTi
 import { WINKELS, DOT } from '../lib/constants.js';
 import { cx, formatAantal, normalize, num, emojiFor, byName } from '../lib/utils.js';
 import { t as T } from '../lib/i18n.js';
+import { WinkelKnop } from '../components/Extras.jsx';
 
 const NO_SHOP = 'Zonder winkel';
 
@@ -65,7 +66,7 @@ export default function Shopping() {
         const known = items.find(i => normalize(i.naam) === normalize(s.naam));
         openForm({
             type: known ? typeOf(known) : 'voorraad',
-            prefill: { naam: s.naam, aantal: num(s.aantal, 1), eenheid: s.eenheid || 'stuks', ...(known ? { vriezerId: known.vriezerId, ladeId: known.ladeId || '', categorie: known.categorie } : {}) },
+            prefill: { naam: s.naam, aantal: num(s.aantal, 1), eenheid: s.eenheid || 'stuks', winkel: s.winkel || '', ...(known ? { vriezerId: known.vriezerId, ladeId: known.ladeId || '', categorie: known.categorie } : {}) },
             fromShoppingId: s.id, nonce: Date.now()
         });
     };
@@ -81,6 +82,8 @@ export default function Shopping() {
                 <Stepper value={aantal} onChange={setAantal} min={0.25} size="sm" className="w-32" />
                 <StorePicker value={winkel} onChange={setWinkel} />
             </form>
+
+            {open.length > 0 && <WinkelKnop winkels={grouped.map(([w]) => w).filter(w => w !== NO_SHOP)} />}
 
             {low.length > 0 && (
                 <div>

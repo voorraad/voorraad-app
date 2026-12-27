@@ -185,6 +185,18 @@ service cloud.firestore {
     }
 
     // ---------- Logboek ----------
+    // Uitgaven voor het budget (per voorraad)
+    match /aankopen/{id} {
+      allow read, delete: if canUse(resource.data.userId);
+      allow create: if canUse(request.resource.data.userId) && request.resource.data.door == me()
+        && request.resource.data.bedrag is number && request.resource.data.bedrag >= 0 && request.resource.data.bedrag < 100000;
+      allow update: if canUse(resource.data.userId) && canUse(request.resource.data.userId);
+    }
+    // "Ik ben in de winkel": de server stuurt de melding en wist het seintje
+    match /seintjes/{id} {
+      allow create: if canUse(request.resource.data.userId) && request.resource.data.van == me();
+      allow read, delete: if isAdmin();
+    }
     match /logs/{id} {
       allow read: if canUse(resource.data.targetUserId);
       allow create: if signedIn() && request.resource.data.actorId == me() && canUse(request.resource.data.targetUserId);

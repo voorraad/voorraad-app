@@ -10,7 +10,7 @@ export async function serverApi(server, pad, method = 'GET', body) {
         body: body ? JSON.stringify(body) : undefined
     });
     const j = await res.json().catch(() => ({}));
-    if (res.status === 404) throw new Error(T("Werk eerst de server bij (versie 2.0.0 nodig)."));
+    if (res.status === 404) throw new Error(T("Werk eerst de server bij naar de nieuwste versie."));
     if (!res.ok) throw new Error(j.fout || T("Server gaf fout ") + res.status);
     return j;
 }

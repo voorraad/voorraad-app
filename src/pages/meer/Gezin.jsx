@@ -6,6 +6,7 @@ import { Card, Button, Input, Sheet, SectionTitle, ColorPicker } from '../../com
 import { USER_TONES, USER_TONE_DOTS, USER_TONE_NAMES } from '../../lib/userColors.js';
 import { cx, randomToken } from '../../lib/utils.js';
 import { t as T } from '../../lib/i18n.js';
+import { AllergenenKiezer } from '../../components/Extras.jsx';
 
 export const memberTone = (m) => USER_TONES[(m && m.kleur) || 'sky'] || USER_TONES.sky;
 export function MemberAvatar({ m, size = 'w-8 h-8 text-xs' }) {
@@ -14,7 +15,7 @@ export function MemberAvatar({ m, size = 'w-8 h-8 text-xs' }) {
 
 // Instellingen → Gezinsleden
 export function Gezin() {
-    const { gezinsleden, gezinslid, actions, eigenPakket, isAdmin } = useStore();
+    const { gezinsleden, gezinslid, actions, eigenPakket, isAdmin, canSee, me } = useStore();
     const max = isAdmin ? Infinity : limiet(eigenPakket, 'gezinsleden');
     const [naam, setNaam] = useState('');
     const save = (list) => actions.setMine({ gezinsleden: list });
@@ -50,6 +51,24 @@ export function Gezin() {
                     <Button type="submit" icon="Plus" disabled={!naam.trim()}>{T("Toevoegen")}</Button>
                 </form>
             </section>
+            {canSee('allergenen') && (
+                <section>
+                    <SectionTitle>{T("Allergieën")}</SectionTitle>
+                    <p className="text-sm text-stone-500 mb-2">{T("Bij producten met een allergeen dat iemand niet mag, toont de app een waarschuwing.")}</p>
+                    <Card className="divide-y divide-stone-100 dark:divide-stone-800">
+                        <div className="p-4 space-y-2">
+                            <p className="font-medium">{T("Jij")}</p>
+                            <AllergenenKiezer value={me.allergieen || []} onChange={a => actions.setMine({ allergieen: a })} />
+                        </div>
+                        {gezinsleden.map(m => (
+                            <div key={m.id} className="p-4 space-y-2">
+                                <p className="font-medium flex items-center gap-2"><MemberAvatar m={m} size="w-6 h-6 text-[10px]" />{m.naam}</p>
+                                <AllergenenKiezer value={m.allergieen || []} onChange={a => save(gezinsleden.map(x => x.id === m.id ? { ...x, allergieen: a } : x))} />
+                            </div>
+                        ))}
+                    </Card>
+                </section>
+            )}
             {gezinsleden.length > 0 && (
                 <section>
                     <SectionTitle>{T("Wie gebruikt dit toestel?")}</SectionTitle>

@@ -1,6 +1,7 @@
 import { decodeEan } from './ean.js';
 import { loadScript, guessProduct } from './utils.js';
 import { db } from './firebase.js';
+import { ALLERGEEN_BY_ID } from './constants.js';
 import { t as T } from './i18n.js';
 
 // ---------- Camera-scanner ----------
@@ -109,7 +110,7 @@ export async function lookupBarcode(code, known = {}, shared = true) {
     }
     try {
         const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 7000);
-        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,product_name_fr,brands,quantity,image_front_small_url,image_front_thumb_url&lc=nl`, { signal: ctrl.signal });
+        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_nl,product_name_fr,brands,quantity,image_front_small_url,image_front_thumb_url,allergens_tags,traces_tags,nutriscore_grade&lc=nl`, { signal: ctrl.signal });
         clearTimeout(t);
         const j = await res.json();
         if (j.status !== 1 || !j.product) return null;
@@ -119,7 +120,10 @@ export async function lookupBarcode(code, known = {}, shared = true) {
         if (!raw && !brand) return null;
         const naam = raw && brand && !raw.toLowerCase().includes(brand.toLowerCase()) ? `${raw} (${brand})` : (raw || brand);
         const g = guessProduct(raw || naam);
-        return { naam, categorie: g ? g.cat : undefined, emoji: g ? g.emoji : undefined, days: g ? g.days : undefined, foto: p.image_front_small_url || p.image_front_thumb_url || '', hoeveelheid: p.quantity || '', bron: 'openfoodfacts' };
+        // Allergenen: 'en:milk' → 'milk' (enkel de 14 EU-allergenen); Nutri-Score a…e
+        const allergenen = [...new Set((p.allergens_tags || []).map(x => String(x).replace(/^[a-z]{2}:/, '')).filter(x => ALLERGEEN_BY_ID[x]))];
+        const nutriscore = /^[a-e]$/.test(p.nutriscore_grade || '') ? p.nutriscore_grade : '';
+        return { naam, categorie: g ? g.cat : undefined, emoji: g ? g.emoji : undefined, days: g ? g.days : undefined, foto: p.image_front_small_url || p.image_front_thumb_url || '', hoeveelheid: p.quantity || '', allergenen, nutriscore, bron: 'openfoodfacts' };
     } catch (e) { return null; }
 }
 
