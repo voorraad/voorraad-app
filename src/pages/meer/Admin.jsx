@@ -121,6 +121,20 @@ export function UserRights({ u }) {
                 <Toggle checked={!u.taalVast} onChange={c => actions.setUserField(u.id, { taalVast: !c })} label="Mag zelf een taal kiezen" description={u.taalVast ? 'Uit: de keuzelijst bij Instellingen is weg en de app blijft in de taal hierboven.' : 'De gebruiker kan wisselen bij Instellingen → Jouw app.'} />
             </div>
             <div>
+                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Tabbladen onderaan</p>
+                <p className="text-xs text-stone-500 mt-1">Wat uit staat, vindt de gebruiker nog in het menu linksboven. De gebruiker kan dit zelf ook aanpassen bij Instellingen → Tabbladen onderaan.</p>
+                {[...TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon, extra: t.extra })), { id: 'lijst', label: 'Boodschappen', icon: 'Cart' }].map(t => {
+                    const verborgen = u.verborgenTabs || [];
+                    return (
+                        <div key={t.id} className="flex items-center gap-3">
+                            <Icon name={t.icon} size={18} className="text-stone-400 flex-shrink-0" />
+                            <div className="flex-1 min-w-0"><Toggle checked={!verborgen.includes(t.id)} onChange={c => actions.setUserField(u.id, { verborgenTabs: c ? verborgen.filter(x => x !== t.id) : [...new Set([...verborgen, t.id])] })}
+                                label={t.label} description={t.extra ? 'Enkel als de gebruiker deze soort aanzette' : undefined} /></div>
+                        </div>
+                    );
+                })}
+            </div>
+            <div>
                 <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Weergave & account</p>
                 <Toggle checked={!!u.showBalans} onChange={c => actions.setUserField(u.id, { showBalans: c })} label="Controle-modus aan" />
                 <Toggle checked={!!u.showHelpButton} onChange={c => actions.setUserField(u.id, { showHelpButton: c })} label="Hulpknop tonen" description="Toont een ?-knop bovenaan om de rondleiding te openen" />

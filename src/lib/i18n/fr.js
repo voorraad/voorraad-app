@@ -1,5 +1,9 @@
 // Vertalingen: Nederlandse tekst → fr. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Kies welke tabbladen in de balk onderaan staan. Wat je uitzet, vind je nog altijd in het menu linksboven.": "Choisis quels onglets sont dans la barre du bas. Ce que tu désactives reste dans le menu en haut à gauche.",
+"Tabbladen onderaan": "Onglets en bas",
+"Kies welke tabbladen in de balk onderaan staan": "Choisis les onglets de la barre du bas",
+"Medicijnkast, huishouden… ook als tabblad? Zet het aan bij Soorten voorraad.": "Armoire à pharmacie, ménage… aussi en onglet ? Active-le dans Types de stock.",
 "Extra soorten als tabblad onderaan": "Types supplémentaires en onglet en bas",
 "Ook als tabblad onderaan": "Aussi en onglet en bas",
 "Ze staan naast Stock in de balk onderaan, en in het menu linksboven.": "Ils sont à côté de Réserve dans la barre du bas, et dans le menu en haut à gauche.",

@@ -1,5 +1,9 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Kies welke tabbladen in de balk onderaan staan. Wat je uitzet, vind je nog altijd in het menu linksboven.": "Choose which tabs are in the bottom bar. Whatever you turn off is still in the menu at the top left.",
+"Tabbladen onderaan": "Bottom tabs",
+"Kies welke tabbladen in de balk onderaan staan": "Choose which tabs are in the bottom bar",
+"Medicijnkast, huishouden… ook als tabblad? Zet het aan bij Soorten voorraad.": "Medicine cabinet, household… as tabs too? Turn it on in Kinds of stock.",
 "Extra soorten als tabblad onderaan": "Extra kinds as tabs at the bottom",
 "Ook als tabblad onderaan": "Also as a tab at the bottom",
 "Ze staan naast Stock in de balk onderaan, en in het menu linksboven.": "They sit next to Pantry in the bottom bar, and in the menu at the top left.",
