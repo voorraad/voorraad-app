@@ -21,6 +21,7 @@ import { Gered } from './meer/Gered.jsx';
 import { Budget } from './meer/Budget.jsx';
 import { Bewaargids } from './meer/Bewaargids.jsx';
 import { Soorten } from './meer/Soorten.jsx';
+import { Tabbladen } from './meer/Tabbladen.jsx';
 import { EXTRA_TYPES } from '../lib/constants.js';
 import { t as T, taal, TALEN } from '../lib/i18n.js';
 
@@ -36,6 +37,7 @@ const SUBPAGES = {
     budget: { title: T("Budget"), C: Budget, right: 'budget' },
     bewaargids: { title: T("Bewaargids"), C: Bewaargids, right: 'bewaargids' },
     soorten: { title: T("Soorten voorraad"), C: Soorten },
+    tabbladen: { title: T("Tabbladen onderaan"), C: Tabbladen },
     logboek: { title: T("Logboek"), C: Logboek, right: 'logboek' },
     prullenbak: { title: T("Prullenbak"), C: Prullenbak },
     pakket: { title: T("Mijn pakket"), C: MijnPakket },
@@ -111,6 +113,7 @@ function MoreHome() {
 
                 <Group title={T("Jouw app")}>
                     <Row icon="Bell" title={T("Meldingen")} subtitle={meldingUitleg} onClick={() => go('meer/meldingen')} />
+                    <Row icon="Layers" title={T("Tabbladen onderaan")} subtitle={T("Kies welke tabbladen in de balk onderaan staan")} onClick={() => go('meer/tabbladen')} />
                     <div className="px-4 py-1">
                         <div className="flex items-center justify-between gap-3 py-2">
                             <span className="text-sm font-medium">{T("Taal")}</span>
