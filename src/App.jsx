@@ -11,6 +11,7 @@ import { ItemSheet, ConsumeSheet } from './components/items.jsx';
 import { UrgentSheet } from './components/Urgent.jsx';
 import { RestjeSheet } from './components/Koken.jsx';
 import { BatchSheet, MelkSheet } from './components/Extras.jsx';
+import { tabAan } from './lib/tabs.js';
 import ItemForm from './components/ItemForm.jsx';
 import AuditSheet from './components/AuditSheet.jsx';
 import { ConfirmDialog, PromptDialog, RemoveDialog, MoveSheet, PlanSheet, NewsSheet, Tour } from './components/dialogs.jsx';
@@ -163,10 +164,9 @@ function Shell() {
     // Tabbladen onderaan: alle soorten voorraad die je mag zien en aanzette (ook medicijnkast, huishouden… naast Stock), dan het lijstje.
     // Bij veel tabbladen tonen we de korte naam, zodat alles op één rij past.
     // Extra soorten als tabblad: als het recht aanstaat én de gebruiker het niet zelf uitzette (Instellingen → Soorten voorraad).
-    const extraInTabs = canSee('extraTabs') && me.extraInTabs !== false;
     // Elk tabblad kan de gebruiker (of de beheerder voor hem) apart uit de balk halen: Instellingen → Tabbladen onderaan.
     const verborgenTabs = me.verborgenTabs || [];
-    const tabTypes = types.filter(t => (!t.extra || extraInTabs) && !verborgenTabs.includes(t.id));
+    const tabTypes = types.filter(t => (!t.extra || canSee('extraTabs')) && tabAan(me, t.id));
     const lijstTab = canSee('lijst') && !verborgenTabs.includes('lijst');
     const veelTabs = tabTypes.length + (lijstTab ? 1 : 0) > 4;
     const bottom = [...tabTypes.map(t => ({ key: 'voorraad/' + t.id, label: veelTabs ? t.short : t.label, icon: t.icon })), ...(lijstTab ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];

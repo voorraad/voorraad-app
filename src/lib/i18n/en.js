@@ -1,5 +1,9 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Tabblad onderaan": "Tab at the bottom",
+"Staat naast Stock in de balk onderaan.": "Next to Pantry in the bottom bar.",
+"Enkel in het menu linksboven.": "Only in the menu at the top left.",
+"Medicijnkast, huishouden… aan- of uitzetten bij Soorten voorraad": "Medicine cabinet, household… turn on in Kinds of stock",
 "Uit: wat erin zit blijft bewaard en komt terug als je het weer aanzet.": "Off: what's in it stays saved and comes back when you turn it on again.",
 "Kies welke tabbladen in de balk onderaan staan. Wat je uitzet, vind je nog altijd in het menu linksboven.": "Choose which tabs are in the bottom bar. Whatever you turn off is still in the menu at the top left.",
 "Tabbladen onderaan": "Bottom tabs",
