@@ -1,5 +1,9 @@
 // Vertalingen: Nederlandse tekst → fr. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Tabblad onderaan": "Onglet en bas",
+"Staat naast Stock in de balk onderaan.": "À côté de Réserve dans la barre du bas.",
+"Enkel in het menu linksboven.": "Seulement dans le menu en haut à gauche.",
+"Medicijnkast, huishouden… aan- of uitzetten bij Soorten voorraad": "Armoire à pharmacie, ménage… à activer dans Types de stock",
 "Uit: wat erin zit blijft bewaard en komt terug als je het weer aanzet.": "Désactivé : ce qu'il contient reste enregistré et revient quand tu le réactives.",
 "Kies welke tabbladen in de balk onderaan staan. Wat je uitzet, vind je nog altijd in het menu linksboven.": "Choisis quels onglets sont dans la barre du bas. Ce que tu désactives reste dans le menu en haut à gauche.",
 "Tabbladen onderaan": "Onglets en bas",

@@ -5,6 +5,7 @@ import { useStore } from '../../state/store.jsx';
 import { Card, Toggle, SectionTitle } from '../../components/ui.jsx';
 import { EXTRA_TYPES } from '../../lib/constants.js';
 import { t as T } from '../../lib/i18n.js';
+import { tabAan, tabPatch } from '../../lib/tabs.js';
 
 const UITLEG = {
     medicijnen: T("Medicijnen en EHBO, met vervaldatum. Je krijgt een seintje als iets vervalt."),
@@ -34,20 +35,23 @@ export function Soorten() {
                     <Card className="divide-y divide-stone-100 dark:divide-stone-800">
                         {zichtbaar.map(t => {
                             const heeft = vriezers.some(v => v.type === t.id);
+                            const actief = !uit.includes(t.id) && (aan.includes(t.id) || heeft);
                             return (
-                                <div key={t.id} className="px-4 py-1 flex items-center gap-3">
-                                    <Icon name={t.icon} size={20} className="text-stone-400 flex-shrink-0" />
-                                    <div className="flex-1 min-w-0"><Toggle checked={!uit.includes(t.id) && (aan.includes(t.id) || heeft)} onChange={on => zet(t, on)} label={t.label} description={UITLEG[t.id] + (heeft && uit.includes(t.id) ? ' ' + T("Uit: wat erin zit blijft bewaard en komt terug als je het weer aanzet.") : '')} /></div>
+                                <div key={t.id} className="px-4 py-1">
+                                    <div className="flex items-center gap-3">
+                                        <Icon name={t.icon} size={20} className="text-stone-400 flex-shrink-0" />
+                                        <div className="flex-1 min-w-0"><Toggle checked={actief} onChange={on => zet(t, on)} label={t.label} description={UITLEG[t.id] + (heeft && uit.includes(t.id) ? ' ' + T("Uit: wat erin zit blijft bewaard en komt terug als je het weer aanzet.") : '')} /></div>
+                                    </div>
+                                    {actief && canSee('extraTabs') && (
+                                        <div className="ml-8 mb-2 rounded-xl bg-stone-50 dark:bg-stone-800/60 px-3">
+                                            <Toggle checked={tabAan(me, t.id)} onChange={c => actions.setMine(tabPatch(me, t.id, c))} label={T("Tabblad onderaan")}
+                                                description={tabAan(me, t.id) ? T("Staat naast Stock in de balk onderaan.") : T("Enkel in het menu linksboven.")} />
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}
                     </Card>
-                    {canSee('extraTabs') && (
-                        <Card className="px-4 py-1 mt-3">
-                            <Toggle checked={me.extraInTabs !== false} onChange={c => actions.setMine({ extraInTabs: c })} label={T("Ook als tabblad onderaan")}
-                                description={me.extraInTabs !== false ? T("Ze staan naast Stock in de balk onderaan, en in het menu linksboven.") : T("Uit: je vindt ze enkel in het menu linksboven.")} />
-                        </Card>
-                    )}
                 </section>
             )}
             {canSee('moedermelk') && (
