@@ -317,7 +317,9 @@ export function StoreProvider({ children }) {
     // Welke soorten voorraad zie je? Vriezer altijd; frigo/stock volgens je rechten; de extra soorten enkel als je ze zelf aanzette
     // (of als deze voorraad er al locaties van heeft, bv. bij een gedeelde voorraad).
     const extraAan = (effMe && Array.isArray(effMe.extraTypes)) ? effMe.extraTypes : [];
-    const types = TYPES.filter(t => t.id === 'vriezer' || (canSee(t.id) && (!t.extra || extraAan.includes(t.id) || vriezers.some(v => v.type === t.id))));
+    // extraTypesUit: soorten die de gebruiker uitdrukkelijk uitzette (ook als er al locaties van bestaan, bv. in een gedeelde voorraad).
+    const extraUit = (effMe && Array.isArray(effMe.extraTypesUit)) ? effMe.extraTypesUit : [];
+    const types = TYPES.filter(t => t.id === 'vriezer' || (canSee(t.id) && (!t.extra || (!extraUit.includes(t.id) && (extraAan.includes(t.id) || vriezers.some(v => v.type === t.id))))));
     const isOwnAccount = user && ownerId === effUid;
 
     // Bestaande bekijk-links (van vóór publicShares) automatisch omzetten.

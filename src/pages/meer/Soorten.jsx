@@ -16,8 +16,11 @@ const UITLEG = {
 export function Soorten() {
     const { me, vriezers, canSee, actions, isOwnAccount } = useStore();
     const aan = me.extraTypes || [];
+    const uit = me.extraTypesUit || [];
     const zet = async (t, on) => {
-        await actions.setMine({ extraTypes: on ? [...new Set([...aan, t.id])] : aan.filter(x => x !== t.id) });
+        await actions.setMine(on
+            ? { extraTypes: [...new Set([...aan, t.id])], extraTypesUit: uit.filter(x => x !== t.id) }
+            : { extraTypes: aan.filter(x => x !== t.id), extraTypesUit: [...new Set([...uit, t.id])] });
         // Eerste locatie meteen klaarzetten
         if (on && isOwnAccount && canSee('locaties') && !vriezers.some(v => v.type === t.id)) await actions.addLocatie({ naam: t.label, type: t.id, color: 'gray', locatieGroep: 'Thuis' });
     };
@@ -34,7 +37,7 @@ export function Soorten() {
                             return (
                                 <div key={t.id} className="px-4 py-1 flex items-center gap-3">
                                     <Icon name={t.icon} size={20} className="text-stone-400 flex-shrink-0" />
-                                    <div className="flex-1 min-w-0"><Toggle checked={aan.includes(t.id) || heeft} onChange={on => zet(t, on)} label={t.label} description={UITLEG[t.id] + (heeft && !aan.includes(t.id) ? ' ' + T("(staat aan omdat deze voorraad er al locaties van heeft)") : '')} /></div>
+                                    <div className="flex-1 min-w-0"><Toggle checked={!uit.includes(t.id) && (aan.includes(t.id) || heeft)} onChange={on => zet(t, on)} label={t.label} description={UITLEG[t.id] + (heeft && uit.includes(t.id) ? ' ' + T("Uit: wat erin zit blijft bewaard en komt terug als je het weer aanzet.") : '')} /></div>
                                 </div>
                             );
                         })}

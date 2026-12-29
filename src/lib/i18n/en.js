@@ -1,5 +1,6 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Uit: wat erin zit blijft bewaard en komt terug als je het weer aanzet.": "Off: what's in it stays saved and comes back when you turn it on again.",
 "Kies welke tabbladen in de balk onderaan staan. Wat je uitzet, vind je nog altijd in het menu linksboven.": "Choose which tabs are in the bottom bar. Whatever you turn off is still in the menu at the top left.",
 "Tabbladen onderaan": "Bottom tabs",
 "Kies welke tabbladen in de balk onderaan staan": "Choose which tabs are in the bottom bar",
