@@ -1,5 +1,9 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Extra soorten als tabblad onderaan": "Extra kinds as tabs at the bottom",
+"Ook als tabblad onderaan": "Also as a tab at the bottom",
+"Ze staan naast Stock in de balk onderaan, en in het menu linksboven.": "They sit next to Pantry in the bottom bar, and in the menu at the top left.",
+"Uit: je vindt ze enkel in het menu linksboven.": "Off: you'll only find them in the menu at the top left.",
 "kort:Stock": "Pantry",
 "Medicijn": "Meds",
 "Huis": "Home",

@@ -39,6 +39,12 @@ export function Soorten() {
                             );
                         })}
                     </Card>
+                    {canSee('extraTabs') && (
+                        <Card className="px-4 py-1 mt-3">
+                            <Toggle checked={me.extraInTabs !== false} onChange={c => actions.setMine({ extraInTabs: c })} label={T("Ook als tabblad onderaan")}
+                                description={me.extraInTabs !== false ? T("Ze staan naast Stock in de balk onderaan, en in het menu linksboven.") : T("Uit: je vindt ze enkel in het menu linksboven.")} />
+                        </Card>
+                    )}
                 </section>
             )}
             {canSee('moedermelk') && (

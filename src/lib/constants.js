@@ -329,6 +329,7 @@ export const RIGHTS = [
     { id: 'huishouden', label: "Huishouden", desc: "Poetsproducten en verzorging", group: 'Onderdelen', icon: 'Spray' },
     { id: 'dieren', label: "Dierenvoer", group: 'Onderdelen', icon: 'Paw' },
     { id: 'wijn', label: "Wijnkelder", group: 'Onderdelen', icon: 'Wine' },
+    { id: 'extraTabs', label: "Extra soorten als tabblad onderaan", desc: "Uit: medicijnkast, huishouden… enkel in het menu", group: 'Onderdelen', icon: 'Layers' },
     { id: 'budget', label: "Budget", desc: "Uitgaven per maand, winkel en categorie", group: 'Onderdelen', icon: 'Wallet' },
     { id: 'gered', label: "Bespaard & badges", desc: "Wat je redde, badges en uitdaging van de maand", group: 'Onderdelen', icon: 'Trophy' },
     { id: 'bewaargids', label: "Bewaargids", desc: "Hoelang blijft iets goed, invriezen en ontdooien", group: 'Onderdelen', icon: 'Leaf' },

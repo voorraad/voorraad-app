@@ -1,5 +1,9 @@
 // Vertalingen: Nederlandse tekst → fr. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Extra soorten als tabblad onderaan": "Types supplémentaires en onglet en bas",
+"Ook als tabblad onderaan": "Aussi en onglet en bas",
+"Ze staan naast Stock in de balk onderaan, en in het menu linksboven.": "Ils sont à côté de Réserve dans la barre du bas, et dans le menu en haut à gauche.",
+"Uit: je vindt ze enkel in het menu linksboven.": "Désactivé : tu les trouves seulement dans le menu en haut à gauche.",
 "kort:Vriezer": "Congél.",
 "kort:Stock": "Réserve",
 "Medicijn": "Pharma",

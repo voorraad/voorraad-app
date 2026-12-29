@@ -162,8 +162,11 @@ function Shell() {
     // Onderste balk: de voorraadtypes + boodschappen, met de + in het midden.
     // Tabbladen onderaan: alle soorten voorraad die je mag zien en aanzette (ook medicijnkast, huishouden… naast Stock), dan het lijstje.
     // Bij veel tabbladen tonen we de korte naam, zodat alles op één rij past.
-    const veelTabs = types.length + (canSee('lijst') ? 1 : 0) > 4;
-    const bottom = [...types.map(t => ({ key: 'voorraad/' + t.id, label: veelTabs ? t.short : t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];
+    // Extra soorten als tabblad: als het recht aanstaat én de gebruiker het niet zelf uitzette (Instellingen → Soorten voorraad).
+    const extraInTabs = canSee('extraTabs') && me.extraInTabs !== false;
+    const tabTypes = types.filter(t => !t.extra || extraInTabs);
+    const veelTabs = tabTypes.length + (canSee('lijst') ? 1 : 0) > 4;
+    const bottom = [...tabTypes.map(t => ({ key: 'voorraad/' + t.id, label: veelTabs ? t.short : t.label, icon: t.icon })), ...(canSee('lijst') ? [{ key: 'lijst', label: T("Lijst"), icon: 'Cart', badge: openCount }] : [])];
     // 6 tabbladen: kleiner. 7 of meer: enkel icoontjes, met de naam onder het tabblad waar je bent.
     const dicht = bottom.length > 5 ? (bottom.length > 6 ? 'iconen' : 'klein') : '';
     const mid = Math.ceil(bottom.length / 2);
