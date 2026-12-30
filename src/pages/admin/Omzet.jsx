@@ -92,7 +92,7 @@ export function Omzet() {
                     <Card className="divide-y divide-stone-100 dark:divide-stone-800">
                         {!aflopend.length && <p className="p-4 text-sm text-stone-500">Niemand.</p>}
                         {aflopend.map(u => (
-                            <a key={u.id} href={`#/admin/dashboard/${u.id}/voorraad`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                            <a key={u.id} href={`#/admin/dashboard/${u.id}/profiel`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                                 <span className="flex-1 truncate">{nameOf(u)} <span className="text-stone-400">· {pakketVan(u, doc).naam}{u.proefTot === u.pakketTot ? ' (proef)' : ''}</span></span>
                                 <span className="text-stone-500">{formatDate(u.pakketTot)}</span>
                             </a>
@@ -103,14 +103,14 @@ export function Omzet() {
                     <SectionTitle>Mislukte betalingen (30 dagen)</SectionTitle>
                     <Card className="divide-y divide-stone-100 dark:divide-stone-800">
                         {!mislukt.length && <p className="p-4 text-sm text-stone-500">Geen.</p>}
-                        {mislukt.map(b => <a key={b.id} href={`#/admin/dashboard/${b.userId}/voorraad`} className="flex items-center gap-3 px-4 py-2.5 text-sm"><Icon name="Alert" size={15} className="text-red-600" /><span className="flex-1 truncate">{nameOf(usersList.find(u => u.id === b.userId)) || b.email}</span><span className="text-stone-500">{eur(b.bedrag)} · {formatDate(b.op)}</span></a>)}
+                        {mislukt.map(b => <a key={b.id} href={`#/admin/dashboard/${b.userId}/profiel`} className="flex items-center gap-3 px-4 py-2.5 text-sm"><Icon name="Alert" size={15} className="text-red-600" /><span className="flex-1 truncate">{nameOf(usersList.find(u => u.id === b.userId)) || b.email}</span><span className="text-stone-500">{eur(b.bedrag)} · {formatDate(b.op)}</span></a>)}
                     </Card>
                 </section>
                 <section>
                     <SectionTitle>Opgezegd (30 dagen)</SectionTitle>
                     <Card className="divide-y divide-stone-100 dark:divide-stone-800">
                         {!gestopt.length && <p className="p-4 text-sm text-stone-500">Niemand.</p>}
-                        {gestopt.map(u => <a key={u.id} href={`#/admin/dashboard/${u.id}/voorraad`} className="flex items-center gap-3 px-4 py-2.5 text-sm"><span className="flex-1 truncate">{nameOf(u)}</span><span className="text-stone-500">{formatDate(u.abonnement.gestoptOp)} · loopt tot {u.pakketTot ? formatDate(u.pakketTot) : '?'}</span></a>)}
+                        {gestopt.map(u => <a key={u.id} href={`#/admin/dashboard/${u.id}/profiel`} className="flex items-center gap-3 px-4 py-2.5 text-sm"><span className="flex-1 truncate">{nameOf(u)}</span><span className="text-stone-500">{formatDate(u.abonnement.gestoptOp)} · loopt tot {u.pakketTot ? formatDate(u.pakketTot) : '?'}</span></a>)}
                     </Card>
                 </section>
             </div>

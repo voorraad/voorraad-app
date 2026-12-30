@@ -383,6 +383,7 @@ function AppSettings() {
 
 // ---------------- Alles over één gebruiker ----------------
 const USER_TABS = [
+    { id: 'profiel', label: 'Profiel & pakket', icon: 'User', groep: 'Account' },
     { id: 'voorraad', label: 'Voorraad', icon: 'Box', groep: 'Voorraad' },
     { id: 'eerst', label: 'Verlopen & eerst op', icon: 'Alert', groep: 'Voorraad' },
     { id: 'lijst', label: 'Boodschappen', icon: 'Cart', groep: 'Voorraad' },
@@ -452,7 +453,7 @@ function AdminUser() {
     const { usersList, ownerId, user, actions, items, vriezers, lades, shopping, recepten, typeOf, locById, ladeById, loaded } = useStore();
     const { route, go, openForm } = useUi();
     const uid = route.extra || ownerId;
-    const sub = USER_TABS.some(t => t.id === route.extra2) ? route.extra2 : 'voorraad';
+    const sub = USER_TABS.some(t => t.id === route.extra2) ? route.extra2 : 'profiel';
     const [type, setType] = useState('vriezer');
     const [isAdminUser, setIsAdminUser] = useState(false);
     useEffect(() => { if (uid && uid !== ownerId) actions.switchAccount(uid, true); }, [uid]);
@@ -478,7 +479,20 @@ function AdminUser() {
                 {ownerId !== user.uid && u.email && <Button size="sm" variant="soft" icon="Eye" title="Zie de app precies zoals deze gebruiker hem ziet, met zijn of haar rechten" onClick={async () => { await actions.startAls(u); go('voorraad/vriezer'); }}>Bekijk als</Button>}
             </Card>
 
-            {/* Profiel van de gebruiker */}
+            {/* Profiel van de gebruiker: volledig enkel op het tabblad Profiel, elders een smalle balk */}
+            {sub !== 'profiel' ? (
+                <Card className="px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className={cx('w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none', userTone(u.id, usersList).pill)}>{(u.email || u.displayName || '?')[0].toUpperCase()}</span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block font-semibold truncate">{u.displayName || u.email || 'Gebruiker'}</span>
+                        <span className="block text-xs text-stone-500 truncate">{u.email}{u.email && ' · '}laatst gezien <Gezien u={u} /></span>
+                    </span>
+                    {isAdminUser && <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-200">Admin</span>}
+                    {u.disabled && <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-700">Geblokkeerd</span>}
+                    {unread > 0 && <button type="button" onClick={() => to('berichten')} className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white">{unread} ongelezen</button>}
+                    <Button size="sm" variant="ghost" icon="User" onClick={() => to('profiel')}>Profiel & pakket</Button>
+                </Card>
+            ) : (
             <Card className="p-4">
                 <div className="flex flex-wrap items-start gap-4">
                     <div className="flex flex-col items-center gap-1 flex-shrink-0">
@@ -523,6 +537,7 @@ function AdminUser() {
                     <Icon name="Message" size={17} />Bericht sturen{unread > 0 && <span className="text-xs font-bold bg-amber-500 text-white rounded-full px-2 py-0.5">{unread} ongelezen</span>}
                 </button>
             </Card>
+            )}
 
             {ownerId !== user.uid && (
                 <p className="text-sm text-amber-700 dark:text-amber-300 flex items-center gap-1.5 px-1"><Icon name="Info" size={15} />
