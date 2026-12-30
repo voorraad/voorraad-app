@@ -19,11 +19,16 @@ function privaat(ip) {
     return x === '::1' || x === '::' || x.startsWith('fc') || x.startsWith('fd') || x.startsWith('fe80');
 }
 // DNS-opzoeking die privé-adressen weigert (ook bij DNS-rebinding, want de verbinding gebruikt precies dit adres).
+// Node 20+ vraagt soms alle adressen tegelijk (opts.all) en verwacht dan een lijst terug.
 function veiligeLookup(host, opts, cb) {
-    dns.lookup(host, { ...opts, all: false }, (err, address, family) => {
+    if (typeof opts === 'function') { cb = opts; opts = {}; }
+    if (typeof opts === 'number') opts = { family: opts };
+    dns.lookup(host, { ...opts, all: true }, (err, lijst) => {
         if (err) return cb(err);
-        if (privaat(address)) return cb(new Error('Dit adres is niet toegelaten'));
-        cb(null, address, family);
+        const ok = (lijst || []).filter(a => !privaat(a.address));
+        if (!ok.length || ok.length !== lijst.length) return cb(new Error('Dit adres is niet toegelaten'));
+        if (opts.all) return cb(null, ok);
+        cb(null, ok[0].address, ok[0].family);
     });
 }
 

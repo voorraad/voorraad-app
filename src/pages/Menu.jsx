@@ -299,8 +299,8 @@ function RecipeForm({ initial, id, onClose }) {
                         {r.ingredienten.map((i, idx) => (
                             <div key={idx} className="flex gap-1.5">
                                 <Input value={i.naam} onChange={e => setIng(idx, { naam: e.target.value })} placeholder={T("Ingrediënt")} className="flex-1 min-w-0" />
-                                <Input value={i.aantal} onChange={e => setIng(idx, { aantal: e.target.value.replace(',', '.') })} placeholder="#" inputMode="decimal" className="w-16 text-center px-1" />
-                                <div className="w-28"><Select value={i.eenheid} onChange={e => setIng(idx, { eenheid: e.target.value })} className="px-2">{EENHEDEN_RECEPT.map(u => <option key={u} value={u}>{T(u)}</option>)}{!EENHEDEN_RECEPT.includes(i.eenheid) && <option>{i.eenheid}</option>}</Select></div>
+                                <div className="w-16 flex-none"><Input value={i.aantal} onChange={e => setIng(idx, { aantal: e.target.value.replace(',', '.') })} placeholder="#" inputMode="decimal" className="text-center px-1" /></div>
+                                <div className="w-28 flex-none"><Select value={i.eenheid} onChange={e => setIng(idx, { eenheid: e.target.value })} className="px-2">{EENHEDEN_RECEPT.map(u => <option key={u} value={u}>{T(u)}</option>)}{!EENHEDEN_RECEPT.includes(i.eenheid) && <option>{i.eenheid}</option>}</Select></div>
                                 <IconButton icon="X" label={T("Verwijder ingrediënt")} size={16} onClick={() => set({ ingredienten: r.ingredienten.filter((_, j) => j !== idx) })} className="w-11 h-11 text-stone-400" />
                             </div>
                         ))}
