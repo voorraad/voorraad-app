@@ -7,6 +7,7 @@ import { Card, Button, SectionTitle, Input, ColorPicker, Chip, Select } from '..
 import { MessageComposer } from '../../components/Berichten.jsx';
 import { MeldingKeuze } from '../../components/MeldingKeuze.jsx';
 import { RIGHTS, RIGHT_GROUPS, RIGHT_PRESETS, DOT } from '../../lib/constants.js';
+import { RechtenKiezer } from '../../components/RechtenKiezer.jsx';
 import { MELDING_STANDAARD } from '../../lib/meldingen.js';
 import { allePakketten } from '../../lib/pakketten.js';
 import { cx, plural } from '../../lib/utils.js';
@@ -121,22 +122,7 @@ function GroepRij({ g, groepen, opslaan, open, toggle }) {
                     )}
                     {deel === 'rechten' && (
                         <div className="space-y-3">
-                            <div className="flex flex-wrap gap-1.5">
-                                {RIGHT_PRESETS.map(p => <Chip key={p.id} active={p.hidden.length === hidden.length && p.hidden.every(h => hidden.includes(h))} onClick={() => zet({ rechten: p.hidden })}>{p.label}</Chip>)}
-                            </div>
-                            {RIGHT_GROUPS.map(gr => (
-                                <div key={gr}>
-                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">{gr}</p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {RIGHTS.filter(r => r.group === gr).map(r => {
-                                            const mag = !hidden.includes(r.id);
-                                            return <button key={r.id} type="button" onClick={() => zet({ rechten: mag ? [...hidden, r.id] : hidden.filter(x => x !== r.id) })}
-                                                className={cx('h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border', mag ? 'border-teal-300 bg-teal-50 text-teal-800 dark:bg-teal-950/40 dark:border-teal-800 dark:text-teal-200' : 'border-stone-200 dark:border-stone-700 text-stone-400 line-through')}>
-                                                <Icon name={r.icon} size={13} />{r.label}</button>;
-                                        })}
-                                    </div>
-                                </div>
-                            ))}
+                            <RechtenKiezer uit={hidden} onChange={list => zet({ rechten: list })} />
                             <Button size="sm" icon="Check" disabled={!leden.length} onClick={() => toepassen('rechten')}>Toepassen op {plural(leden.length, 'lid', 'leden')}</Button>
                         </div>
                     )}

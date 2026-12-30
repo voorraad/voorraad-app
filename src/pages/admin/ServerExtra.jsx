@@ -148,3 +148,20 @@ export function Dagrapport() {
         </section>
     );
 }
+
+// ---------- Tips- en herinneringsmails voor gebruikers (server/mails.js) ----------
+export function TipsMails() {
+    const cfg = useBeheerDoc('mails');
+    if (!cfg) return null;
+    const zet = (patch) => saveBeheerDoc('mails', patch);
+    return (
+        <section>
+            <SectionTitle>Welkomst- en herinneringsmails</SectionTitle>
+            <Card className="p-4 space-y-1">
+                <Toggle checked={cfg.tips !== false} onChange={c => zet({ tips: c })} label="Welkomstmails voor nieuwe gebruikers" description="Dag 1, dag 3 en dag 7 na het maken van een account: een korte mail met een tip, in de taal van de gebruiker." />
+                <Toggle checked={cfg.inactief !== false} onChange={c => zet({ inactief: c })} label="Herinnering na 14 dagen niet gebruikt" description="Eén mail (en een melding op de gsm) tot de gebruiker de app weer opent." />
+                <p className="text-xs text-stone-500 pt-1">Gebruikers zetten het zelf uit bij Instellingen → Meldingen. Jij zet het per gebruiker of groep uit met het recht "Tips per mail". De server verstuurt ze elke dag om 11 uur, via de mailinstellingen hierboven.</p>
+            </Card>
+        </section>
+    );
+}

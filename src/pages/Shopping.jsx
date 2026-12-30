@@ -7,11 +7,12 @@ import { WINKELS, DOT } from '../lib/constants.js';
 import { cx, formatAantal, normalize, num, emojiFor, byName } from '../lib/utils.js';
 import { t as T } from '../lib/i18n.js';
 import { WinkelKnop } from '../components/Extras.jsx';
+import { VasteBoodschappen, WinkelgangKnop, sorteerOpGang, PrijsHint } from '../components/Voorraad15.jsx';
 
 const NO_SHOP = 'Zonder winkel';
 
 export default function Shopping() {
-    const { shopping, items, typeOf, actions } = useStore();
+    const { shopping, items, typeOf, actions, canSee, owner } = useStore();
     const { openForm, confirm } = useUi();
     const [naam, setNaam] = useState('');
     const [aantal, setAantal] = useState(1);
@@ -31,8 +32,10 @@ export default function Shopping() {
     const grouped = useMemo(() => {
         const m = {};
         open.forEach(s => { const k = s.winkel || NO_SHOP; (m[k] = m[k] || []).push(s); });
-        return Object.entries(m).sort(([a], [b]) => (a === NO_SHOP) - (b === NO_SHOP) || a.localeCompare(b)).map(([k, list]) => [k, list.sort(byName)]);
-    }, [shopping]);
+        // Met 'Sorteren per winkelgang': in de volgorde van de afdelingen van die winkel, anders alfabetisch
+        return Object.entries(m).sort(([a], [b]) => (a === NO_SHOP) - (b === NO_SHOP) || a.localeCompare(b))
+            .map(([k, list]) => [k, canSee('winkelgang') ? sorteerOpGang(list, owner, k === NO_SHOP ? '' : k) : list.sort(byName)]);
+    }, [shopping, owner.winkelGangen, canSee('winkelgang')]);
 
     const low = useMemo(() => {
         const totals = new Map();
@@ -83,6 +86,7 @@ export default function Shopping() {
                 <StorePicker value={winkel} onChange={setWinkel} />
             </form>
 
+            <VasteBoodschappen open={open} />
             {open.length > 0 && <WinkelKnop winkels={grouped.map(([w]) => w).filter(w => w !== NO_SHOP)} />}
 
             {low.length > 0 && (
@@ -114,7 +118,8 @@ export default function Shopping() {
                         return (
                             <section key={w}>
                                 <h3 className="flex items-center gap-2 text-sm font-semibold text-stone-500 dark:text-stone-400 mb-1.5 px-1">
-                                    {w === NO_SHOP ? <span className={cx('w-2 h-2 rounded-full mx-1.5', DOT.gray)} /> : <StoreIcon name={w} size={22} />}{w === NO_SHOP ? T("Zonder winkel") : w}
+                                    {w === NO_SHOP ? <span className={cx('w-2 h-2 rounded-full mx-1.5', DOT.gray)} /> : <StoreIcon name={w} size={22} />}<span className="flex-1">{w === NO_SHOP ? T("Zonder winkel") : w}</span>
+                                    <WinkelgangKnop winkel={w === NO_SHOP ? '' : w} label={w === NO_SHOP ? T("Zonder winkel") : w} />
                                 </h3>
                                 <Card className="overflow-hidden"><ul className="divide-y divide-stone-100 dark:divide-stone-800">
                                     {list.map(s => <ShopRow key={s.id} s={s} onToggle={() => actions.toggleShopping(s)} onStock={() => toStock(s)} onDelete={() => actions.deleteShopping(s)} />)}
@@ -148,9 +153,12 @@ function ShopRow({ s, onToggle, onStock, onDelete }) {
                 <span className={cx('w-6 h-6 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition-colors', s.checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-stone-300 dark:border-stone-600')}>
                     {s.checked && <Icon name="Check" size={14} strokeWidth={3} />}
                 </span>
-                <span className={cx('truncate text-[15px]', s.checked ? 'line-through text-stone-400' : 'text-stone-900 dark:text-stone-100')}>
-                    {num(s.aantal) > 0 && <span className={cx('font-semibold mr-1.5 tabular-nums', !s.checked && 'text-teal-700 dark:text-teal-300')}>{formatAantal(s.aantal)}{s.eenheid && s.eenheid !== 'stuks' ? ' ' + s.eenheid : '×'}</span>}
-                    {s.naam}
+                <span className="min-w-0">
+                    <span className={cx('block truncate text-[15px]', s.checked ? 'line-through text-stone-400' : 'text-stone-900 dark:text-stone-100')}>
+                        {num(s.aantal) > 0 && <span className={cx('font-semibold mr-1.5 tabular-nums', !s.checked && 'text-teal-700 dark:text-teal-300')}>{formatAantal(s.aantal)}{s.eenheid && s.eenheid !== 'stuks' ? ' ' + T(s.eenheid) : '×'}</span>}
+                        {s.naam}
+                    </span>
+                    {!s.checked && <PrijsHint naam={s.naam} winkel={s.winkel} className="block truncate" />}
                 </span>
             </button>
             <IconButton icon="Box" label={T("In voorraad zetten")} onClick={onStock} size={18} className={cx(s.checked ? 'text-teal-700 dark:text-teal-300' : 'text-stone-400')} />

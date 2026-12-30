@@ -3,6 +3,13 @@ import React from 'react';
 // Lucide-achtige iconen als inline SVG (geen externe bibliotheek nodig).
 const P = {
     Plus: <path d="M5 12h14M12 5v14" />,
+    Repeat: <g><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></g>,
+    Gift: <g><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" /></g>,
+    FileText: <g><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h6" /></g>,
+    Mail: <g><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></g>,
+    Timer: <g><path d="M10 2h4M12 14l3-3" /><circle cx="12" cy="14" r="8" /></g>,
+    Play: <path d="M6 3l14 9-14 9V3Z" />,
+    Pause: <g><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></g>,
     Mic: <g><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" /></g>,
     Pill: <g><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /><path d="m8.5 8.5 7 7" /></g>,
     Wine: <g><path d="M8 22h8M12 15v7M7 2h10l1 6a6 6 0 0 1-12 0l1-6Z" /><path d="M6.5 8h11" /></g>,

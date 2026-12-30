@@ -11,6 +11,8 @@ import { ItemSheet, ConsumeSheet } from './components/items.jsx';
 import { UrgentSheet } from './components/Urgent.jsx';
 import { RestjeSheet } from './components/Koken.jsx';
 import { BatchSheet, MelkSheet } from './components/Extras.jsx';
+import { JuridischeLinks } from './pages/meer/Juridisch.jsx';
+import { GedeeldRecept } from './components/Koken15.jsx';
 import { tabAan } from './lib/tabs.js';
 import ItemForm from './components/ItemForm.jsx';
 import AuditSheet from './components/AuditSheet.jsx';
@@ -40,6 +42,11 @@ export default function App() {
         redirected.current = true;
         if (isAdmin && OPENED_WITHOUT_PAGE) go('admin');
     }, [authState, isAdmin]);
+    // Vanaf de website: ?lees=privacy of ?lees=voorwaarden
+    useEffect(() => {
+        if (authState !== 'in') return;
+        try { const l = new URLSearchParams(location.search).get('lees'); if (l === 'privacy' || l === 'voorwaarden') go(l === 'privacy' ? 'meer/privacyverklaring' : 'meer/voorwaarden'); } catch (e) { }
+    }, [authState]);
     useEffect(() => {
         if (me.darkMode === undefined) return;
         document.documentElement.classList.toggle('dark', !!me.darkMode);
@@ -89,6 +96,9 @@ function Shell() {
         }
         else { go('voorraad'); actions.notify(T("Dit product staat niet (meer) in deze voorraad."), 'error'); }
     }, [route.page, route.sub, dataLoaded]);
+    // Gedeeld recept (#/recept/<code>): tonen boven de receptenpagina
+    const [gedeeld, setGedeeld] = useState(null);
+    useEffect(() => { if (route.page === 'recept' && route.sub) { setGedeeld(route.sub); go('menu/recepten'); } }, [route.page, route.sub]);
     // Pushmelding 'verlopen / vervalt binnenkort' (#/eerst/<groep>): volledige lijst openen.
     useEffect(() => {
         if (route.page !== 'eerst') return;
@@ -265,6 +275,7 @@ function Shell() {
             )}
 
             <GlobalSheets />
+            {gedeeld && <GedeeldRecept code={gedeeld} onClose={() => setGedeeld(null)} />}
         </div>
     );
 }
@@ -336,6 +347,8 @@ function NavMenu({ activeKey, types, counts, menuTabs, openCount, onSwitch, owne
                 {canSee('gered') && <Item k="meer/gered" icon="Trophy" label={T("Bespaard & badges")} />}
                 {canSee('budget') && <Item k="meer/budget" icon="Wallet" label={T("Budget")} />}
                 {canSee('bewaargids') && <Item k="meer/bewaargids" icon="Leaf" label={T("Bewaargids")} />}
+                {canSee('seizoen') && <Item k="meer/seizoen" icon="Leaf" label={T("Seizoenskalender")} />}
+                {canSee('jaaroverzicht') && <Item k="meer/jaaroverzicht" icon="Calendar" label={T("Jaaroverzicht")} />}
                 {canSee('delen') && <Item k="meer/delen" icon="Users" label={T("Delen")} />}
                 <Item k="meer" icon="Settings" label={T("Instellingen")} />
                 {isAdmin && <Item k="admin" icon="Lock" label={T("Beheerpagina")} />}
@@ -475,6 +488,8 @@ function Login() {
                     {modus === 'nieuw' && <p className="text-xs text-stone-400">{T("Je krijgt een mail om je e-mailadres te bevestigen.")}</p>}
                 </form>
             )}
+            {modus === 'nieuw' && <p className="text-xs text-stone-400 mt-3 text-center">{T("Door een account te maken ga je akkoord met de algemene voorwaarden en de privacyverklaring.")}</p>}
+            <JuridischeLinks className="mt-4 text-center" />
         </CenterCard>
     );
 }

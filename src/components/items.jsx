@@ -11,6 +11,7 @@ import {
 } from '../lib/utils.js';
 import { t as T } from '../lib/i18n.js';
 import { AllergenenBlok, BewaarTip, useAllergieConflict } from './Extras.jsx';
+import { GeopendKnop, ReserveerKnop, PrijsHint } from './Voorraad15.jsx';
 
 // Eén product in een lijst.
 export function ItemRow({ item, type, showWhere, selectable, selected, onToggle, compact }) {
@@ -44,6 +45,7 @@ export function ItemRow({ item, type, showWhere, selectable, selected, onToggle,
                 <div className="flex items-center gap-1.5 min-w-0">
                     <p className="font-semibold text-[15px] text-stone-900 dark:text-stone-50 truncate">{item.naam}</p>
                     {!compact && item.geplandeDatum && <Icon name="Calendar" size={13} className="text-pink-500 flex-shrink-0" />}
+                    {item.gereserveerd && <span title={T("Gereserveerd") + ': ' + item.gereserveerd.tekst} className="flex-shrink-0"><Icon name="Lock" size={13} className="text-violet-500" /></span>}
                     {nietVoor.length > 0 && <span title={T("Niet voor {0}", nietVoor.map(m => m.naam).join(', '))} className="flex-shrink-0"><Icon name="Shield" size={13} className="text-red-500" /></span>}
                 </div>
                 <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[13px] text-stone-500 dark:text-stone-400 leading-snug">
@@ -111,6 +113,7 @@ export function ItemSheet() {
         type === 'vriezer' && item.ingevrorenOp ? [T('Ingevroren'), `${formatDate(item.ingevrorenOp)} · ${formatAge(daysSince(item.ingevrorenOp))}`] : null,
         type !== 'vriezer' && item.ingevrorenOp ? [T('Toegevoegd'), formatDate(item.ingevrorenOp)] : null,
         item.houdbaarheidsDatum && !item.altijdGoed ? [T('Houdbaar tot'), formatDate(item.houdbaarheidsDatum)] : null,
+        item.geopendOp ? [T('Geopend op'), formatDate(item.geopendOp)] : null,
         item.altijdGoed ? [T('Houdbaarheid'), T('Altijd goed')] : null,
         num(item.minimumVoorraad) > 0 ? [T('Minimum'), `${formatAantal(item.minimumVoorraad)} ${T(item.eenheid)}`] : null,
         num(item.prijs) > 0 ? [T('Waarde'), euro(item.prijs)] : null,
@@ -157,6 +160,9 @@ export function ItemSheet() {
             )}
             <AllergenenBlok item={item} />
             <BewaarTip item={item} type={type} />
+            <GeopendKnop item={item} type={type} />
+            <ReserveerKnop item={item} />
+            {canSee('prijzen') && <p className="mt-2"><PrijsHint naam={item.naam} /></p>}
             {frigo && canSee('bewerken') && <Button variant="secondary" block icon="Fridge" className="mt-3" onClick={async () => { await actions.ontdooi(item, frigo.id); closeItem(); }}>{T("Ontdooien in de frigo")}</Button>}
 
             {tiles.length > 0 && <div className="grid gap-2 mt-5" style={{ gridTemplateColumns: `repeat(${Math.min(5, tiles.length)}, minmax(0, 1fr))` }}>
@@ -207,6 +213,7 @@ export function ConsumeSheet() {
     return (
         <Sheet open onClose={closeConsume} size="sm" title={`${item.naam}`} subtitle={T("Je hebt {0} {1}. Hoeveel haal je eraf?", formatAantal(item.aantal), T(item.eenheid))}>
             <form onSubmit={e => { e.preventDefault(); go(); }}>
+                {item.gereserveerd && <p className="mb-3 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-900 px-3 py-2 text-sm flex items-center gap-2"><Icon name="Lock" size={15} className="text-violet-600" /><span><b>{T("Gereserveerd")}</b>: {item.gereserveerd.tekst}{item.gereserveerd.door ? ' · ' + item.gereserveerd.door : ''}</span></p>}
                 <div className="flex items-center gap-3">
                     <Stepper value={amount} onChange={setAmount} min={0.25} max={max} step={0.25} className="flex-1" />
                     <span className="text-stone-500 w-16 truncate">{T(item.eenheid)}</span>

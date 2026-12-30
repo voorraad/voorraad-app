@@ -1,9 +1,26 @@
 import { t as T } from './i18n.js';
 // Vaste configuratie van de app. Alles wat hier staat is statisch (geen Firestore).
 
-export const APP_VERSION = '14.0';
+export const APP_VERSION = '15.0';
 
 export const VERSION_HISTORY = [
+    {
+        version: '15.0',
+        changes: [
+            "Kookmodus: een recept stap voor stap in grote letters, met timers en het scherm blijft aan.",
+            "\"Ik heb dit gekookt\": haal de ingrediënten van een recept in één keer uit je voorraad.",
+            "Recepten delen via een link of WhatsApp. Wie de link opent, bewaart het recept met één tik.",
+            "Geopend op: tik op \"Ik heb dit geopend\" en de app past de houdbaarheid aan.",
+            "Vaste boodschappen: wat je elke week koopt, met één tik op je lijstje.",
+            "Je lijstje in de volgorde van de winkelgangen, per winkel aan te passen.",
+            "Prijzen vergelijken: zie in welke winkel iets het goedkoopst was.",
+            "Wie kookt vanavond? Duid per dag iemand aan in het weekmenu.",
+            "Reserveren: \"niet opeten, is voor zondag\", zichtbaar voor het hele gezin.",
+            "Jaaroverzicht en seizoenskalender bij Instellingen.",
+            "Vrienden uitnodigen: een maand gratis per vriend die een pakket kiest.",
+            "Privacyverklaring en algemene voorwaarden staan nu in de app."
+        ]
+    },
     {
         version: '14.0',
         changes: [
@@ -317,43 +334,68 @@ export const SEARCH_SYNONYMS = {
 // Labels in het Nederlands (de beheerpagina blijft Nederlands); vertalen gebeurt bij het tonen aan gebruikers met T(label).
 // Rechten die een beheerder per gebruiker aan/uit kan zetten (opgeslagen als users.hiddenTabs = lijst van uitgezette rechten).
 export const RIGHTS = [
-    { id: 'frig', label: "Frigo", group: 'Onderdelen', icon: 'Fridge' },
-    { id: 'voorraad', label: "Stock", group: 'Onderdelen', icon: 'Box' },
-    { id: 'lijst', label: "Boodschappenlijst", group: 'Onderdelen', icon: 'Cart' },
-    { id: 'weekmenu', label: "Weekmenu", group: 'Onderdelen', icon: 'Calendar' },
-    { id: 'recepten', label: "Recepten", group: 'Onderdelen', icon: 'Book' },
-    { id: 'stats', label: "Statistieken", group: 'Onderdelen', icon: 'Chart' },
-    { id: 'logboek', label: "Logboek", group: 'Onderdelen', icon: 'Log' },
-    { id: 'delen', label: "Delen & bekijk-link", group: 'Onderdelen', icon: 'Users' },
-    { id: 'medicijnen', label: "Medicijnkast", desc: "Extra soort voorraad, zelf aan te zetten", group: 'Onderdelen', icon: 'Pill' },
-    { id: 'huishouden', label: "Huishouden", desc: "Poetsproducten en verzorging", group: 'Onderdelen', icon: 'Spray' },
-    { id: 'dieren', label: "Dierenvoer", group: 'Onderdelen', icon: 'Paw' },
-    { id: 'wijn', label: "Wijnkelder", group: 'Onderdelen', icon: 'Wine' },
+    { id: 'frig', label: "Frigo", desc: "Tabblad en locaties van het type frigo", group: 'Onderdelen', icon: 'Fridge' },
+    { id: 'voorraad', label: "Stock", desc: "Kasten, kelder en droge voeding", group: 'Onderdelen', icon: 'Box' },
+    { id: 'lijst', label: "Boodschappenlijst", desc: "Het boodschappenlijstje, ook samen met anderen", group: 'Onderdelen', icon: 'Cart' },
+    { id: 'weekmenu', label: "Weekmenu", desc: "Plannen wat je wanneer eet", group: 'Onderdelen', icon: 'Calendar' },
+    { id: 'recepten', label: "Recepten", desc: "Eigen recepten bewaren en zien wat je kan maken", group: 'Onderdelen', icon: 'Book' },
+    { id: 'stats', label: "Statistieken", desc: "Opgegeten, weggegooid en waarde", group: 'Inzicht', icon: 'Chart' },
+    { id: 'logboek', label: "Logboek", desc: "Wie deed wat, en wanneer", group: 'Inzicht', icon: 'Log' },
+    { id: 'delen', label: "Delen & bekijk-link", desc: "Iemand uitnodigen om mee te beheren, of een bekijk-link", group: 'Samen', icon: 'Users' },
+    { id: 'medicijnen', label: "Medicijnkast", desc: "Extra soort voorraad, zelf aan te zetten", group: 'Soorten voorraad', icon: 'Pill' },
+    { id: 'huishouden', label: "Huishouden", desc: "Poetsproducten en verzorging", group: 'Soorten voorraad', icon: 'Spray' },
+    { id: 'dieren', label: "Dierenvoer", desc: "Voer en snoepjes voor huisdieren", group: 'Soorten voorraad', icon: 'Paw' },
+    { id: 'wijn', label: "Wijnkelder", desc: "Flessen met jaar en drinkvenster", group: 'Soorten voorraad', icon: 'Wine' },
     { id: 'extraTabs', label: "Extra soorten als tabblad onderaan", desc: "Uit: medicijnkast, huishouden… enkel in het menu", group: 'Onderdelen', icon: 'Layers' },
-    { id: 'budget', label: "Budget", desc: "Uitgaven per maand, winkel en categorie", group: 'Onderdelen', icon: 'Wallet' },
-    { id: 'gered', label: "Bespaard & badges", desc: "Wat je redde, badges en uitdaging van de maand", group: 'Onderdelen', icon: 'Trophy' },
-    { id: 'bewaargids', label: "Bewaargids", desc: "Hoelang blijft iets goed, invriezen en ontdooien", group: 'Onderdelen', icon: 'Leaf' },
+    { id: 'budget', label: "Budget", desc: "Uitgaven per maand, winkel en categorie", group: 'Inzicht', icon: 'Wallet' },
+    { id: 'gered', label: "Bespaard & badges", desc: "Wat je redde, badges en uitdaging van de maand", group: 'Inzicht', icon: 'Trophy' },
+    { id: 'bewaargids', label: "Bewaargids", desc: "Hoelang blijft iets goed, invriezen en ontdooien", group: 'Koken', icon: 'Leaf' },
     { id: 'toevoegen', label: "Producten toevoegen", desc: "Plus-knop, kopie, toevoegen vanuit het lijstje", group: 'Producten', icon: 'Plus' },
     { id: 'snel', label: "Snel toevoegen", desc: "Typen en Enter boven de lijst", group: 'Producten', icon: 'Zap' },
-    { id: 'bewerken', label: "Bewerken & verplaatsen", group: 'Producten', icon: 'Edit' },
+    { id: 'bewerken', label: "Bewerken & verplaatsen", desc: "Producten aanpassen en naar een andere lade zetten", group: 'Producten', icon: 'Edit' },
     { id: 'opmaken', label: "Opmaken / gebruiken", desc: "Oranje vork-en-mes-knop", group: 'Producten', icon: 'Utensils' },
-    { id: 'verwijderen', label: "Verwijderen", group: 'Producten', icon: 'Trash' },
-    { id: 'scan', label: "Barcode scannen", group: 'Extra functies', icon: 'Scan' },
-    { id: 'fotos', label: "Foto's toevoegen", group: 'Extra functies', icon: 'Camera' },
-    { id: 'etiketten', label: "Etiketten afdrukken", group: 'Extra functies', icon: 'Printer' },
-    { id: 'balans', label: "Controle-knop", group: 'Extra functies', icon: 'CheckSquare' },
-    { id: 'stem', label: "Toevoegen met je stem", group: 'Extra functies', icon: 'Mic' },
-    { id: 'batchkoken', label: "Batchkoken", desc: "Een grote pot verdelen in porties, met etiketten", group: 'Extra functies', icon: 'Pot' },
-    { id: 'moedermelk', label: "Moedermelk bijhouden", desc: "Zelf aan te zetten bij Instellingen", group: 'Extra functies', icon: 'Baby' },
-    { id: 'allergenen', label: "Allergenen & voedingswaarde", desc: "Waarschuwing per gezinslid, Nutri-Score", group: 'Extra functies', icon: 'Shield' },
-    { id: 'receptImport', label: "Recept importeren via link", group: 'Extra functies', icon: 'Link' },
-    { id: 'opmaakMenu', label: "Automatisch opmaak-weekmenu", group: 'Extra functies', icon: 'Sparkles' },
-    { id: 'winkel', label: "Ik ben in de winkel", desc: "Seintje naar wie mee beheert", group: 'Extra functies', icon: 'Cart' },
-    { id: 'locaties', label: "Locaties & lades beheren", group: 'Instellingen', icon: 'Layers' },
-    { id: 'categorieen', label: "Categorieën & eenheden", group: 'Instellingen', icon: 'Tag' },
-    { id: 'export', label: "Exporteren, afdrukken & back-up", group: 'Instellingen', icon: 'Download' }
+    { id: 'verwijderen', label: "Verwijderen", desc: "Producten weggooien of wissen", group: 'Producten', icon: 'Trash' },
+    { id: 'scan', label: "Barcode scannen", desc: "Producten herkennen met de camera", group: 'Extra functies', icon: 'Scan' },
+    { id: 'fotos', label: "Foto's toevoegen", desc: "Een foto bij een product", group: 'Extra functies', icon: 'Camera' },
+    { id: 'etiketten', label: "Etiketten afdrukken", desc: "Etiketten voor diepvrieszakjes en potjes", group: 'Extra functies', icon: 'Printer' },
+    { id: 'balans', label: "Controle-knop", desc: "Een knop bij elke lade om snel na te tellen", group: 'Voorraad & lijstje', icon: 'CheckSquare' },
+    { id: 'stem', label: "Toevoegen met je stem", desc: "Producten inspreken met de microfoon", group: 'Extra functies', icon: 'Mic' },
+    { id: 'batchkoken', label: "Batchkoken", desc: "Een grote pot verdelen in porties, met etiketten", group: 'Koken', icon: 'Pot' },
+    { id: 'moedermelk', label: "Moedermelk bijhouden", desc: "Zelf aan te zetten bij Instellingen", group: 'Soorten voorraad', icon: 'Baby' },
+    { id: 'allergenen', label: "Allergenen & voedingswaarde", desc: "Waarschuwing per gezinslid, Nutri-Score", group: 'Voorraad & lijstje', icon: 'Shield' },
+    { id: 'receptImport', label: "Recept importeren via link", desc: "Een recept van een website overnemen", group: 'Koken', icon: 'Link' },
+    { id: 'opmaakMenu', label: "Automatisch opmaak-weekmenu", desc: "Een weekmenu met wat eerst op moet", group: 'Koken', icon: 'Sparkles' },
+    { id: 'winkel', label: "Ik ben in de winkel", desc: "Seintje naar wie mee beheert", group: 'Voorraad & lijstje', icon: 'Cart' },
+    { id: 'kookmodus', label: "Kookmodus", desc: "Recept stap voor stap, grote letters en timers", group: 'Koken', icon: 'Pot' },
+    { id: 'gekookt', label: "Ik heb dit gekookt", desc: "Ingrediënten van een recept in één keer uit de voorraad", group: 'Koken', icon: 'Check' },
+    { id: 'receptDelen', label: "Recept delen", desc: "Via een link of WhatsApp", group: 'Koken', icon: 'Share' },
+    { id: 'seizoen', label: "Seizoenskalender", desc: "Groenten en fruit van het seizoen", group: 'Koken', icon: 'Leaf' },
+    { id: 'geopend', label: "Geopend op", desc: "Nieuwe datum als je iets opent", group: 'Voorraad & lijstje', icon: 'Box' },
+    { id: 'vasteBoodschappen', label: "Vaste boodschappen", desc: "Wat je elke week koopt, met één tik op je lijstje", group: 'Voorraad & lijstje', icon: 'Repeat' },
+    { id: 'winkelgang', label: "Sorteren per winkelgang", desc: "Lijstje in de volgorde van de afdelingen", group: 'Voorraad & lijstje', icon: 'List' },
+    { id: 'prijzen', label: "Prijzen vergelijken", desc: "Waar is iets het goedkoopst", group: 'Voorraad & lijstje', icon: 'Wallet' },
+    { id: 'wieKookt', label: "Wie kookt vanavond?", desc: "Per dag iemand aanduiden in het weekmenu", group: 'Samen', icon: 'Users' },
+    { id: 'reserveren', label: "Reserveren", desc: "\"Niet opeten, is voor zondag\"", group: 'Samen', icon: 'Lock' },
+    { id: 'vriendUitnodigen', label: "Vrienden uitnodigen", desc: "Een maand gratis per vriend die betaalt", group: 'Samen', icon: 'Gift' },
+    { id: 'jaaroverzicht', label: "Jaaroverzicht", desc: "Je jaar in cijfers, om te delen", group: 'Inzicht', icon: 'Calendar' },
+    { id: 'tipsMail', label: "Welkomst- en tipsmails", desc: "Tips in de eerste week en een herinnering na een tijdje", group: 'Samen', icon: 'Mail' },
+    { id: 'locaties', label: "Locaties & lades beheren", desc: "Vriezers, frigo's, kasten en lades toevoegen of aanpassen", group: 'Instellingen', icon: 'Layers' },
+    { id: 'categorieen', label: "Categorieën & eenheden", desc: "Eigen categorieën en eenheden", group: 'Instellingen', icon: 'Tag' },
+    { id: 'export', label: "Exporteren, afdrukken & back-up", desc: "Excel, PDF, afdrukken en back-up", group: 'Instellingen', icon: 'Download' }
 ];
-export const RIGHT_GROUPS = ['Onderdelen', 'Producten', 'Extra functies', 'Instellingen'];
+export const RIGHT_GROUPS = ['Onderdelen', 'Soorten voorraad', 'Producten', 'Voorraad & lijstje', 'Koken', 'Inzicht', 'Samen', 'Extra functies', 'Instellingen'];
+// Korte uitleg per groep op de rechtenpagina
+export const RIGHT_GROUP_UITLEG = {
+    'Onderdelen': 'De grote delen van de app: frigo, stock, lijstje, weekmenu en recepten',
+    'Soorten voorraad': 'Voorraad naast eten: medicijnen, huishouden, dieren, wijn en moedermelk',
+    'Producten': 'Wat iemand met producten mag doen: toevoegen, bewerken, verwijderen…',
+    'Voorraad & lijstje': 'Slimme hulp bij de voorraad en het boodschappenlijstje',
+    'Koken': 'Kookmodus, recepten importeren, batchkoken en de seizoenskalender',
+    'Inzicht': 'Cijfers: statistieken, budget, bespaard, jaaroverzicht en logboek',
+    'Samen': 'Samen beheren, vrienden uitnodigen en mails',
+    'Extra functies': "Scannen, foto's, etiketten en je stem",
+    'Instellingen': 'Welke instellingen iemand zelf mag aanpassen'
+};
 // Snelle sjablonen in de rechten-instellingen
 export const RIGHT_PRESETS = [
     { id: 'alles', label: "Alles mag", icon: 'Check', hidden: [] },

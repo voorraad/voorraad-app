@@ -7,6 +7,7 @@ import { CATEGORIEEN_RECEPT, EENHEDEN_RECEPT } from '../lib/constants.js';
 import { WatKanIkKoken, useKookIdeeen } from '../components/Koken.jsx';
 import { serverApi } from '../lib/serverApi.js';
 import { useSchermAan, schermAanMogelijk } from '../lib/schermAan.js';
+import { KookModus, GekooktSheet, deelRecept } from '../components/Koken15.jsx';
 import { cx, mondayOf, addDays, dateKey, todayKey, weekdayLabel, emojiFor, formatAantal, isMenuEntry, ingredientMatches, num, round2, byName, smartMatch } from '../lib/utils.js';
 import { t as T, locale } from '../lib/i18n.js';
 
@@ -24,6 +25,32 @@ export default function Menu() {
 }
 
 // ---------------- Weekmenu ----------------
+// "Wie kookt vanavond?": per dag iemand aanduiden (gezinsleden en wie mee beheert). Bewaard op de voorraad (owner.koks).
+function WieKookt({ dag }) {
+    const { owner, gezinsleden, outgoingShares, incomingShares, isOwnAccount, user, actions, canSee } = useStore();
+    const [open, setOpen] = useState(false);
+    if (!canSee('wieKookt')) return null;
+    const kok = (owner.koks || {})[dag] || '';
+    const ik = (user && (user.displayName || user.email || '').split(/[ @]/)[0]) || T("Ik");
+    const mensen = [...new Set([ik, ...gezinsleden.map(g => g.naam), ...(outgoingShares || []).filter(s => s.status === 'accepted').map(s => (s.acceptedName || s.sharedWithEmail || '').split(/[ @]/)[0]),
+        ...(!isOwnAccount ? (incomingShares || []).map(s => (s.ownerName || s.ownerEmail || '').split(/[ @]/)[0]) : [])].filter(Boolean))];
+    const zet = (n) => { const k = { ...(owner.koks || {}) }; if (n) k[dag] = n; else delete k[dag]; // oude dagen opruimen
+        Object.keys(k).forEach(d => { if (d < dateKey(addDays(new Date(), -14))) delete k[d]; }); actions.setOwnerField({ koks: k }); setOpen(false); };
+    return (
+        <span className="relative print:hidden">
+            <button type="button" onClick={() => setOpen(o => !o)} className={cx('h-7 px-2 rounded-full text-xs font-semibold flex items-center gap-1', kok ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200' : 'text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800')}>
+                👩‍🍳 {kok || T("Wie kookt?")}
+            </button>
+            {open && (
+                <div className="absolute right-0 top-8 z-20 w-44 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 shadow-lg p-1">
+                    {mensen.map(n => <button key={n} type="button" onClick={() => zet(n)} className={cx('w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-stone-100 dark:hover:bg-stone-800', n === kok && 'font-bold')}>{n}</button>)}
+                    {kok && <button type="button" onClick={() => zet('')} className="w-full text-left px-3 py-2 rounded-lg text-sm text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800">{T("Niemand")}</button>}
+                </div>
+            )}
+        </span>
+    );
+}
+
 export function Week() {
     const { items, menuEntries, recepten, actions, canSee } = useStore();
     const { ideeen, dringend } = useKookIdeeen();
@@ -89,6 +116,7 @@ export function Week() {
                             <div className="flex items-center gap-2">
                                 <p className={cx('font-bold', isToday ? 'text-pink-600 dark:text-pink-400' : 'text-stone-900 dark:text-white')}>{weekdayLabel(d)}</p>
                                 <p className="text-xs text-stone-400 flex-1">{isToday ? T("vandaag · ") : ''}{d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</p>
+                                <WieKookt dag={k} />
                                 {list.length === 0 && <span className="text-sm text-stone-300 dark:text-stone-600 print:hidden">{T("niets gepland")}</span>}
                                 <IconButton icon="Plus" label={T("Plannen op {0}", weekdayLabel(d))} onClick={() => openPlan({ date: d })} variant="soft" className="w-9 h-9 print:hidden" size={18} />
                             </div>
@@ -185,6 +213,8 @@ function RecipeView({ recipe, onClose, onEdit }) {
     const [persons, setPersons] = useState(null);
     const [planning, setPlanning] = useState(false);
     const [schermAan, setSchermAan] = useSchermAan();
+    const [kook, setKook] = useState(false);
+    const [gekookt, setGekookt] = useState(false);
     useEffect(() => { if (!recipe) setSchermAan(false); }, [recipe]);
     if (!recipe) return null;
     const p = persons || recipe.personen || 4;
@@ -199,6 +229,11 @@ function RecipeView({ recipe, onClose, onEdit }) {
     return (
         <Sheet open onClose={close} size="lg" title={recipe.naam} subtitle={T(recipe.categorie)}>
             {recipe.fotoUrl && <div className="-mx-5 -mt-1 mb-4 h-48 sm:h-60 bg-cover bg-center" style={{ backgroundImage: `url("${recipe.fotoUrl.replace(/"/g, '')}")` }} />}
+            {canSee('kookmodus') && (recipe.stappen || []).some(Boolean) && (
+                <button type="button" onClick={() => setKook(true)} className="w-full mb-2 h-12 px-4 rounded-2xl flex items-center gap-3 text-left font-semibold bg-teal-600 hover:bg-teal-700 text-white">
+                    <Icon name="Pot" size={20} /><span className="flex-1">{T("Start kookmodus")}</span><span className="text-xs font-medium opacity-80">{T("stap voor stap, met timers")}</span>
+                </button>
+            )}
             <button type="button" aria-pressed={schermAan}
                 onClick={() => schermAanMogelijk() ? setSchermAan(v => !v) : actions.notify(T("Je toestel of browser kan het scherm niet aan houden. Op iPhone werkt het vanaf iOS 16.4; zet eventueel de automatische vergrendeling even langer."), 'error')}
                 className={cx('w-full mb-3 h-12 px-4 rounded-2xl flex items-center gap-3 text-left font-semibold transition-colors',
@@ -224,7 +259,11 @@ function RecipeView({ recipe, onClose, onEdit }) {
             <div className="flex flex-wrap gap-2 mt-3">
                 {missing.length > 0 && <Button size="sm" variant="soft" icon="Cart" onClick={addMissing}>{missing.length} {T("ontbrekende op lijstje")}</Button>}
                 {canSee('weekmenu') && <Button size="sm" variant="secondary" icon="Calendar" onClick={() => setPlanning(v => !v)}>{T("Inplannen")}</Button>}
+                {canSee('gekookt') && ing.some(i => i.inHuis) && <Button size="sm" variant="secondary" icon="Check" onClick={() => setGekookt(true)}>{T("Ik heb dit gekookt")}</Button>}
+                {canSee('receptDelen') && <Button size="sm" variant="secondary" icon="Share" onClick={() => deelRecept(recipe, actions.notify)}>{T("Delen")}</Button>}
             </div>
+            {kook && <KookModus recipe={recipe} persons={p} onClose={() => setKook(false)} />}
+            {gekookt && <GekooktSheet recipe={recipe} persons={p} onClose={() => setGekookt(false)} />}
             {planning && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-3">
                     {Array.from({ length: 8 }, (_, n) => addDays(new Date(), n)).map(d => (

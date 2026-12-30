@@ -90,6 +90,7 @@ export function maakBetalen({ db, FV, CFG, log, users, sendToUser, naarBeheerder
                 });
                 patch.abonnement = { ...ab, status: 'actief', pakket: pakketId, bedrag: Number(pay.amount.value), interval, mollieKlant: pay.customerId, mollieAbonnement: sub.id, gestartOp: new Date(), volgendeBetaling: sub.nextPaymentDate || dag(plusMaanden(new Date(), n)), wachtOp: null, korting: md.korting || 0 };
                 if (md.code) patch.kortingscode = null;
+                if (u.aangebrachtDoor && !u.vriendBeloond && u.aangebrachtDoor !== uid) { patch.vriendBeloond = true; beloonVriend(u.aangebrachtDoor, u, pakketId).catch(e => log('Vriendbeloning mislukt', e.message)); }
                 sendToUser(uid, { title: 'Welkom bij ' + p.naam + '!', body: 'Je betaling is gelukt. Alles van je nieuwe pakket staat meteen klaar.', url: CFG.appUrl + '#/meer/pakket', tag: 'betaling' });
                 naarBeheerders({ title: 'Nieuwe klant: ' + (u.displayName || u.email), body: `${p.naam} · € ${pay.amount.value}${pay.mode === 'test' ? ' (test)' : ''}`, url: CFG.appUrl + '#/admin/omzet', tag: 'klant-' + uid });
             } else {
@@ -107,6 +108,33 @@ export function maakBetalen({ db, FV, CFG, log, users, sendToUser, naarBeheerder
             }
         }
         await betRef.set(bet, { merge: true });
+    }
+
+    // ---------- Vrienden uitnodigen: een gratis maand voor wie een betalende vriend aanbracht ----------
+    async function beloonVriend(refUid, vriend, vriendPakket) {
+        const ref = userRef(refUid), r = (await ref.get()).data();
+        if (!r || r.disabled) return;
+        const ab = r.abonnement || {};
+        const patch = { vriendenBetaald: (r.vriendenBetaald || 0) + 1, gratisMaanden: (r.gratisMaanden || 0) + 1 };
+        const nu = new Date();
+        if (ab.status === 'actief' && ab.mollieKlant && ab.mollieAbonnement) {
+            // Lopend abonnement: de volgende betaling een maand later
+            const sub = await mollie('GET', `/customers/${ab.mollieKlant}/subscriptions/${ab.mollieAbonnement}`);
+            const volgende = plusMaanden(sub.nextPaymentDate || ab.volgendeBetaling || nu, 1);
+            await mollie('PATCH', `/customers/${ab.mollieKlant}/subscriptions/${ab.mollieAbonnement}`, { startDate: dag(volgende) });
+            patch.abonnement = { ...ab, volgendeBetaling: dag(volgende) };
+            patch.pakketTot = dag(plusMaanden(r.pakketTot && new Date(r.pakketTot) > nu ? r.pakketTot : nu, 1));
+        } else {
+            // Geen abonnement: een maand van het pakket van de vriend (of langer van het eigen betaalde pakket)
+            const lopend = r.pakket && r.pakketTot && new Date(r.pakketTot) > nu;
+            patch.pakket = lopend ? r.pakket : vriendPakket;
+            patch.pakketTot = dag(plusMaanden(lopend ? r.pakketTot : nu, 1));
+            if (!lopend) patch.pakketSinds = nu;
+        }
+        await ref.set(patch, { merge: true });
+        log('Vriendbeloning', refUid, 'voor', vriend.email || '');
+        sendToUser(refUid, { title: 'Een gratis maand voor jou!', body: `${vriend.displayName || 'Een vriend'} gebruikt nu Voorraad. Bedankt om het door te geven.`, url: CFG.appUrl + '#/meer/vrienden', tag: 'vriend' });
+        naarBeheerders({ title: 'Vriendbeloning', body: `${r.displayName || r.email} bracht ${vriend.displayName || vriend.email} aan: 1 maand gratis.`, url: CFG.appUrl + '#/admin/omzet', tag: 'vriend-' + refUid });
     }
 
     // ---------- Stopzetten ----------

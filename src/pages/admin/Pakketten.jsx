@@ -5,6 +5,7 @@ import { useStore } from '../../state/store.jsx';
 import { useUi } from '../../state/ui.jsx';
 import { Card, Button, SectionTitle, Input, Textarea, ColorPicker, Chip, Select, Field } from '../../components/ui.jsx';
 import { RIGHTS, RIGHT_GROUPS, DOT } from '../../lib/constants.js';
+import { RechtenKiezer } from '../../components/RechtenKiezer.jsx';
 import { LIMIETEN, EXTRAS, ONBEPERKT, VOORBEELDEN, allePakketten, standaardId, pakketVan } from '../../lib/pakketten.js';
 import { cx, plural, formatDate } from '../../lib/utils.js';
 
@@ -192,19 +193,8 @@ function PakketRij({ p, open, toggle, zet, verwijder, aantal, standaard }) {
                     <Field label="Korte uitleg"><Textarea rows={2} defaultValue={p.beschrijving} onBlur={e => zet({ beschrijving: e.target.value.trim() })} /></Field>
                     <div>
                         <p className="text-sm font-semibold mb-1">Wat zit erin?</p>
-                        {RIGHT_GROUPS.map(gr => (
-                            <div key={gr} className="mt-2">
-                                <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">{gr}</p>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {RIGHTS.filter(r => r.group === gr).map(r => {
-                                        const in_ = !hidden.includes(r.id);
-                                        return <button key={r.id} type="button" onClick={() => zet({ verborgen: in_ ? [...hidden, r.id] : hidden.filter(x => x !== r.id) })}
-                                            className={cx('h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border', in_ ? 'border-teal-300 bg-teal-50 text-teal-800 dark:bg-teal-950/40 dark:border-teal-800 dark:text-teal-200' : 'border-stone-200 dark:border-stone-700 text-stone-400 line-through')}>
-                                            <Icon name={r.icon} size={13} />{r.label}</button>;
-                                    })}
-                                </div>
-                            </div>
-                        ))}
+                        <p className="text-xs text-stone-500 mb-2">Wat aan staat, zit in dit pakket. Wat uit staat, krijgen klanten met dit pakket niet te zien (ook al mag het volgens hun eigen rechten).</p>
+                        <RechtenKiezer uit={hidden} onChange={list => zet({ verborgen: list })} presets={false} aanWoord="In pakket" uitWoord="Niet in pakket" />
                         <div className="mt-2">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Extra's</p>
                             <div className="flex flex-wrap gap-1.5">
