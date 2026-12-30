@@ -383,28 +383,30 @@ function AppSettings() {
 
 // ---------------- Alles over één gebruiker ----------------
 const USER_TABS = [
-    { id: 'voorraad', label: 'Voorraad', icon: 'Box' },
-    { id: 'eerst', label: 'Verlopen & eerst op', icon: 'Alert' },
-    { id: 'lijst', label: 'Boodschappen', icon: 'Cart' },
-    { id: 'week', label: 'Weekmenu', icon: 'Calendar' },
-    { id: 'recepten', label: 'Recepten', icon: 'Book' },
-    { id: 'locaties', label: 'Locaties & lades', icon: 'Layers' },
-    { id: 'categorieen', label: 'Categorieën', icon: 'Tag' },
-    { id: 'eenheden', label: 'Eenheden', icon: 'List' },
-    { id: 'stats', label: 'Statistieken', icon: 'Chart' },
-    { id: 'berichten', label: 'Berichten', icon: 'Message' },
-    { id: 'meldingen', label: 'Meldingen', icon: 'Bell' },
-    { id: 'rondleiding', label: 'Rondleiding', icon: 'Help' },
-    { id: 'log', label: 'Logboek', icon: 'Log' },
-    { id: 'etiketten', label: 'Etiketten afdrukken', icon: 'Printer' },
-    { id: 'kopieer', label: 'Locatie kopiëren', icon: 'Copy' },
-    { id: 'opkuisen', label: 'Opkuisen', icon: 'Wrench' },
-    { id: 'prullenbak', label: 'Prullenbak', icon: 'Trash' },
-    { id: 'rechten', label: 'Rechten', icon: 'Lock' },
-    { id: 'delen', label: 'Delen & export', icon: 'Share' }
+    { id: 'voorraad', label: 'Voorraad', icon: 'Box', groep: 'Voorraad' },
+    { id: 'eerst', label: 'Verlopen & eerst op', icon: 'Alert', groep: 'Voorraad' },
+    { id: 'lijst', label: 'Boodschappen', icon: 'Cart', groep: 'Voorraad' },
+    { id: 'week', label: 'Weekmenu', icon: 'Calendar', groep: 'Voorraad' },
+    { id: 'recepten', label: 'Recepten', icon: 'Book', groep: 'Voorraad' },
+    { id: 'locaties', label: 'Locaties & lades', icon: 'Layers', groep: 'Inrichten' },
+    { id: 'categorieen', label: 'Categorieën', icon: 'Tag', groep: 'Inrichten' },
+    { id: 'eenheden', label: 'Eenheden', icon: 'List', groep: 'Inrichten' },
+    { id: 'stats', label: 'Statistieken', icon: 'Chart', groep: 'Inzicht' },
+    { id: 'berichten', label: 'Berichten', icon: 'Message', groep: 'Account' },
+    { id: 'meldingen', label: 'Meldingen', icon: 'Bell', groep: 'Account' },
+    { id: 'rondleiding', label: 'Rondleiding', icon: 'Help', groep: 'Account' },
+    { id: 'log', label: 'Logboek', icon: 'Log', groep: 'Inzicht' },
+    { id: 'etiketten', label: 'Etiketten afdrukken', icon: 'Printer', groep: 'Inzicht' },
+    { id: 'kopieer', label: 'Locatie kopiëren', icon: 'Copy', groep: 'Inrichten' },
+    { id: 'opkuisen', label: 'Opkuisen', icon: 'Wrench', groep: 'Inrichten' },
+    { id: 'prullenbak', label: 'Prullenbak', icon: 'Trash', groep: 'Inrichten' },
+    { id: 'rechten', label: 'Rechten', icon: 'Lock', groep: 'Account' },
+    { id: 'delen', label: 'Delen & export', icon: 'Share', groep: 'Account' }
 ];
 
-// Uitklapmenu met de onderdelen per gebruiker
+const TAB_GROEPEN = ['Voorraad', 'Inrichten', 'Account', 'Inzicht'];
+
+// Uitklapmenu met de onderdelen per gebruiker: alles in één oogopslag, per groep in kolommen
 function TabDropdown({ tabs, value, hrefFor }) {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
@@ -418,23 +420,27 @@ function TabDropdown({ tabs, value, hrefFor }) {
         return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
     }, [open]);
     return (
-        <div ref={ref} className="relative">
+        <div ref={ref} className="relative w-full sm:w-auto">
             <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}
-                className="h-11 w-full sm:w-auto sm:min-w-[16rem] pl-3 pr-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-stone-300 flex items-center gap-2.5 text-left font-semibold">
+                className="h-11 w-full sm:w-auto sm:min-w-[14rem] pl-3 pr-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-stone-300 flex items-center gap-2.5 text-left font-semibold">
                 <span className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center flex-shrink-0"><Icon name={cur.icon} size={15} /></span>
                 <span className="flex-1 truncate">{cur.label}</span>
                 <Icon name="ChevronDown" size={18} className={cx('text-stone-400 transition-transform', open && 'rotate-180')} />
             </button>
             {open && (
-                <div role="menu" className="absolute z-30 left-0 mt-1.5 w-full sm:w-80 max-h-[70vh] overflow-y-auto p-1.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl">
-                    {tabs.map(t => (
-                        <a key={t.id} role="menuitem" href={hrefFor(t.id)} onClick={() => setOpen(false)}
-                            className={cx('flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm font-semibold',
-                                t.id === cur.id ? 'bg-teal-50 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200' : 'text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800')}>
-                            <Icon name={t.icon} size={16} className={t.id === cur.id ? '' : 'text-stone-400'} />
-                            <span className="flex-1">{t.label}</span>
-                            {t.id === cur.id && <Icon name="Check" size={16} />}
-                        </a>
+                <div role="menu" className="absolute z-30 left-0 sm:left-auto sm:right-0 mt-1.5 w-[min(54rem,calc(100vw-2rem))] p-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-3">
+                    {TAB_GROEPEN.map(g => (
+                        <div key={g} className="min-w-0">
+                            <p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-wide text-stone-400">{g}</p>
+                            {tabs.filter(t => t.groep === g).map(t => (
+                                <a key={t.id} role="menuitem" href={hrefFor(t.id)} onClick={() => setOpen(false)}
+                                    className={cx('flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-semibold',
+                                        t.id === cur.id ? 'bg-teal-50 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200' : 'text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800')}>
+                                    <Icon name={t.icon} size={15} className={cx('flex-none', t.id === cur.id ? '' : 'text-stone-400')} />
+                                    <span className="flex-1 leading-tight">{t.label}</span>
+                                </a>
+                            ))}
+                        </div>
                     ))}
                 </div>
             )}
@@ -467,6 +473,7 @@ function AdminUser() {
                         {usersList.map(x => <option key={x.id} value={x.id}>{(x.email || x.displayName || x.id) + (x.id === user.uid ? ' (jij)' : '')}</option>)}
                     </Select>
                 </div>
+                <TabDropdown tabs={USER_TABS} value={sub} hrefFor={(id) => `#/admin/dashboard/${ownerId}/${id}`} />
                 {ownerId !== user.uid && <Button size="sm" variant="soft" icon="Swap" title="Open de app met de voorraad van deze gebruiker" onClick={() => { actions.switchAccount(ownerId); go('voorraad'); }}>Wissel</Button>}
                 {ownerId !== user.uid && u.email && <Button size="sm" variant="soft" icon="Eye" title="Zie de app precies zoals deze gebruiker hem ziet, met zijn of haar rechten" onClick={async () => { await actions.startAls(u); go('voorraad/vriezer'); }}>Bekijk als</Button>}
             </Card>
@@ -516,8 +523,6 @@ function AdminUser() {
                     <Icon name="Message" size={17} />Bericht sturen{unread > 0 && <span className="text-xs font-bold bg-amber-500 text-white rounded-full px-2 py-0.5">{unread} ongelezen</span>}
                 </button>
             </Card>
-
-            <TabDropdown tabs={USER_TABS} value={sub} hrefFor={(id) => `#/admin/dashboard/${ownerId}/${id}`} />
 
             {ownerId !== user.uid && (
                 <p className="text-sm text-amber-700 dark:text-amber-300 flex items-center gap-1.5 px-1"><Icon name="Info" size={15} />
