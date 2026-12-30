@@ -44,8 +44,8 @@ export function Soorten() {
                                     </div>
                                     {actief && canSee('extraTabs') && (
                                         <div className="ml-8 mb-2 rounded-xl bg-stone-50 dark:bg-stone-800/60 px-3">
-                                            <Toggle checked={tabAan(me, t.id)} onChange={c => actions.setMine(tabPatch(me, t.id, c))} label={T("Tabblad onderaan")}
-                                                description={tabAan(me, t.id) ? T("Staat naast Stock in de balk onderaan.") : T("Enkel in het menu linksboven.")} />
+                                            <Toggle checked={tabAan(me, t.id)} onChange={c => !me.tabsVast && actions.setMine(tabPatch(me, t.id, c))} disabled={!!me.tabsVast} label={T("Tabblad onderaan")}
+                                                description={me.tabsVast ? T("Ingesteld door de beheerder") : tabAan(me, t.id) ? T("Staat naast Stock in de balk onderaan.") : T("Enkel in het menu linksboven.")} />
                                         </div>
                                     )}
                                 </div>

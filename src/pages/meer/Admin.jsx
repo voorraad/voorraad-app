@@ -8,6 +8,7 @@ import { TYPES, TOUR_COLORS, TOUR_TONE, DEFAULT_TOUR_STEPS, TOUR_VERSION, RIGHTS
 
 const TOUR_PAGES = [['', 'Geen'], ['voorraad/vriezer', 'Vriezer'], ['voorraad/frig', 'Frigo'], ['voorraad/voorraad', 'Stock'], ['lijst', 'Boodschappen'], ['menu/week', 'Weekmenu'], ['menu/recepten', 'Recepten'], ['meer', 'Instellingen']];
 import { TALEN } from '../../lib/i18n.js';
+import { tabAan, tabPatch } from '../../lib/tabs.js';
 import { cx, formatDateTime, gezienOp, sortLocaties, byName, emojiFor, formatAantal, smartMatch, tourKey } from '../../lib/utils.js';
 
 export const TAB_OPTIONS = RIGHTS.map(r => [r.id, r.label]);
@@ -122,17 +123,18 @@ export function UserRights({ u }) {
             </div>
             <div>
                 <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Tabbladen onderaan</p>
-                <p className="text-xs text-stone-500 mt-1">Wat uit staat, vindt de gebruiker nog in het menu linksboven. De gebruiker kan dit zelf ook aanpassen bij Instellingen → Tabbladen onderaan.</p>
-                {[...TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon, extra: t.extra })), { id: 'lijst', label: 'Boodschappen', icon: 'Cart' }].map(t => {
-                    const verborgen = u.verborgenTabs || [];
-                    return (
-                        <div key={t.id} className="flex items-center gap-3">
-                            <Icon name={t.icon} size={18} className="text-stone-400 flex-shrink-0" />
-                            <div className="flex-1 min-w-0"><Toggle checked={!verborgen.includes(t.id)} onChange={c => actions.setUserField(u.id, { verborgenTabs: c ? verborgen.filter(x => x !== t.id) : [...new Set([...verborgen, t.id])] })}
-                                label={t.label} description={t.extra ? 'Enkel als de gebruiker deze soort aanzette' : undefined} /></div>
-                        </div>
-                    );
-                })}
+                <p className="text-xs text-stone-500 mt-1">Welke tabbladen staan in de balk onderaan bij deze gebruiker? Wat uit staat, vindt hij nog in het menu linksboven. Wil je dat iets helemaal weg is, zet dan het recht uit.</p>
+                {[...TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon, extra: t.extra })), { id: 'lijst', label: 'Boodschappen', icon: 'Cart' }].map(t => (
+                    <div key={t.id} className="flex items-center gap-3">
+                        <Icon name={t.icon} size={18} className="text-stone-400 flex-shrink-0" />
+                        <div className="flex-1 min-w-0"><Toggle checked={tabAan(u, t.id)} onChange={c => actions.setUserField(u.id, tabPatch(u, t.id, c))}
+                            label={t.label} description={t.extra ? 'Enkel als de gebruiker deze soort aanzette' : undefined} /></div>
+                    </div>
+                ))}
+                <div className="mt-1 rounded-xl bg-purple-50 dark:bg-purple-950/30 px-3">
+                    <Toggle checked={!u.tabsVast} onChange={c => actions.setUserField(u.id, { tabsVast: !c })} label="Mag de tabbladen zelf aanpassen"
+                        description={u.tabsVast ? 'Uit: de gebruiker ziet bij Instellingen "Ingesteld door de beheerder" en kan niets wijzigen.' : 'De gebruiker kan dit ook zelf wijzigen bij Instellingen → Tabbladen onderaan.'} />
+                </div>
             </div>
             <div>
                 <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Weergave & account</p>

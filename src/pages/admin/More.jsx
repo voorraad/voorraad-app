@@ -10,8 +10,9 @@ import { useAllUserData, refreshAllUserData } from './data.js';
 import { MessageComposer } from '../../components/Berichten.jsx';
 import { useGroepen } from './Groepen.jsx';
 import { pakketVan, allePakketten } from '../../lib/pakketten.js';
-import { TYPE_BY_ID } from '../../lib/constants.js';
+import { TYPE_BY_ID, TYPES } from '../../lib/constants.js';
 import { TALEN } from '../../lib/i18n.js';
+import { tabAan, tabPatch } from '../../lib/tabs.js';
 import { cx, smartMatch, formatAantal, formatDateTime, euro, plural, itemStatus, statusText, STATUS_TONE, sortLocaties, byName, emojiFor, toDate } from '../../lib/utils.js';
 
 const nameOf = (u) => (u && (u.displayName || (u.email || '').split('@')[0])) || '?';
@@ -254,6 +255,22 @@ export function BulkRights() {
                         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                             <span className="flex-1 text-sm">Taal</span>
                             {TALEN.map(x => <Button key={x.id} size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => apply(() => ({ taal: x.id }), 'Taal ' + x.naam)}>{x.vlag} {x.id.toUpperCase()}</Button>)}
+                        </div>
+                        <div className="px-3 py-2 space-y-1.5">
+                            <p className="text-sm">Tabbladen onderaan<span className="text-xs text-stone-400 ml-2">wat uit staat blijft in het menu</span></p>
+                            {[...TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon })), { id: 'lijst', label: 'Boodschappen', icon: 'Cart' }].map(t => (
+                                <div key={t.id} className="flex items-center gap-2">
+                                    <Icon name={t.icon} size={15} className="text-stone-400" />
+                                    <span className="flex-1 text-sm">{t.label}<span className="text-xs text-stone-400 ml-2">{chosen.length ? `onderaan bij ${chosen.filter(u => tabAan(u, t.id)).length}/${chosen.length}` : ''}</span></span>
+                                    <Button size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => apply(u => tabPatch(u, t.id, true), t.label + ' onderaan')}>Onderaan</Button>
+                                    <Button size="sm" variant="soft" disabled={!chosen.length || busy} onClick={() => apply(u => tabPatch(u, t.id, false), t.label + ' enkel in menu')}>Enkel menu</Button>
+                                </div>
+                            ))}
+                            <div className="flex items-center gap-2 pt-1">
+                                <span className="flex-1 text-sm">Zelf tabbladen aanpassen<span className="text-xs text-stone-400 ml-2">{chosen.length ? `nu vast bij ${chosen.filter(u => u.tabsVast).length}/${chosen.length}` : ''}</span></span>
+                                <Button size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => apply(() => ({ tabsVast: true }), 'Tabbladen vastgezet')}>Vastzetten</Button>
+                                <Button size="sm" variant="soft" disabled={!chosen.length || busy} onClick={() => apply(() => ({ tabsVast: false }), 'Zelf aanpassen toegestaan')}>Toestaan</Button>
+                            </div>
                         </div>
                         <div className="flex items-center gap-2 px-3 py-2">
                             <span className="flex-1 text-sm">Zelf een taal kiezen<span className="text-xs text-stone-400 ml-2">{chosen.length ? `nu vast bij ${chosen.filter(u => u.taalVast).length}/${chosen.length}` : ''}</span></span>
