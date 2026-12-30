@@ -17,7 +17,7 @@ export function RechtenKiezer({ uit = [], onChange, pakketUit = [], pakketNaam =
     const groepen = useMemo(() => RIGHT_GROUPS.map(g => ({ g, rechten: RIGHTS.filter(r => r.group === g) })), []);
 
     return (
-        <div className="space-y-3">
+        <div className="@container space-y-3">
             {/* Overzicht en legende */}
             <div className="rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-3 space-y-3">
                 <div className="flex items-center gap-3">
@@ -49,14 +49,15 @@ export function RechtenKiezer({ uit = [], onChange, pakketUit = [], pakketNaam =
                 </div>
             </div>
 
-            {/* Groepen */}
+            {/* Groepen: op een breed scherm in twee kolommen naast elkaar */}
+            <div className="@3xl:columns-2 gap-3">
             {groepen.map(({ g, rechten }) => {
                 const zicht = rechten.filter(past);
                 if (!zicht.length) return null;
                 const aan = rechten.filter(r => !uit.includes(r.id)).length;
                 const isOpen = !!zoek || open.has(g);
                 return (
-                    <div key={g} className="rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 overflow-hidden">
+                    <div key={g} className="break-inside-avoid mb-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 overflow-hidden">
                         <div className="flex items-center gap-2 pl-3 pr-2 py-2.5">
                             <button type="button" onClick={() => wissel(g)} className="flex-1 min-w-0 text-left flex items-center gap-2" aria-expanded={isOpen}>
                                 <Icon name={isOpen ? 'ChevronUp' : 'ChevronDown'} size={16} className="text-stone-400 flex-none" />
@@ -69,7 +70,7 @@ export function RechtenKiezer({ uit = [], onChange, pakketUit = [], pakketNaam =
                             <button type="button" title="Alles in deze groep aan" onClick={() => zet(rechten.map(r => r.id), true)} className="w-8 h-8 rounded-lg text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40 flex items-center justify-center"><Icon name="Check" size={16} /></button>
                             <button type="button" title="Alles in deze groep uit" onClick={() => zet(rechten.map(r => r.id), false)} className="w-8 h-8 rounded-lg text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center"><Icon name="X" size={16} /></button>
                         </div>
-                        {isOpen && <div className="border-t border-stone-100 dark:border-stone-800 grid sm:grid-cols-2 gap-px bg-stone-100 dark:bg-stone-800">
+                        {isOpen && <div className="border-t border-stone-100 dark:border-stone-800 grid @xl:grid-cols-2 @3xl:grid-cols-1 gap-px bg-stone-100 dark:bg-stone-800">
                             {zicht.map(r => {
                                 const mag = !uit.includes(r.id), doorPakket = mag && pakketUit.includes(r.id);
                                 return (
@@ -91,6 +92,7 @@ export function RechtenKiezer({ uit = [], onChange, pakketUit = [], pakketNaam =
                     </div>
                 );
             })}
+            </div>
             {zoek && !RIGHTS.some(past) && <p className="text-sm text-stone-500 px-1">Geen recht gevonden voor "{q}".</p>}
         </div>
     );
