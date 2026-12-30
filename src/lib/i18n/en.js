@@ -1,5 +1,10 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Je toestel of browser kan het scherm niet aan houden. Op iPhone werkt het vanaf iOS 16.4; zet eventueel de automatische vergrendeling even langer.": "Your device or browser can't keep the screen on. On iPhone it works from iOS 16.4; otherwise make auto-lock longer for a while.",
+"Scherm blijft aan": "Screen stays on",
+"Scherm aan laten tijdens het koken": "Keep the screen on while cooking",
+"AAN": "ON",
+"UIT": "OFF",
 "Ingesteld door de beheerder. Vraag de beheerder als je iets anders wil.": "Set by the administrator. Ask them if you'd like something different.",
 "Tabblad onderaan": "Tab at the bottom",
 "Staat naast Stock in de balk onderaan.": "Next to Pantry in the bottom bar.",

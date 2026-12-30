@@ -1,5 +1,10 @@
 // Vertalingen: Nederlandse tekst → fr. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Je toestel of browser kan het scherm niet aan houden. Op iPhone werkt het vanaf iOS 16.4; zet eventueel de automatische vergrendeling even langer.": "Ton appareil ou navigateur ne peut pas garder l'écran allumé. Sur iPhone, ça marche à partir d'iOS 16.4 ; sinon allonge un moment le verrouillage automatique.",
+"Scherm blijft aan": "L'écran reste allumé",
+"Scherm aan laten tijdens het koken": "Garder l'écran allumé pendant la cuisine",
+"AAN": "ON",
+"UIT": "OFF",
 "Ingesteld door de beheerder. Vraag de beheerder als je iets anders wil.": "Défini par l'administrateur. Demande-lui si tu veux autre chose.",
 "Tabblad onderaan": "Onglet en bas",
 "Staat naast Stock in de balk onderaan.": "À côté de Réserve dans la barre du bas.",
