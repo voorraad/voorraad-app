@@ -86,6 +86,10 @@ service cloud.firestore {
     }
     // Rechten kan je zelf enkel strenger maken (bv. standaardinstellingen bij het eerste inloggen), nooit ruimer.
     // Taal: zet de beheerder ze vast, dan kan de gebruiker ze niet meer wijzigen. Enkel bij het eerste inloggen de taal uit je uitnodiging.
+    // Tabbladen onderaan: zet de beheerder ze vast, dan kan de gebruiker ze niet meer wijzigen.
+    function tabsOk() {
+      return !changed(['tabsVast']) && !(resource.data.get('tabsVast', false) == true && changed(['verborgenTabs', 'extraInTabs']));
+    }
     function taalOk() {
       let st = /databases/$(database)/documents/settings/standaard;
       return (!changed(['taalVast']) && !(resource.data.get('taalVast', false) == true && changed(['taal'])))
@@ -106,10 +110,10 @@ service cloud.firestore {
       // Eigen profiel altijd (ook geblokkeerd, voor het blokkeerscherm); profiel van een gedeelde voorraad; admins alles.
       allow get: if signedIn() && (userId == me() || canUse(userId));
       allow list: if isAdmin();
-      allow create: if isAdmin() || (signedIn() && userId == me() && request.resource.data.get('disabled', false) != true && !request.resource.data.keys().hasAny(['pakket', 'pakketTot', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'taalVast']));
+      allow create: if isAdmin() || (signedIn() && userId == me() && request.resource.data.get('disabled', false) != true && !request.resource.data.keys().hasAny(['pakket', 'pakketTot', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'taalVast', 'tabsVast']));
       allow update: if isAdmin()
-        || (signedIn() && userId == me() && !changed(['disabled']) && meldingenSlotOk() && pakketOk() && rechtenOk() && taalOk())
-        || (canUse(userId) && !changed(['disabled', 'hiddenTabs', 'publicShareEnabled', 'publicShareToken', 'email', 'activeBeheerdeUserId', 'adminKleur', 'meldingen', 'meldingVerzoek', 'pakket', 'pakketTot', 'pakketSinds', 'pakketVraag', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'loginMethode', 'emailBevestigd', 'taal', 'taalVast']));
+        || (signedIn() && userId == me() && !changed(['disabled']) && meldingenSlotOk() && pakketOk() && rechtenOk() && taalOk() && tabsOk())
+        || (canUse(userId) && !changed(['disabled', 'hiddenTabs', 'publicShareEnabled', 'publicShareToken', 'email', 'activeBeheerdeUserId', 'adminKleur', 'meldingen', 'meldingVerzoek', 'pakket', 'pakketTot', 'pakketSinds', 'pakketVraag', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'loginMethode', 'emailBevestigd', 'taal', 'taalVast', 'tabsVast', 'verborgenTabs']));
       allow delete: if isAdmin() || (signedIn() && userId == me());
     }
     match /admins/{uid} {

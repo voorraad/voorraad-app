@@ -1,5 +1,6 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+"Ingesteld door de beheerder. Vraag de beheerder als je iets anders wil.": "Set by the administrator. Ask them if you'd like something different.",
 "Tabblad onderaan": "Tab at the bottom",
 "Staat naast Stock in de balk onderaan.": "Next to Pantry in the bottom bar.",
 "Enkel in het menu linksboven.": "Only in the menu at the top left.",
