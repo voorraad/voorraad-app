@@ -116,10 +116,27 @@ function stappenVan(x) {
     if (!x) return [];
     if (typeof x === 'string') return schoon(x).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/).filter(Boolean);
     if (Array.isArray(x)) return x.flatMap(stappenVan);
-    if (x['@type'] === 'HowToSection') return stappenVan(x.itemListElement);
+    // Groep van stappen (HowToSection, of eender wat met itemListElement): de naam van de groep komt voor de eerste stap
+    if (x.itemListElement) {
+        const binnen = stappenVan(x.itemListElement);
+        const kop = schoon(x.name || '');
+        if (kop && binnen.length) binnen[0] = kop.replace(/[:.]?$/, ': ') + binnen[0];
+        return binnen;
+    }
     if (x.text) return [schoon(x.text)];
     if (x.name) return [schoon(x.name)];
     return [];
+}
+
+// Reserve: de genummerde stappen zoals ze op de pagina zelf staan (<ol><li>…</li></ol>).
+// Sommige sites zetten in hun receptgegevens maar een voorproefje van de stappen.
+function stappenUitPagina(html) {
+    const zonder = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>/gi, ' ');
+    const lijsten = [...zonder.matchAll(/<ol[^>]*>([\s\S]*?)<\/ol>/gi)].map(m => [...m[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map(x => schoon(x[1])).filter(t => t.length >= 25));
+    // Alle lange lijst-items, in volgorde, zonder dubbels (een voorproefje of herhaling op de pagina telt niet dubbel)
+    const gezien = new Set(), uit = [];
+    for (const l of lijsten) for (const t of l) { const k = t.toLowerCase(); if (!gezien.has(k)) { gezien.add(k); uit.push(t); } }
+    return uit;
 }
 const beeld = (x) => !x ? '' : typeof x === 'string' ? x : Array.isArray(x) ? beeld(x[0]) : (x.url || x.contentUrl || '');
 
@@ -132,6 +149,9 @@ export async function haalRecept(url) {
         if (r) break;
     }
     if (!r) throw new Error('Geen recept gevonden op deze pagina. Werkt enkel bij sites die hun recept netjes beschrijven (de meeste grote receptensites).');
+    let stappen = stappenVan(r.recipeInstructions);
+    const opPagina = stappenUitPagina(html);
+    if (opPagina.length > stappen.length) stappen = opPagina;
     const opbrengst = Array.isArray(r.recipeYield) ? r.recipeYield[0] : r.recipeYield;
     const personen = parseInt(String(opbrengst || '').replace(/\D+/g, ' ').trim().split(' ')[0]) || 4;
     return {
@@ -139,6 +159,6 @@ export async function haalRecept(url) {
         fotoUrl: beeld(r.image).slice(0, 500),
         personen: Math.min(50, Math.max(1, personen)),
         ingredienten: (r.recipeIngredient || r.ingredients || []).slice(0, 60).map(ontleedIngredient).filter(i => i.naam),
-        stappen: stappenVan(r.recipeInstructions).slice(0, 40).map(s => s.slice(0, 1000))
+        stappen: stappen.slice(0, 40).map(s => s.slice(0, 1000))
     };
 }
