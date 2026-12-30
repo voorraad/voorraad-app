@@ -70,7 +70,7 @@ export function UiProvider({ children }) {
         scan, openScan: (o) => setScan(o || {}), closeScan: () => setScan(null),
         labelIds, openLabels: setLabelIds, closeLabels: () => setLabelIds(null),
         photo, openPhoto: setPhoto, closePhoto: () => setPhoto(null),
-        restje, openRestje: () => setRestje(true), closeRestje: () => setRestje(false),
+        restje, openRestje: (o) => setRestje(o && o.naam ? o : true), closeRestje: () => setRestje(false),
         batch, openBatch: () => setBatch(true), closeBatch: () => setBatch(false),
         melk, openMelk: (o) => setMelk(o || {}), closeMelk: () => setMelk(null),
         receptOpen, openRecept: (id) => { setReceptOpen(id); go('menu/recepten'); }, clearRecept: () => setReceptOpen(null),

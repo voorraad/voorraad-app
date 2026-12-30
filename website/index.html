@@ -326,6 +326,8 @@ footer a:hover { color: var(--ink); }
     <a href="#functies" data-i="nav.functies">Functies</a>
     <a href="#prijzen" data-i="nav.prijzen">Prijzen</a>
     <a href="#vragen" data-i="nav.vragen">Vragen</a>
+    <a data-lees="privacy" href="../?lees=privacy" data-i="voet.privacy">Privacy</a>
+    <a data-lees="voorwaarden" href="../?lees=voorwaarden" data-i="voet.voorwaarden">Voorwaarden</a>
     <a data-app="in" href="../" data-i="nav.login">Inloggen</a>
     <span>© <span id="jaar"></span> Voorraad.</span>
   </div>
@@ -340,7 +342,7 @@ const FIREBASE = { project: 'voorraad-7a7b2', key: 'AIzaSyCgsIQ-tGKor53WqsLoobZg
 // ============ Teksten ============
 const TXT = {
   fr: {
-    'nav.functies': 'Fonctions', 'nav.prijzen': 'Prix', 'nav.vragen': 'Questions', 'nav.login': 'Se connecter', 'nav.start': 'Commencer gratuitement',
+    'nav.functies': 'Fonctions', 'nav.prijzen': 'Prix', 'nav.vragen': 'Questions', 'nav.login': 'Se connecter', 'voet.privacy': 'Confidentialité', 'voet.voorwaarden': 'Conditions', 'nav.start': 'Commencer gratuitement',
     'hero.eyebrow': 'Congélateur · frigo · armoire', 'hero.title': 'Sache ce qu\'il y a dans ton congélateur<span class="dot">.</span>',
     'hero.lead': 'Voorraad. suit ce que tu as à la maison, te dit ce qu\'il faut consommer d\'abord et met tout seul sur ta liste de courses ce qui est presque fini. Tu jettes moins, et tu n\'achètes plus rien en double.',
     'hero.cta': 'Commencer gratuitement', 'hero.more': 'Comment ça marche', 'hero.t1': 'Pas besoin d\'app store', 'hero.t2': 'iPhone, Android et ordinateur', 'hero.t3': 'En famille',
@@ -386,7 +388,7 @@ const TXT = {
     rechten: { weekmenu: 'Menu de la semaine', recepten: 'Recettes', stats: 'Statistiques', scan: 'Scanner un code-barres', etiketten: 'Étiquettes avec QR code', export: 'Export & sauvegarde', meldingen: 'Notifications sur le téléphone', mail: 'Rapport quotidien par e-mail' }
   },
   en: {
-    'nav.functies': 'Features', 'nav.prijzen': 'Pricing', 'nav.vragen': 'FAQ', 'nav.login': 'Sign in', 'nav.start': 'Start for free',
+    'nav.functies': 'Features', 'nav.prijzen': 'Pricing', 'nav.vragen': 'FAQ', 'nav.login': 'Sign in', 'voet.privacy': 'Privacy', 'voet.voorwaarden': 'Terms', 'nav.start': 'Start for free',
     'hero.eyebrow': 'Freezer · fridge · pantry', 'hero.title': 'Know what\'s in your freezer<span class="dot">.</span>',
     'hero.lead': 'Voorraad. keeps track of what you have at home, tells you what to use first and puts whatever is running low on your shopping list by itself. You waste less, and never buy things twice.',
     'hero.cta': 'Start for free', 'hero.more': 'How it works', 'hero.t1': 'No app store needed', 'hero.t2': 'iPhone, Android and computer', 'hero.t3': 'Together with your family',
@@ -470,6 +472,7 @@ function zetTaal(t, bewaar) {
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === t)));
   document.querySelectorAll('[data-shot]').forEach(img => { img.src = `img/${img.dataset.shot}-${t}.jpg`; });
   document.querySelectorAll('[data-app]').forEach(a => { a.href = appLink(a.dataset.app); });
+  document.querySelectorAll('[data-lees]').forEach(a => { const u = new URL(appLink()); u.searchParams.set('lees', a.dataset.lees); a.href = u.href; });
   toonPrijzen();
 }
 function appLink(start, hash) {

@@ -5,6 +5,7 @@ import { useStore } from '../../state/store.jsx';
 import { useUi } from '../../state/ui.jsx';
 import { Card, Button, Input, Select, Toggle, SectionTitle, Chip, ColorPicker } from '../../components/ui.jsx';
 import { TAB_OPTIONS } from '../meer/Admin.jsx';
+import { RIGHTS, RIGHT_GROUPS } from '../../lib/constants.js';
 import { userTone, USER_TONE_DOTS, USER_TONE_NAMES } from '../../lib/userColors.js';
 import { useAllUserData, refreshAllUserData } from './data.js';
 import { MessageComposer } from '../../components/Berichten.jsx';
@@ -242,16 +243,25 @@ export function BulkRights() {
                 <div>
                     <p className="text-sm font-semibold mb-2">2. Wat aanpassen?</p>
                     <div className="divide-y divide-stone-100 dark:divide-stone-800 rounded-xl border border-stone-200 dark:border-stone-700">
-                        {TAB_OPTIONS.map(([id, lbl]) => {
-                            const hidden = chosen.filter(u => (u.hiddenTabs || []).includes(id)).length;
-                            return (
-                                <div key={id} className="flex items-center gap-2 px-3 py-2">
-                                    <span className="flex-1 text-sm">{lbl}<span className="text-xs text-stone-400 ml-2">{chosen.length ? `nu verborgen bij ${hidden}/${chosen.length}` : ''}</span></span>
-                                    <Button size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => setTab(id, true)}>Verberg</Button>
-                                    <Button size="sm" variant="soft" disabled={!chosen.length || busy} onClick={() => setTab(id, false)}>Toon</Button>
+                        {RIGHT_GROUPS.map(gr => (
+                            <React.Fragment key={gr}>
+                                <div className="flex items-center gap-2 px-3 py-2 bg-stone-50 dark:bg-stone-800/50">
+                                    <span className="flex-1 text-xs font-bold uppercase tracking-wide text-stone-500">{gr}</span>
+                                    <button type="button" disabled={!chosen.length || busy} onClick={() => apply(u => ({ hiddenTabs: [...new Set([...(u.hiddenTabs || []), ...RIGHTS.filter(r => r.group === gr).map(r => r.id)])] }), gr + ' uit')} className="text-xs font-semibold text-stone-500 disabled:opacity-40">Groep uit</button>
+                                    <button type="button" disabled={!chosen.length || busy} onClick={() => apply(u => ({ hiddenTabs: (u.hiddenTabs || []).filter(x => !RIGHTS.some(r => r.group === gr && r.id === x)) }), gr + ' aan')} className="text-xs font-semibold text-teal-700 disabled:opacity-40">Groep aan</button>
                                 </div>
-                            );
-                        })}
+                                {RIGHTS.filter(r => r.group === gr).map(({ id, label: lbl }) => {
+                                    const hidden = chosen.filter(u => (u.hiddenTabs || []).includes(id)).length;
+                                    return (
+                                        <div key={id} className="flex items-center gap-2 px-3 py-2">
+                                            <span className="flex-1 text-sm">{lbl}<span className="text-xs text-stone-400 ml-2">{chosen.length ? `nu uit bij ${hidden}/${chosen.length}` : ''}</span></span>
+                                            <Button size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => setTab(id, true)}>Uit</Button>
+                                            <Button size="sm" variant="soft" disabled={!chosen.length || busy} onClick={() => setTab(id, false)}>Aan</Button>
+                                        </div>
+                                    );
+                                })}
+                            </React.Fragment>
+                        ))}
                         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                             <span className="flex-1 text-sm">Taal</span>
                             {TALEN.map(x => <Button key={x.id} size="sm" variant="secondary" disabled={!chosen.length || busy} onClick={() => apply(() => ({ taal: x.id }), 'Taal ' + x.naam)}>{x.vlag} {x.id.toUpperCase()}</Button>)}

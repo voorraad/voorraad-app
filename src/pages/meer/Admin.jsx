@@ -9,6 +9,8 @@ import { TYPES, TOUR_COLORS, TOUR_TONE, DEFAULT_TOUR_STEPS, TOUR_VERSION, RIGHTS
 const TOUR_PAGES = [['', 'Geen'], ['voorraad/vriezer', 'Vriezer'], ['voorraad/frig', 'Frigo'], ['voorraad/voorraad', 'Stock'], ['lijst', 'Boodschappen'], ['menu/week', 'Weekmenu'], ['menu/recepten', 'Recepten'], ['meer', 'Instellingen']];
 import { TALEN } from '../../lib/i18n.js';
 import { tabAan, tabPatch } from '../../lib/tabs.js';
+import { RechtenKiezer } from '../../components/RechtenKiezer.jsx';
+import { pakketVan } from '../../lib/pakketten.js';
 import { cx, formatDateTime, gezienOp, sortLocaties, byName, emojiFor, formatAantal, smartMatch, tourKey } from '../../lib/utils.js';
 
 export const TAB_OPTIONS = RIGHTS.map(r => [r.id, r.label]);
@@ -77,37 +79,16 @@ export function UserList({ extra, onNavigate, autoFocus, dashPath = 'meer/dashbo
 
 // Alle rechten/instellingen van één gebruiker.
 export function UserRights({ u }) {
-    const { user, actions } = useStore();
+    const { user, actions, globalSettings } = useStore();
     const hidden = u.hiddenTabs || [];
-    const setHidden = (list) => actions.setUserField(u.id, { hiddenTabs: list });
-    const toggle = (id, allowed) => setHidden(allowed ? hidden.filter(t => t !== id) : [...new Set([...hidden, id])]);
-    const preset = RIGHT_PRESETS.find(p => p.hidden.length === hidden.length && p.hidden.every(h => hidden.includes(h)));
+    const pk = pakketVan(u, globalSettings.pakketten);
     return (
         <div className="space-y-4">
             <div className="pt-3">
-                <p className="text-xs font-semibold text-stone-500 mb-1.5">Snel instellen</p>
-                <div className="grid grid-cols-3 gap-2">
-                    {RIGHT_PRESETS.map(p => (
-                        <button key={p.id} type="button" onClick={() => setHidden(p.hidden)}
-                            className={cx('h-14 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold', preset && preset.id === p.id ? 'border-teal-600 bg-teal-50 text-teal-800 dark:bg-teal-950/40 dark:text-teal-200' : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300')}>
-                            <Icon name={p.icon} size={17} />{p.label}
-                        </button>
-                    ))}
-                </div>
+                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-1">Rechten</p>
+                <p className="text-xs text-stone-500 mb-2">Zet hier elk onderdeel aan of uit voor deze gebruiker. Wat uit staat, is helemaal weg uit zijn app. Een recht met het label <b className="text-amber-700">pakket</b> staat aan, maar zit niet in zijn pakket ({pk.naam}); hij ziet het dan pas als hij een ander pakket kiest.</p>
+                <RechtenKiezer uit={hidden} onChange={list => actions.setUserField(u.id, { hiddenTabs: list })} pakketUit={pk.verborgen || []} pakketNaam={pk.naam} />
             </div>
-            {RIGHT_GROUPS.map(g => (
-                <div key={g}>
-                    <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">{g}</p>
-                    <div className="divide-y divide-stone-100 dark:divide-stone-800">
-                        {RIGHTS.filter(r => r.group === g).map(r => (
-                            <div key={r.id} className="flex items-center gap-3">
-                                <Icon name={r.icon} size={17} className={hidden.includes(r.id) ? 'text-stone-300' : 'text-teal-600'} />
-                                <div className="flex-1 min-w-0"><Toggle checked={!hidden.includes(r.id)} onChange={c => toggle(r.id, c)} label={r.label} description={r.desc} /></div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            ))}
             <div>
                 <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Taal</p>
                 <div className="flex items-center justify-between gap-3 py-2">

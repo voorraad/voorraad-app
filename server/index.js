@@ -11,9 +11,10 @@ import webpush from 'web-push';
 import { itemStatus, shortText } from './status.js';
 import { maakBetalen } from './betalen.js';
 import { haalRecept } from './recept.js';
+import { stuurTipsMails } from './mails.js';
 import { maakBackup, lijstBackups, leesBackup, ruimPrullenbakOp, bouwRapport, bouwPersoonlijk, mailer } from './extra.js';
 
-const VERSIE = '2.1.2';
+const VERSIE = '2.2.0';
 const DATA = process.env.DATA_DIR || '/data';
 const CFG = {
     serviceAccount: process.env.SERVICE_ACCOUNT || path.join(DATA, 'service-account.json'),
@@ -212,9 +213,10 @@ async function dailyMessages(uid, opts = {}) {
     if (p.menu || opts.alles) {
         const vandaag = d.menu.filter(x => x.dag === today()).map(x => x.naam);
         const ontdooien = d.menu.filter(x => x.dag === dateKey(addDays(1)) && x.type === 'vriezer').map(x => x.naam);
-        if (vandaag.length || ontdooien.length) msgs.push({
-            title: vandaag.length ? 'Vandaag op het menu' : 'Morgen op het menu',
-            body: [vandaag.length ? shortList(vandaag, 4) + '.' : '', ontdooien.length ? `Haal ${shortList(ontdooien, 3)} vandaag al uit de diepvries voor morgen.` : ''].filter(Boolean).join(' '),
+        const kok = (((users.get(uid) || {}).koks) || {})[today()] || ''; // "Wie kookt vanavond?"
+        if (vandaag.length || ontdooien.length || kok) msgs.push({
+            title: vandaag.length ? 'Vandaag op het menu' : kok ? `Vandaag kookt ${kok}` : 'Morgen op het menu',
+            body: [vandaag.length ? shortList(vandaag, 4) + '.' : '', vandaag.length && kok ? `${kok} kookt.` : '', ontdooien.length ? `Haal ${shortList(ontdooien, 3)} vandaag al uit de diepvries voor morgen.` : ''].filter(Boolean).join(' ') || 'Tik om het weekmenu te bekijken.',
             url: CFG.appUrl + '#/menu/week', tag: 'voorraad-menu'
         });
     }
@@ -499,6 +501,7 @@ setInterval(() => {
         state.backupDag = dag; saveState();
         doeBackup('nachtelijk').then(r => { state.laatsteBackupNaam = r.bestand; saveState(); }).catch(() => { });
     }
+    if (hm >= '11:00' && state.tipsDag !== dag) { state.tipsDag = dag; saveState(); stuurTipsMails({ db, users, mailer, log, appUrl: CFG.appUrl, sendToUser }).catch(e => log('Tipsmails mislukt', e.message)); }
     if (hm >= '10:00' && state.proefDag !== dag) { state.proefDag = dag; saveState(); betalen.proefHerinneringen(state, saveState).catch(e => log('Proefherinneringen mislukt', e.message)); }
     if (rapportCfg.actief && hm >= (rapportCfg.uur || '20:00') && state.rapportDag !== dag) {
         state.rapportDag = dag; saveState();

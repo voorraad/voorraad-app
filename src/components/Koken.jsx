@@ -68,7 +68,7 @@ export function RestjeSheet() {
     const [v, setV] = useState(null);
     const [busy, setBusy] = useState(false);
     if (!restje) return null;
-    const s = v || { naam: '', porties: 2, vriezerId: frigo ? frigo.id : '', ladeId: '', dagen: 3, foto: '' };
+    const s = v || { naam: (restje && restje.naam) || '', porties: 2, vriezerId: frigo ? frigo.id : '', ladeId: '', dagen: 3, foto: '' };
     const set = (p) => setV({ ...s, ...p });
     const loc = vriezers.find(x => x.id === s.vriezerId);
     const inVriezer = loc && loc.type === 'vriezer';
