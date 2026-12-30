@@ -5,7 +5,8 @@ import { cx, normalize } from '../lib/utils.js';
 
 // Eén duidelijke rechtenkiezer voor de beheerder: per gebruiker, per groep en per pakket.
 // uit = lijst met rechten die uit staan; pakketUit = rechten die het pakket van de gebruiker niet bevat.
-export function RechtenKiezer({ uit = [], onChange, pakketUit = [], pakketNaam = '', presets = true, aanWoord = 'Aan', uitWoord = 'Uit' }) {
+// extra = losse instellingen in dezelfde stijl en dezelfde kolommen: [{ id, titel, uitleg, teller, inhoud }]
+export function RechtenKiezer({ uit = [], onChange, pakketUit = [], pakketNaam = '', presets = true, aanWoord = 'Aan', uitWoord = 'Uit', extra = [] }) {
     const [q, setQ] = useState('');
     const [open, setOpen] = useState(() => new Set());
     const zoek = normalize(q.trim());
@@ -89,6 +90,22 @@ export function RechtenKiezer({ uit = [], onChange, pakketUit = [], pakketNaam =
                                 );
                             })}
                         </div>}
+                    </div>
+                );
+            })}
+            {extra.filter(x => !zoek || normalize(x.titel + ' ' + (x.uitleg || '') + ' ' + (x.zoek || '')).includes(zoek)).map(x => {
+                const isOpen = !!zoek || open.has(x.id);
+                return (
+                    <div key={x.id} className="break-inside-avoid mb-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 overflow-hidden">
+                        <button type="button" onClick={() => wissel(x.id)} aria-expanded={isOpen} className="w-full flex items-center gap-2 pl-3 pr-3 py-2.5 text-left">
+                            <Icon name={isOpen ? 'ChevronUp' : 'ChevronDown'} size={16} className="text-stone-400 flex-none" />
+                            <span className="flex-1 min-w-0">
+                                <span className="block text-sm font-bold text-stone-900 dark:text-white">{x.titel}</span>
+                                <span className="block text-xs text-stone-500 truncate">{x.uitleg}</span>
+                            </span>
+                            {x.teller && <span className="text-xs font-bold px-2 py-1 rounded-lg flex-none bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300">{x.teller}</span>}
+                        </button>
+                        {isOpen && <div className="border-t border-stone-100 dark:border-stone-800 px-3 py-1">{x.inhoud}</div>}
                     </div>
                 );
             })}

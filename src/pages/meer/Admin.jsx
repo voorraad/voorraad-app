@@ -82,54 +82,68 @@ export function UserRights({ u }) {
     const { user, actions, globalSettings } = useStore();
     const hidden = u.hiddenTabs || [];
     const pk = pakketVan(u, globalSettings.pakketten);
-    return (
-        <div className="space-y-4">
-            <div className="pt-3">
-                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-1">Rechten</p>
-                <p className="text-xs text-stone-500 mb-2">Zet hier elk onderdeel aan of uit voor deze gebruiker. Wat uit staat, is helemaal weg uit zijn app. Een recht met het label <b className="text-amber-700">pakket</b> staat aan, maar zit niet in zijn pakket ({pk.naam}); hij ziet het dan pas als hij een ander pakket kiest.</p>
-                <RechtenKiezer uit={hidden} onChange={list => actions.setUserField(u.id, { hiddenTabs: list })} pakketUit={pk.verborgen || []} pakketNaam={pk.naam} />
-            </div>
-            <div>
-                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Taal</p>
+    const zet = (patch) => actions.setUserField(u.id, patch);
+    const tabs = [...TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon, extra: t.extra })), { id: 'lijst', label: 'Boodschappen', icon: 'Cart' }];
+    const taal = TALEN.find(x => x.id === (u.taal || 'nl')) || TALEN[0];
+    const weergave = [!!u.showBalans, !!u.showHelpButton, !u.tourDisabled, u.notificationsEnabled !== false, !!u.darkMode];
+    const extra = [
+        {
+            id: '_taal', titel: 'Taal', uitleg: 'Taal van de app en of hij zelf mag kiezen', zoek: 'nederlands frans engels',
+            teller: <span className="inline-flex items-center gap-1">{taal.id.toUpperCase()}{u.taalVast && <Icon name="Lock" size={11} />}</span>,
+            inhoud: <>
                 <div className="flex items-center justify-between gap-3 py-2">
                     <div className="min-w-0">
                         <p className="text-sm font-medium">Taal van de app</p>
-                        <p className="text-xs text-stone-500">Wordt meteen toegepast op al de toestellen van deze gebruiker.</p>
+                        <p className="text-xs text-stone-500">Meteen op al zijn toestellen.</p>
                     </div>
-                    <Select className="h-9 w-40 text-sm" value={u.taal || 'nl'} onChange={e => actions.setUserField(u.id, { taal: e.target.value })}>
+                    <Select className="h-9 w-40 text-sm" value={u.taal || 'nl'} onChange={e => zet({ taal: e.target.value })}>
                         {TALEN.map(x => <option key={x.id} value={x.id}>{x.vlag} {x.naam}</option>)}
                     </Select>
                 </div>
-                <Toggle checked={!u.taalVast} onChange={c => actions.setUserField(u.id, { taalVast: !c })} label="Mag zelf een taal kiezen" description={u.taalVast ? 'Uit: de keuzelijst bij Instellingen is weg en de app blijft in de taal hierboven.' : 'De gebruiker kan wisselen bij Instellingen → Jouw app.'} />
-            </div>
-            <div>
-                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Tabbladen onderaan</p>
-                <p className="text-xs text-stone-500 mt-1">Welke tabbladen staan in de balk onderaan bij deze gebruiker? Wat uit staat, vindt hij nog in het menu linksboven. Wil je dat iets helemaal weg is, zet dan het recht uit.</p>
-                {[...TYPES.map(t => ({ id: t.id, label: t.label, icon: t.icon, extra: t.extra })), { id: 'lijst', label: 'Boodschappen', icon: 'Cart' }].map(t => (
+                <Toggle checked={!u.taalVast} onChange={c => zet({ taalVast: !c })} label="Mag zelf een taal kiezen" description={u.taalVast ? 'Uit: de app blijft in de taal hierboven.' : 'Kan wisselen bij Instellingen → Jouw app.'} />
+            </>
+        },
+        {
+            id: '_tabs', titel: 'Tabbladen onderaan', uitleg: 'Wat in de balk onderaan staat; de rest blijft in het menu', zoek: 'balk vriezer frigo stock',
+            teller: <span className="inline-flex items-center gap-1">{tabs.filter(t => tabAan(u, t.id)).length}/{tabs.length}{u.tabsVast && <Icon name="Lock" size={11} />}</span>,
+            inhoud: <>
+                {tabs.map(t => (
                     <div key={t.id} className="flex items-center gap-3">
-                        <Icon name={t.icon} size={18} className="text-stone-400 flex-shrink-0" />
-                        <div className="flex-1 min-w-0"><Toggle checked={tabAan(u, t.id)} onChange={c => actions.setUserField(u.id, tabPatch(u, t.id, c))}
-                            label={t.label} description={t.extra ? 'Enkel als de gebruiker deze soort aanzette' : undefined} /></div>
+                        <Icon name={t.icon} size={17} className="text-stone-400 flex-shrink-0" />
+                        <div className="flex-1 min-w-0"><Toggle checked={tabAan(u, t.id)} onChange={c => zet(tabPatch(u, t.id, c))} label={t.label} description={t.extra ? 'Enkel als hij deze soort aanzette' : undefined} /></div>
                     </div>
                 ))}
-                <div className="mt-1 rounded-xl bg-purple-50 dark:bg-purple-950/30 px-3">
-                    <Toggle checked={!u.tabsVast} onChange={c => actions.setUserField(u.id, { tabsVast: !c })} label="Mag de tabbladen zelf aanpassen"
-                        description={u.tabsVast ? 'Uit: de gebruiker ziet bij Instellingen "Ingesteld door de beheerder" en kan niets wijzigen.' : 'De gebruiker kan dit ook zelf wijzigen bij Instellingen → Tabbladen onderaan.'} />
+                <div className="my-1 rounded-xl bg-purple-50 dark:bg-purple-950/30 px-3">
+                    <Toggle checked={!u.tabsVast} onChange={c => zet({ tabsVast: !c })} label="Mag de tabbladen zelf aanpassen"
+                        description={u.tabsVast ? 'Uit: hij ziet "Ingesteld door de beheerder".' : 'Kan dit zelf wijzigen bij Instellingen.'} />
                 </div>
-            </div>
-            <div>
-                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Weergave & account</p>
-                <Toggle checked={!!u.showBalans} onChange={c => actions.setUserField(u.id, { showBalans: c })} label="Controle-modus aan" />
-                <Toggle checked={!!u.showHelpButton} onChange={c => actions.setUserField(u.id, { showHelpButton: c })} label="Hulpknop tonen" description="Toont een ?-knop bovenaan om de rondleiding te openen" />
-                <Toggle checked={!!u.tourDisabled} onChange={c => actions.setUserField(u.id, { tourDisabled: c })} label="Rondleiding uitschakelen" />
-                <Toggle checked={u.notificationsEnabled !== false} onChange={c => actions.setUserField(u.id, { notificationsEnabled: c })} label="Meldingen toestaan" />
-                <Toggle checked={!!u.darkMode} onChange={c => actions.setUserField(u.id, { darkMode: c })} label="Donker thema" />
-                {u.id !== user.uid && <Toggle checked={!!u.disabled} onChange={c => actions.setUserField(u.id, { disabled: c })} label="Account blokkeren" description="De gebruiker kan de app niet meer gebruiken" />}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-                <Button size="sm" variant="ghost" icon="Help" onClick={() => { actions.setUserField(u.id, { hasSeenTutorial: false, tourDisabled: false }); actions.notify('Rondleiding staat klaar'); }}>Toon tour opnieuw</Button>
-                <p className="text-[11px] font-mono text-stone-400 truncate">{u.id}</p>
-            </div>
+            </>
+        },
+        {
+            id: '_weergave', titel: 'Weergave & rondleiding', uitleg: 'Controle-modus, hulpknop, rondleiding, meldingen, donker thema', zoek: 'tour thema',
+            teller: `${weergave.filter(Boolean).length}/${weergave.length}`,
+            inhoud: <>
+                <Toggle checked={!!u.showBalans} onChange={c => zet({ showBalans: c })} label="Controle-modus aan" />
+                <Toggle checked={!!u.showHelpButton} onChange={c => zet({ showHelpButton: c })} label="Hulpknop tonen" description="Een ?-knop bovenaan om de rondleiding te openen" />
+                <Toggle checked={!u.tourDisabled} onChange={c => zet({ tourDisabled: !c })} label="Rondleiding tonen" />
+                <Toggle checked={u.notificationsEnabled !== false} onChange={c => zet({ notificationsEnabled: c })} label="Meldingen toestaan" />
+                <Toggle checked={!!u.darkMode} onChange={c => zet({ darkMode: c })} label="Donker thema" />
+                <Button size="sm" variant="ghost" icon="Help" className="my-1" onClick={() => { zet({ hasSeenTutorial: false, tourDisabled: false }); actions.notify('Rondleiding staat klaar'); }}>Toon tour opnieuw</Button>
+            </>
+        },
+        ...(u.id !== user.uid ? [{
+            id: '_account', titel: 'Account', uitleg: 'Blokkeren en de gebruikers-ID', zoek: 'blokkeren geblokkeerd id',
+            teller: u.disabled ? <span className="text-red-600">geblokkeerd</span> : 'actief',
+            inhoud: <>
+                <Toggle checked={!!u.disabled} onChange={c => zet({ disabled: c })} label="Account blokkeren" description="De gebruiker kan de app niet meer gebruiken" />
+                <p className="text-[11px] font-mono text-stone-400 break-all pb-2">{u.id}</p>
+            </>
+        }] : [])
+    ];
+    return (
+        <div className="pt-3">
+            <p className="text-xs text-stone-500 mb-2">Alles voor deze gebruiker op één plek. Klik op een groep om ze open te klappen. Wat uit staat, is helemaal weg uit zijn app. Een recht met het label <b className="text-amber-700">pakket</b> staat aan, maar zit niet in zijn pakket ({pk.naam}).</p>
+            <RechtenKiezer uit={hidden} onChange={list => zet({ hiddenTabs: list })} pakketUit={pk.verborgen || []} pakketNaam={pk.naam} extra={extra} />
         </div>
     );
 }
