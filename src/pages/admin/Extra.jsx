@@ -338,7 +338,7 @@ export function BackupAll() {
 
 // ================= Notitie per gebruiker =================
 // Opgeslagen in adminNotes/{uid}: alleen leesbaar voor admins (zie firestore-beheer.rules).
-export function AdminNote({ uid }) {
+export function AdminNote({ uid, naast }) {
     const { user } = useStore();
     const [note, setNote] = useState(null);
     const [draft, setDraft] = useState('');
@@ -350,9 +350,9 @@ export function AdminNote({ uid }) {
     const dirty = note && draft !== (note.text || '');
     const save = () => db.collection('adminNotes').doc(uid).set({ text: draft, updatedAt: new Date(), updatedBy: user.email || '' }, { merge: true }).catch(() => setErr(true));
     return (
-        <div className="mt-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50 p-3">
+        <div className={cx('rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50 p-3', naast ? 'h-full flex flex-col' : 'mt-4')}>
             <p className="text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1.5 mb-1.5"><Icon name="Lock" size={12} />Notitie (alleen voor beheerders)</p>
-            <Textarea rows={2} value={draft} onChange={e => setDraft(e.target.value)} onBlur={() => dirty && save()} placeholder="Bv. Mama, gebruikt vooral de vriezer in de garage" className="bg-white/80" />
+            <Textarea rows={naast ? 4 : 2} value={draft} onChange={e => setDraft(e.target.value)} onBlur={() => dirty && save()} placeholder="Bv. Mama, gebruikt vooral de vriezer in de garage" className={cx('bg-white/80', naast && 'flex-1')} />
             <div className="flex items-center gap-2 mt-1.5 text-[11px] text-stone-500">
                 {err ? <span className="text-red-600">Kon de notitie niet opslaan: Firestore-regel voor adminNotes ontbreekt.</span>
                     : dirty ? <Button size="sm" variant="soft" icon="Check" onClick={save}>Opslaan</Button>

@@ -504,9 +504,14 @@ function AdminUser() {
                             </button>
                         ))}
                 </div>
-                <div className="mt-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5"><UserPakket u={u} /></div>
-                <AdminNote uid={ownerId} />
-                <HolidayMode u={u} />
+                {/* Op een breed scherm naast elkaar: links pakket en vakantiemodus, rechts de notitie */}
+                <div className="mt-4 grid gap-3 lg:grid-cols-2 items-stretch">
+                    <div className="flex flex-col gap-3">
+                        <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5"><UserPakket u={u} /></div>
+                        <HolidayMode u={u} naast />
+                    </div>
+                    <AdminNote uid={ownerId} naast />
+                </div>
                 <button type="button" onClick={() => to('berichten')} className="mt-3 w-full h-11 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-200 text-sm font-semibold flex items-center justify-center gap-2">
                     <Icon name="Message" size={17} />Bericht sturen{unread > 0 && <span className="text-xs font-bold bg-amber-500 text-white rounded-full px-2 py-0.5">{unread} ongelezen</span>}
                 </button>

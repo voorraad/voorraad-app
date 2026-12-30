@@ -49,12 +49,12 @@ export function OnlineNow() {
 
 // ================= 15. Vakantiemodus =================
 export const onHoliday = (u) => !!(u && u.vakantieTot && u.vakantieTot >= todayKey());
-export function HolidayMode({ u }) {
+export function HolidayMode({ u, naast }) {
     const { actions } = useStore();
     const [date, setDate] = useState(u.vakantieTot || dateKey(addDays(new Date(), 14)));
     const on = onHoliday(u);
     return (
-        <div className="rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900/50 p-3 mt-3">
+        <div className={cx('rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900/50 p-3', !naast && 'mt-3')}>
             <p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="Sun" size={16} className="text-sky-600" />Vakantiemodus {on && <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-sky-600 text-white">aan tot {formatDate(u.vakantieTot)}</span>}</p>
             <p className="text-xs text-stone-500 mt-0.5">Geen meldingen en geen "eerst opmaken"-waarschuwingen tot en met deze datum.</p>
             <div className="flex flex-wrap gap-2 mt-2">
