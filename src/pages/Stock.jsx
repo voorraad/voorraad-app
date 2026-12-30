@@ -36,8 +36,15 @@ export default function Stock({ type: typeProp, embedded } = {}) {
     useEffect(() => { localStorage.setItem(GROUP_KEY, group); }, [group]);
     useEffect(() => { localStorage.setItem('voorraad_weergave', view); }, [view]);
 
-    const groups = useMemo(() => [...new Set(['Thuis', ...vriezers.map(v => v.locatieGroep || 'Thuis')])], [vriezers]);
-    useEffect(() => { if (!groups.includes(group)) setGroup('Thuis'); }, [groups.join('|')]);
+    // Plaatsen (Thuis, Kelder, vakantiehuis…) met minstens één locatie van deze soort. Een lege plaats, ook Thuis, verdwijnt.
+    // Heeft deze soort nog geen enkele locatie, dan blijft Thuis staan, zodat je er een kan aanmaken.
+    const groups = useMemo(() => {
+        const g = [...new Set(vriezers.filter(v => v.type === type && !((v.naam || '').toLowerCase() === 'ongesorteerd' && !items.some(i => i.vriezerId === v.id)))
+            .map(v => v.locatieGroep || 'Thuis'))];
+        g.sort((a, b) => (a === 'Thuis' ? -1 : b === 'Thuis' ? 1 : a.localeCompare(b)));
+        return g.length ? g : ['Thuis'];
+    }, [vriezers, items, type]);
+    useEffect(() => { if (!groups.includes(group)) setGroup(groups[0]); }, [groups.join('|')]);
 
     const locs = useMemo(() => sortLocaties(vriezers.filter(v => v.type === type && (v.locatieGroep || 'Thuis') === group
         // de automatische "Ongesorteerd"-locatie (van snelle invoer) enkel tonen als er iets in zit
@@ -130,7 +137,7 @@ export default function Stock({ type: typeProp, embedded } = {}) {
 
             {(groups.length > 1) && (
                 <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
-                    {groups.map(g => <Chip key={g} active={g === group} onClick={() => setGroup(g)}><Icon name="Home" size={14} />{g}</Chip>)}
+                    {groups.map(g => <Chip key={g} active={g === group} onClick={() => setGroup(g)}><Icon name="Home" size={14} />{g === 'Thuis' ? T("Thuis") : g}</Chip>)}
                     <Chip onClick={addGroup} className="border-dashed"><Icon name="Plus" size={14} />{T("Plaats")}</Chip>
                 </div>
             )}
