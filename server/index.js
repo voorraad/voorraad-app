@@ -13,7 +13,7 @@ import { maakBetalen } from './betalen.js';
 import { haalRecept } from './recept.js';
 import { maakBackup, lijstBackups, leesBackup, ruimPrullenbakOp, bouwRapport, bouwPersoonlijk, mailer } from './extra.js';
 
-const VERSIE = '2.1.1';
+const VERSIE = '2.1.2';
 const DATA = process.env.DATA_DIR || '/data';
 const CFG = {
     serviceAccount: process.env.SERVICE_ACCOUNT || path.join(DATA, 'service-account.json'),
