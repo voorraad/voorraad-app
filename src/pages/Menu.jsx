@@ -6,6 +6,7 @@ import { Card, Button, Segmented, Sheet, Field, Input, Select, Textarea, EmptySt
 import { CATEGORIEEN_RECEPT, EENHEDEN_RECEPT } from '../lib/constants.js';
 import { WatKanIkKoken, useKookIdeeen } from '../components/Koken.jsx';
 import { serverApi } from '../lib/serverApi.js';
+import { useSchermAan, schermAanMogelijk } from '../lib/schermAan.js';
 import { cx, mondayOf, addDays, dateKey, todayKey, weekdayLabel, emojiFor, formatAantal, isMenuEntry, ingredientMatches, num, round2, byName, smartMatch } from '../lib/utils.js';
 import { t as T, locale } from '../lib/i18n.js';
 
@@ -183,12 +184,14 @@ function RecipeView({ recipe, onClose, onEdit }) {
     const { confirm } = useUi();
     const [persons, setPersons] = useState(null);
     const [planning, setPlanning] = useState(false);
+    const [schermAan, setSchermAan] = useSchermAan();
+    useEffect(() => { if (!recipe) setSchermAan(false); }, [recipe]);
     if (!recipe) return null;
     const p = persons || recipe.personen || 4;
     const ratio = p / (recipe.personen || 4);
     const ing = (recipe.ingredienten || []).filter(i => i.naam).map(i => ({ ...i, inHuis: items.find(it => ingredientMatches(it.naam, i.naam)) }));
     const missing = ing.filter(i => !i.inHuis && !shopping.some(s => !s.checked && ingredientMatches(s.naam, i.naam)));
-    const close = () => { setPersons(null); setPlanning(false); onClose(); };
+    const close = () => { setPersons(null); setPlanning(false); setSchermAan(false); onClose(); };
     const addMissing = async () => {
         for (const i of missing) await actions.addShopping({ naam: i.naam, aantal: i.aantal ? round2(num(i.aantal) * ratio) || 1 : 1, eenheid: i.eenheid === 'naar smaak' ? 'stuks' : i.eenheid });
         actions.notify(T("{0} ingrediënten op je lijstje gezet", missing.length));
@@ -196,6 +199,14 @@ function RecipeView({ recipe, onClose, onEdit }) {
     return (
         <Sheet open onClose={close} size="lg" title={recipe.naam} subtitle={T(recipe.categorie)}>
             {recipe.fotoUrl && <div className="-mx-5 -mt-1 mb-4 h-48 sm:h-60 bg-cover bg-center" style={{ backgroundImage: `url("${recipe.fotoUrl.replace(/"/g, '')}")` }} />}
+            <button type="button" aria-pressed={schermAan}
+                onClick={() => schermAanMogelijk() ? setSchermAan(v => !v) : actions.notify(T("Je toestel of browser kan het scherm niet aan houden. Op iPhone werkt het vanaf iOS 16.4; zet eventueel de automatische vergrendeling even langer."), 'error')}
+                className={cx('w-full mb-3 h-12 px-4 rounded-2xl flex items-center gap-3 text-left font-semibold transition-colors',
+                    schermAan ? 'bg-amber-400 text-stone-900 shadow-sm' : 'bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-100')}>
+                <Icon name="Sun" size={20} />
+                <span className="flex-1">{schermAan ? T("Scherm blijft aan") : T("Scherm aan laten tijdens het koken")}</span>
+                <span className={cx('text-xs font-bold px-2 py-0.5 rounded-full', schermAan ? 'bg-stone-900/15' : 'bg-amber-200/70 dark:bg-amber-900/60')}>{schermAan ? T("AAN") : T("UIT")}</span>
+            </button>
             <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60">
                 <span className="font-semibold">{T("Personen")}</span>
                 <Stepper value={p} onChange={v => setPersons(Math.max(1, Math.round(num(v, 1))))} min={1} step={1} size="sm" className="w-32" />
