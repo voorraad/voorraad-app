@@ -551,7 +551,7 @@ function AdminUser() {
                     {sub === 'rondleiding' && <UserRondleiding u={u} />}
                     {sub === 'etiketten' && <LabelPicker />}
                     {sub === 'kopieer' && <CopyLocation />}
-                    {sub === 'rechten' && <Card className="px-4 pb-4 max-w-2xl"><UserRights u={u} /></Card>}
+                    {sub === 'rechten' && <Card className="px-4 pb-4"><UserRights u={u} /></Card>}
                     {sub === 'delen' && <SharesAndExport u={u} />}
                 </div>
             )}
