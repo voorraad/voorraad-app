@@ -293,6 +293,16 @@ function ItemFormInner({ form, close }) {
                     </div>
                 </Field>
 
+                {!editing && (
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-sm font-medium">{T("Als aparte producten opslaan")}</p>
+                            <p className="text-xs text-stone-500">{T("Bv. 4 porties soep die je los wil kunnen gebruiken")}</p>
+                        </div>
+                        <Stepper value={v.times} onChange={t => set({ times: t })} min={1} max={50} step={1} className="w-36 flex-shrink-0" />
+                    </div>
+                )}
+
                 <button type="button" onClick={() => setShowMore(s => !s)} className="w-full flex items-center justify-between py-2 text-sm font-semibold text-teal-700 dark:text-teal-300">
                     {T("Meer opties")} <Icon name={showMore ? 'ChevronUp' : 'ChevronDown'} size={18} />
                 </button>
@@ -329,11 +339,6 @@ function ItemFormInner({ form, close }) {
                                     <optgroup label={T("Deze week")}>{weekOptions.filter(o => o.w === 0).map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</optgroup>
                                     <optgroup label={T("Volgende week")}>{weekOptions.filter(o => o.w === 1).map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</optgroup>
                                 </Select>
-                            </Field>
-                        )}
-                        {!editing && (
-                            <Field group label={T("Als aparte producten opslaan")} hint={T("Bv. 4 porties soep die je los wil kunnen gebruiken")}>
-                                <Stepper value={v.times} onChange={t => set({ times: t })} min={1} max={50} step={1} className="w-40" />
                             </Field>
                         )}
                     </div>
