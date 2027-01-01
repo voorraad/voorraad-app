@@ -1,5 +1,10 @@
 // Vertalingen: Nederlandse tekst → en. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+    "Alle locaties, ook nieuwe": "All locations, including new ones",
+    "Enkel deze:": "Only these:",
+    "Je krijgt een melding bij elke wijziging in je eigen en gedeelde voorraden, ook in locaties die iemand later maakt.": "You get a notification for every change in your own and shared stocks, also in locations someone creates later.",
+    "Kies minstens één locatie, of kies Alle locaties.": "Pick at least one location, or pick All locations.",
+    "Als iemand anders iets toevoegt, opmaakt, aanpast of verwijdert in alle locaties of in de locaties die je kiest.": "When someone else adds, uses up, changes or removes something in all locations or in the locations you choose.",
     "Allergie-waarschuwingen nu ook bij recepten en in het weekmenu. De app herkent allergenen vanzelf uit de ingrediënten.": "Allergy warnings now also on recipes and in the weekly menu. The app recognises allergens from the ingredients.",
     "Samen een voorraad? Dan zien jullie elkaars allergieën en krijg je een melding als iemand iets toevoegt dat niet voor jou is.": "Sharing a stock? You then see each other's allergies and get a notification when someone adds something that isn't for you.",
     "Kies je eigen accentkleur bij Instellingen.": "Pick your own accent colour in Settings.",

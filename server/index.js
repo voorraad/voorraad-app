@@ -16,7 +16,7 @@ import { stuurMailing } from './mailing.js';
 import { allergenenVanRecept, mensenVanOwner, NAMEN as ALLERGEEN_NAMEN } from './allergie.js';
 import { maakBackup, lijstBackups, leesBackup, ruimPrullenbakOp, bouwRapport, bouwPersoonlijk, mailer } from './extra.js';
 
-const VERSIE = '2.3.0';
+const VERSIE = '2.3.1';
 const DATA = process.env.DATA_DIR || '/data';
 const CFG = {
     serviceAccount: process.env.SERVICE_ACCOUNT || path.join(DATA, 'service-account.json'),
@@ -99,7 +99,7 @@ let betalen; // zie onder (maakBetalen)
 
 // ---------- Meldingvoorkeuren per gebruiker (users/{uid}.meldingen) ----------
 // Zelfde standaarden als in de app (src/lib/meldingen.js).
-const STANDAARD = { tijd: '', verlopen: true, bijna: true, lang: true, menu: true, lijst: false, lijstDag: 6, week: false, uitnodiging: true, bericht: true, wijziging: false, winkel: true, allergie: true, locaties: [], activiteit: false, activiteitVan: [], mail: false, mailUur: '20:00' };
+const STANDAARD = { tijd: '', verlopen: true, bijna: true, lang: true, menu: true, lijst: false, lijstDag: 6, week: false, uitnodiging: true, bericht: true, wijziging: false, winkel: true, allergie: true, alleLocaties: false, locaties: [], activiteit: false, activiteitVan: [], mail: false, mailUur: '20:00' };
 // Pakketten (settings/pakketten): zitten meldingen / dagrapport in het pakket van deze gebruiker?
 let pakketDoc = {};
 db.collection('settings').doc('pakketten').onSnapshot(d => { pakketDoc = d.exists ? d.data() : {}; }, () => { });
@@ -387,7 +387,7 @@ db.collection('logs').where('timestamp', '>', started).onSnapshot(s => {
         for (const uid of wie) {
             if (uid === l.actorId || !subUids.has(uid)) continue;
             const p = prefsOf(users.get(uid));
-            if (!p.wijziging || !(p.locaties || []).includes(l.locId)) continue;
+            if (!p.wijziging || !(p.alleLocaties || (p.locaties || []).includes(l.locId))) continue;
             const key = uid + '|' + l.locId;
             if (!bundels.has(key)) bundels.set(key, { list: [], timer: setTimeout(() => stuurBundel(key).catch(e => log('Wijziging-melding mislukt', e.message)), 90000) });
             bundels.get(key).list.push(l);
