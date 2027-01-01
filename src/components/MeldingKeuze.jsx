@@ -122,6 +122,10 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
                                                         })}
                                                     </div>}
                                         {!p.alleLocaties && locs && locs.length > 0 && !(p.locaties || []).length && <p className="text-xs text-amber-600 mt-1">{T("Kies minstens één locatie, of kies Alle locaties.")}</p>}
+                                        {isBeheerder && !admin && <div className="mt-2 rounded-xl bg-teal-50 dark:bg-teal-950/40 px-3 py-2 text-xs text-teal-900 dark:text-teal-100">
+                                            Dit gaat over je eigen voorraad en voorraden die met jou gedeeld zijn. Wat <b>alle andere gebruikers</b> in hun eigen voorraad doen, krijg je met "Alles wat gebruikers doen" hieronder, bij Beheer.
+                                            {!p.activiteit && <button type="button" onClick={() => save({ activiteit: true })} className="block mt-1 font-semibold underline">Zet het nu aan</button>}
+                                        </div>}
                                     </div>
                                 )}
                             </div>
