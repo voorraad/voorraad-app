@@ -28,6 +28,7 @@ import Shopping from './Shopping.jsx';
 import { Week, Recipes } from './Menu.jsx';
 import { UrgentList } from '../components/Urgent.jsx';
 import { exportCSV, exportPDF, exportBackup } from '../lib/exporters.js';
+import { RechtenVergelijken } from './admin/Vergelijken.jsx';
 import { APP_VERSION, TYPES, DOT } from '../lib/constants.js';
 import { cx, formatDateTime, toDate, gezienOp, itemStatus, isMenuEntry, smartMatch, statusText, STATUS_TONE, emojiFor, formatAantal, URGENCY, euro } from '../lib/utils.js';
 
@@ -329,6 +330,7 @@ function Kpi({ label, value, icon, tone, onClick }) {
 const APP_SUBS = [
     { id: 'algemeen', label: 'Algemeen', icon: 'Settings' },
     { id: 'gebruikers', label: 'Gebruikers', icon: 'Users' },
+    { id: 'vergelijken', label: 'Rechten vergelijken', icon: 'Lock' },
     { id: 'pakketten', label: 'Pakketten', icon: 'Star' },
     { id: 'gegevens', label: 'Gegevens', icon: 'Download' },
     { id: 'server', label: 'Server & meldingen', icon: 'Bell' },
@@ -375,6 +377,7 @@ function AppSettings() {
             {sub === 'gegevens' && <div className="grid gap-6 lg:grid-cols-2 items-start"><div className="space-y-6"><BackupAll /><RestoreUser /></div><SharedBarcodes /></div>}
             {sub === 'server' && <ServerPanel />}
             {sub === 'pakketten' && <PakkettenBeheer />}
+            {sub === 'vergelijken' && <RechtenVergelijken />}
             {sub === 'rondleiding' && <section><SectionTitle>Stappen van de rondleiding</SectionTitle><TourEditor /></section>}
         </div>
     );

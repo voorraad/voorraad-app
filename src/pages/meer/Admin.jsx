@@ -142,6 +142,7 @@ export function UserRights({ u }) {
     ];
     return (
         <div className="pt-3">
+            {u.id !== user.uid && <a href={`#/admin/app/vergelijken/${u.id},${user.uid}`} className="float-right ml-3 mb-1 h-8 px-3 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300 inline-flex items-center gap-1.5"><Icon name="Users" size={14} />Vergelijk met anderen</a>}
             <p className="text-xs text-stone-500 mb-2">Alles voor deze gebruiker op één plek. Klik op een groep om ze open te klappen. Wat uit staat, is helemaal weg uit zijn app. Een recht met het label <b className="text-amber-700">pakket</b> staat aan, maar zit niet in zijn pakket ({pk.naam}).</p>
             <RechtenKiezer uit={hidden} onChange={list => zet({ hiddenTabs: list })} pakketUit={pk.verborgen || []} pakketNaam={pk.naam} extra={extra} />
         </div>
