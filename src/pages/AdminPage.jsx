@@ -29,6 +29,7 @@ import { Week, Recipes } from './Menu.jsx';
 import { UrgentList } from '../components/Urgent.jsx';
 import { exportCSV, exportPDF, exportBackup } from '../lib/exporters.js';
 import { RechtenVergelijken } from './admin/Vergelijken.jsx';
+import { MailSturen } from './admin/MailSturen.jsx';
 import { APP_VERSION, TYPES, DOT } from '../lib/constants.js';
 import { cx, formatDateTime, toDate, gezienOp, itemStatus, isMenuEntry, smartMatch, statusText, STATUS_TONE, emojiFor, formatAantal, URGENCY, euro } from '../lib/utils.js';
 
@@ -332,6 +333,7 @@ const APP_SUBS = [
     { id: 'gebruikers', label: 'Gebruikers', icon: 'Users' },
     { id: 'vergelijken', label: 'Rechten vergelijken', icon: 'Lock' },
     { id: 'pakketten', label: 'Pakketten', icon: 'Star' },
+    { id: 'mail', label: 'Mail sturen', icon: 'Mail' },
     { id: 'gegevens', label: 'Gegevens', icon: 'Download' },
     { id: 'server', label: 'Server & meldingen', icon: 'Bell' },
     { id: 'rondleiding', label: 'Rondleiding', icon: 'Help' }
@@ -378,6 +380,7 @@ function AppSettings() {
             {sub === 'server' && <ServerPanel />}
             {sub === 'pakketten' && <PakkettenBeheer />}
             {sub === 'vergelijken' && <RechtenVergelijken />}
+            {sub === 'mail' && <MailSturen />}
             {sub === 'rondleiding' && <section><SectionTitle>Stappen van de rondleiding</SectionTitle><TourEditor /></section>}
         </div>
     );

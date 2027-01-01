@@ -94,6 +94,7 @@
     seed();
 
     // ---------- Schrijven ----------
+    const DEL = { __del: true };
     const applySentinels = (oldV, newV) => {
         if (newV === SV_TS) return new Date();
         if (newV && newV.__inc !== undefined) return (typeof oldV === 'number' ? oldV : 0) + newV.__inc;
@@ -102,6 +103,7 @@
     const deepMerge = (target, src) => {
         const out = { ...(target || {}) };
         for (const [k, v] of Object.entries(src)) {
+            if (v === DEL) { delete out[k]; continue; }
             if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && !(v instanceof Ts) && v !== SV_TS && v.__inc === undefined) out[k] = deepMerge(out[k], v);
             else out[k] = applySentinels(out[k], v);
         }
@@ -197,7 +199,7 @@
     };
 
     const firestore = () => firestoreInstance;
-    firestore.FieldValue = { serverTimestamp: () => SV_TS, increment: (n) => ({ __inc: n }) };
+    firestore.FieldValue = { serverTimestamp: () => SV_TS, increment: (n) => ({ __inc: n }), delete: () => DEL };
     const auth = () => authInstance;
     auth.GoogleAuthProvider = function () { };
     auth.OAuthProvider = function () { };

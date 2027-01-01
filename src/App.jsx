@@ -12,6 +12,7 @@ import { UrgentSheet } from './components/Urgent.jsx';
 import { RestjeSheet } from './components/Koken.jsx';
 import { BatchSheet, MelkSheet } from './components/Extras.jsx';
 import { JuridischeLinks } from './pages/meer/Juridisch.jsx';
+import { zetAccent } from './lib/accent.js';
 import { GedeeldRecept } from './components/Koken15.jsx';
 import { tabAan } from './lib/tabs.js';
 import ItemForm from './components/ItemForm.jsx';
@@ -34,7 +35,7 @@ import { cx, itemStatus, todayKey, tourKey } from './lib/utils.js';
 const OPENED_WITHOUT_PAGE = !(window.location.hash || '').replace(/^#\/?/, '');
 
 export default function App() {
-    const { authState, user, me, isAdmin, globalSettings, toast, setToast } = useStore();
+    const { authState, user, me, meLoaded, isAdmin, globalSettings, toast, setToast } = useStore();
     const { route, go } = useUi();
     const redirected = useRef(false);
     useEffect(() => {
@@ -47,6 +48,8 @@ export default function App() {
         if (authState !== 'in') return;
         try { const l = new URLSearchParams(location.search).get('lees'); if (l === 'privacy' || l === 'voorwaarden') go(l === 'privacy' ? 'meer/privacyverklaring' : 'meer/voorwaarden'); } catch (e) { }
     }, [authState]);
+    // Eigen accentkleur
+    useEffect(() => { if (meLoaded) zetAccent(me.accent || 'teal'); }, [me.accent, meLoaded]);
     useEffect(() => {
         if (me.darkMode === undefined) return;
         document.documentElement.classList.toggle('dark', !!me.darkMode);

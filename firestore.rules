@@ -92,6 +92,10 @@ service cloud.firestore {
       return !changed(['vriendBeloond', 'vriendenBetaald', 'gratisMaanden', 'vriendenAangemeld'])
         && (!changed(['aangebrachtDoor']) || (resource.data.get('aangebrachtDoor', null) == null && request.resource.data.aangebrachtDoor != me()));
     }
+    // Accentkleur: vastgezet door de beheerder, dan kan de gebruiker ze niet wijzigen
+    function accentOk() {
+      return !changed(['accentVast']) && (!changed(['accent']) || resource.data.get('accentVast', false) != true);
+    }
     function tabsOk() {
       return !changed(['tabsVast']) && !(resource.data.get('tabsVast', false) == true && changed(['verborgenTabs', 'extraInTabs']));
     }
@@ -115,10 +119,11 @@ service cloud.firestore {
       // Eigen profiel altijd (ook geblokkeerd, voor het blokkeerscherm); profiel van een gedeelde voorraad; admins alles.
       allow get: if signedIn() && (userId == me() || canUse(userId));
       allow list: if isAdmin();
-      allow create: if isAdmin() || (signedIn() && userId == me() && request.resource.data.get('disabled', false) != true && !request.resource.data.keys().hasAny(['pakket', 'pakketTot', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'taalVast', 'tabsVast', 'vriendBeloond', 'vriendenBetaald', 'gratisMaanden', 'vriendenAangemeld']));
+      allow create: if isAdmin() || (signedIn() && userId == me() && request.resource.data.get('disabled', false) != true && !request.resource.data.keys().hasAny(['pakket', 'pakketTot', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'taalVast', 'tabsVast', 'accentVast', 'vriendBeloond', 'vriendenBetaald', 'gratisMaanden', 'vriendenAangemeld']));
       allow update: if isAdmin()
-        || (signedIn() && userId == me() && !changed(['disabled']) && meldingenSlotOk() && pakketOk() && rechtenOk() && taalOk() && tabsOk() && vriendOk())
-        || (canUse(userId) && !changed(['disabled', 'hiddenTabs', 'publicShareEnabled', 'publicShareToken', 'email', 'activeBeheerdeUserId', 'adminKleur', 'meldingen', 'meldingVerzoek', 'pakket', 'pakketTot', 'pakketSinds', 'pakketVraag', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'loginMethode', 'emailBevestigd', 'taal', 'taalVast', 'tabsVast', 'verborgenTabs', 'aangebrachtDoor', 'vriendBeloond', 'vriendenBetaald', 'gratisMaanden', 'vriendenAangemeld', 'tipsMailUit']));
+        || (signedIn() && userId == me() && !changed(['disabled']) && meldingenSlotOk() && pakketOk() && rechtenOk() && taalOk() && tabsOk() && vriendOk() && accentOk())
+        || (canUse(userId) && !changed(['disabled', 'hiddenTabs', 'publicShareEnabled', 'publicShareToken', 'email', 'activeBeheerdeUserId', 'adminKleur', 'meldingen', 'meldingVerzoek', 'pakket', 'pakketTot', 'pakketSinds', 'pakketVraag', 'abonnement', 'kortingscode', 'proefGehad', 'proefTot', 'loginMethode', 'emailBevestigd', 'taal', 'taalVast', 'tabsVast', 'verborgenTabs', 'aangebrachtDoor', 'vriendBeloond', 'vriendenBetaald', 'gratisMaanden', 'vriendenAangemeld', 'tipsMailUit', 'allergieen', 'allergieDelen', 'accent', 'accentVast', 'nieuwsMailUit'])
+          && (!changed(['eters']) || request.resource.data.get('eters', {}).diff(resource.data.get('eters', {})).affectedKeys().hasOnly([me()])));
       allow delete: if isAdmin() || (signedIn() && userId == me());
     }
     match /admins/{uid} {
@@ -224,6 +229,9 @@ service cloud.firestore {
     }
 
     // ---------- Enkel voor beheerders ----------
+    match /mailings/{id} {             // verstuurde mails vanuit Beheer (schrijft enkel de server)
+      allow read, delete: if isAdmin();
+    }
     match /beheer/{doc} {             // groepen, berichtsjablonen, dagrapport
       allow read, write: if isAdmin();
     }
