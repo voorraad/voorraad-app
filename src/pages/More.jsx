@@ -26,6 +26,7 @@ import { Jaaroverzicht, Seizoen } from './meer/Jaar.jsx';
 import { Privacyverklaring, Voorwaarden } from './meer/Juridisch.jsx';
 import { Vrienden } from './meer/Vrienden.jsx';
 import { EXTRA_TYPES } from '../lib/constants.js';
+import { AccentKiezer } from '../components/AccentKiezer.jsx';
 import { t as T, taal, TALEN } from '../lib/i18n.js';
 
 const SUBPAGES = {
@@ -132,6 +133,10 @@ function MoreHome() {
                                 </select>}
                         </div>
                         <Toggle checked={!!me.darkMode} onChange={() => actions.toggleDark()} label={T("Donker thema")} />
+                        {canSee('accentkleur') && <div className="py-2.5">
+                            <p className="text-sm font-medium mb-2">{T("Accentkleur")}{me.accentVast && <span className="text-[11px] text-stone-500 font-normal ml-2">{T("Ingesteld door de beheerder")}</span>}</p>
+                            <AccentKiezer value={me.accent} disabled={!!me.accentVast} onChange={id => actions.setMine({ accent: id })} />
+                        </div>}
                         {canSee('balans') && <Toggle checked={!!me.showBalans} onChange={c => actions.setMine({ showBalans: c })} label={T("Controle-modus")} description={T("Een Controle-knop bij elke lade om snel na te tellen")} />}
                     </div>
                 </Group>
@@ -201,6 +206,9 @@ function Meldingen() {
     return (
         <div className="max-w-2xl mx-auto space-y-4">
             <Card className="px-4 py-2"><PushSettings /></Card>
+            <Card className="px-4 py-1">
+                <Toggle checked={!me.nieuwsMailUit} onChange={c => actions.setMine({ nieuwsMailUit: !c })} label={T("Nieuws van Voorraad. per mail")} description={T("Af en toe een mail over nieuwe functies of aanbiedingen. Belangrijke berichten over je account krijg je altijd.")} />
+            </Card>
             {canSee('tipsMail') && <Card className="px-4 py-1">
                 <Toggle checked={!me.tipsMailUit} onChange={c => actions.setMine({ tipsMailUit: !c })} label={T("Tips per mail")} description={T("Een paar mails met tips in je eerste week, en een seintje als je de app lang niet opende")} />
             </Card>}

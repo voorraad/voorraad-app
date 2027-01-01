@@ -5,6 +5,7 @@ import { useStore } from '../state/store.jsx';
 import { useUi } from '../state/ui.jsx';
 import { Sheet, Button, Field, Input, Select, Stepper, Chip, Toggle, IconButton } from './ui.jsx';
 import { ALLERGENEN, ALLERGEEN_BY_ID } from '../lib/constants.js';
+import { mensenVan, conflictenVan, allergenenVanRecept, conflictTekst } from '../lib/allergie.js';
 import { cx, todayKey, dateKey, addDays, sortLocaties, num } from '../lib/utils.js';
 import { spraakMogelijk, luister, ontleed } from '../lib/spraak.js';
 import { bewaarInfo } from '../lib/bewaargids.js';
@@ -162,15 +163,14 @@ export function NutriScore({ score }) {
     if (!score || !NUTRI[score]) return null;
     return <span className={cx('inline-flex items-center gap-1 h-6 px-2 rounded-md text-xs font-bold text-white', NUTRI[score])} title="Nutri-Score">Nutri-Score {score.toUpperCase()}</span>;
 }
-// Wie in huis mag dit niet eten? me.allergieen (jij) + gezinsleden[].allergieen
+// Wie mag dit niet eten? Jij, je gezinsleden en iedereen die uit deze voorraad eet (met hun gezinsleden).
+export function useAllergieMensen() {
+    const { me, user, owner, gezinsleden } = useStore();
+    return mensenVan({ me, uid: user && user.uid, owner, gezinsleden });
+}
 export function useAllergieConflict() {
-    const { me, gezinsleden } = useStore();
-    const mensen = [{ naam: T("Jij"), allergieen: (me && me.allergieen) || [] }, ...gezinsleden.map(g => ({ naam: g.naam, allergieen: g.allergieen || [] }))];
-    return (item) => {
-        const a = item.allergenen || [];
-        if (!a.length) return [];
-        return mensen.map(m => ({ naam: m.naam, wat: m.allergieen.filter(x => a.includes(x)) })).filter(m => m.wat.length);
-    };
+    const mensen = useAllergieMensen();
+    return (item) => conflictenVan(item.allergenen || [], mensen);
 }
 export function AllergenenBlok({ item }) {
     const { canSee } = useStore();
@@ -254,5 +254,34 @@ export function WinkelKnop({ winkels }) {
                 </div>
             </Sheet>
         </>
+    );
+}
+
+// ---------- Allergie-waarschuwing bij een recept (volledig in het recept, klein in lijsten en het weekmenu) ----------
+export function useReceptAllergie() {
+    const { items, canSee } = useStore();
+    const mensen = useAllergieMensen();
+    return (recept) => {
+        if (!canSee('allergenen') || !recept) return { bevat: [], c: [] };
+        const bevat = allergenenVanRecept(recept, items);
+        return { bevat, c: conflictenVan(bevat, mensen) };
+    };
+}
+export function ReceptAllergie({ recept, klein = false }) {
+    const check = useReceptAllergie();
+    const { bevat, c } = check(recept);
+    if (klein) return c.length ? <span title={conflictTekst(c)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 dark:text-red-400"><Icon name="Alert" size={12} />{c.map(m => m.naam).join(', ')}</span> : null;
+    if (!bevat.length) return null;
+    return (
+        <div className="mb-3 space-y-1.5">
+            {c.length > 0 && (
+                <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-3 py-2 text-sm text-red-800 dark:text-red-200 flex items-start gap-2">
+                    <Icon name="Alert" size={16} className="mt-0.5 flex-shrink-0" /><span>{conflictTekst(c)}</span>
+                </div>
+            )}
+            <p className="text-xs text-stone-500 flex flex-wrap items-center gap-1">{T("Bevat waarschijnlijk:")}
+                {bevat.map(x => <span key={x} className="inline-flex items-center gap-1 h-5 px-1.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200">{(ALLERGEEN_BY_ID[x] || {}).emoji} {(ALLERGEEN_BY_ID[x] || { label: x }).label}</span>)}
+            </p>
+        </div>
     );
 }

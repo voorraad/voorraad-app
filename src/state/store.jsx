@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { db, auth, GoogleAuthProvider, OAuthProvider, serverTimestamp, increment, runBatched } from '../lib/firebase.js';
+import { db, auth, FieldValue, GoogleAuthProvider, OAuthProvider, serverTimestamp, increment, runBatched } from '../lib/firebase.js';
 import { authFout } from '../lib/authFout.js';
+import { eterVan, mensenVan, conflictenVan } from '../lib/allergie.js';
 import { forgetPhoto } from '../lib/push.js';
 import { pakketVan, limiet } from '../lib/pakketten.js';
 import { CATEGORIEEN_VRIES, DEFAULT_TOUR_STEPS, MENU_LOCATION_ID, UNIT_FIELD, TYPES } from '../lib/constants.js';
@@ -254,6 +255,20 @@ export function StoreProvider({ children }) {
         })();
     }, [user, incomingShares]);
 
+    // Allergieën delen met elke voorraad waar je bij kan (owner.eters[uid]), zodat iedereen die eruit eet gewaarschuwd wordt.
+    const eterKey = me && user ? JSON.stringify([eterVan(me, user), me.allergieDelen !== false, incomingShares.filter(s => s.status === 'accepted').map(s => s.ownerId).sort()]) : '';
+    const eterVorige = useRef('');
+    useEffect(() => {
+        if (!eterKey || als || eterKey === eterVorige.current) return;
+        eterVorige.current = eterKey;
+        const [e, delen, owners] = JSON.parse(eterKey);
+        const leeg = !e.allergieen.length && !e.gezin.length;
+        for (const o of [user.uid, ...owners]) {
+            const waarde = !delen || leeg ? FieldValue.delete() : { ...e, op: new Date() };
+            db.collection('users').doc(o).set({ eters: { [user.uid]: waarde } }, { merge: true }).catch(() => { });
+        }
+    }, [eterKey, als]);
+
     // Users-document van de beheerde voorraad
     useEffect(() => {
         if (!ownerId) return;
@@ -455,6 +470,12 @@ export function StoreProvider({ children }) {
             if (data.barcode && globalSettings.barcodesDelen !== false) db.collection('barcodes').doc(data.barcode).set({ naam: data.naam, categorie: data.categorie || '', eenheid: data.eenheid || '', emoji: data.emoji || '', ...(data.foto && !data.foto.startsWith('data:') ? { foto: data.foto } : {}), ...(data.allergenen && data.allergenen.length ? { allergenen: data.allergenen } : {}), ...(data.nutriscore ? { nutriscore: data.nutriscore } : {}), door: user.uid, op: new Date() }).catch(() => { });
             if (data.barcode) ownerDoc().set({ barcodes: { [data.barcode]: { naam: data.naam, categorie: data.categorie || '', eenheid: data.eenheid || '', emoji: data.emoji || '', ...(data.foto && !data.foto.startsWith('data:') ? { foto: data.foto } : {}), ...(data.allergenen && data.allergenen.length ? { allergenen: data.allergenen } : {}), ...(data.nutriscore ? { nutriscore: data.nutriscore } : {}) } } }, { merge: true }).catch(() => { });
             const where = `${loc ? loc.naam : (values._locNaam || '?')}${data.ladeNaam ? ' › ' + data.ladeNaam : ''}`;
+            // Allergie: wie mee eet en dit niet mag, krijgt meteen een melding (via de server)
+            if (!editing && (data.allergenen || []).length && !als) {
+                const c = conflictenVan(data.allergenen, mensenVan({ me, uid: user.uid, owner, gezinsleden: [] }).filter(m => !m.jij));
+                const voor = [...new Set(c.map(m => m.uid || m.via).filter(Boolean))];
+                if (voor.length) db.collection('seintjes').add({ soort: 'allergie', userId: ownerId, van: user.uid, vanNaam: (gezinslid && gezinslid.naam) || (user.displayName || user.email || '').split(/[ @]/)[0], product: data.naam, voor, wie: c.map(m => ({ naam: m.naam, wat: m.wat, uid: m.uid || m.via })), gemaaktOp: new Date() }).catch(() => { });
+            }
             if (editing) {
                 const changes = [];
                 if (editing.naam !== data.naam) changes.push(`Naam: ${editing.naam} ➔ ${data.naam}`);
@@ -800,6 +821,7 @@ export function StoreProvider({ children }) {
                 categorie: data.categorie || 'Hoofdgerecht',
                 ingredienten: (data.ingredienten || []).filter(i => (i.naam || '').trim()).map(i => ({ naam: i.naam.trim(), aantal: i.aantal === '' ? '' : num(i.aantal, ''), eenheid: i.eenheid || 'stuks' })),
                 stappen: (data.stappen || []).map(s => s.trim()).filter(Boolean),
+                allergenen: Array.isArray(data.allergenen) ? data.allergenen : [],
                 ...(data.bron ? { bron: data.bron } : {})
             };
             const oud = id ? recepten.find(r => r.id === id) : null;

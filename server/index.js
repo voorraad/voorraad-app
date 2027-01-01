@@ -12,9 +12,11 @@ import { itemStatus, shortText } from './status.js';
 import { maakBetalen } from './betalen.js';
 import { haalRecept } from './recept.js';
 import { stuurTipsMails } from './mails.js';
+import { stuurMailing } from './mailing.js';
+import { allergenenVanRecept, mensenVanOwner, NAMEN as ALLERGEEN_NAMEN } from './allergie.js';
 import { maakBackup, lijstBackups, leesBackup, ruimPrullenbakOp, bouwRapport, bouwPersoonlijk, mailer } from './extra.js';
 
-const VERSIE = '2.2.0';
+const VERSIE = '2.3.0';
 const DATA = process.env.DATA_DIR || '/data';
 const CFG = {
     serviceAccount: process.env.SERVICE_ACCOUNT || path.join(DATA, 'service-account.json'),
@@ -97,7 +99,7 @@ let betalen; // zie onder (maakBetalen)
 
 // ---------- Meldingvoorkeuren per gebruiker (users/{uid}.meldingen) ----------
 // Zelfde standaarden als in de app (src/lib/meldingen.js).
-const STANDAARD = { tijd: '', verlopen: true, bijna: true, lang: true, menu: true, lijst: false, lijstDag: 6, week: false, uitnodiging: true, bericht: true, wijziging: false, winkel: true, locaties: [], activiteit: false, activiteitVan: [], mail: false, mailUur: '20:00' };
+const STANDAARD = { tijd: '', verlopen: true, bijna: true, lang: true, menu: true, lijst: false, lijstDag: 6, week: false, uitnodiging: true, bericht: true, wijziging: false, winkel: true, allergie: true, locaties: [], activiteit: false, activiteitVan: [], mail: false, mailUur: '20:00' };
 // Pakketten (settings/pakketten): zitten meldingen / dagrapport in het pakket van deze gebruiker?
 let pakketDoc = {};
 db.collection('settings').doc('pakketten').onSnapshot(d => { pakketDoc = d.exists ? d.data() : {}; }, () => { });
@@ -111,7 +113,7 @@ const prefsOf = (u) => {
     const p = { ...STANDAARD, ...((u && u.meldingen) || {}) };
     if (u && u.notificationsEnabled === false && !(u.meldingen)) { p.verlopen = p.bijna = p.lang = p.menu = false; } // oude schakelaar
     const x = extrasVan(u);
-    if (!x.meldingen) p.verlopen = p.bijna = p.lang = p.menu = p.lijst = p.week = p.wijziging = p.winkel = false; // niet in het pakket
+    if (!x.meldingen) p.verlopen = p.bijna = p.lang = p.menu = p.lijst = p.week = p.wijziging = p.winkel = p.allergie = false; // niet in het pakket
     if (!x.mail) p.mail = false;
     return p;
 };
@@ -181,7 +183,7 @@ async function dataFor(uid) {
         const types = Object.fromEntries(v.docs.map(d => [d.id, d.data().type || 'vriezer']));
         i.docs.forEach(d => {
             const it = { id: d.id, ...d.data() };
-            if (it.geplandeDatum) out.menu.push({ naam: it.naam, dag: it.geplandeDatum, type: types[it.vriezerId] || null });
+            if (it.geplandeDatum) out.menu.push({ naam: it.naam, dag: it.geplandeDatum, type: types[it.vriezerId] || null, receptId: it.receptId || null, owner, allergenen: it.allergenen || [] });
             if (it.vriezerId === 'custom_menu' || !types[it.vriezerId]) return;
             const st = itemStatus(it, types[it.vriezerId]);
             if (st.level !== 'ok') out.urgent.push({ id: it.id, naam: it.naam, st, type: types[it.vriezerId] });
@@ -214,6 +216,22 @@ async function dailyMessages(uid, opts = {}) {
         const vandaag = d.menu.filter(x => x.dag === today()).map(x => x.naam);
         const ontdooien = d.menu.filter(x => x.dag === dateKey(addDays(1)) && x.type === 'vriezer').map(x => x.naam);
         const kok = (((users.get(uid) || {}).koks) || {})[today()] || ''; // "Wie kookt vanavond?"
+        // Allergie: wat vandaag op het menu staat en niet voor iedereen is
+        const waarschuwing = [];
+        for (const x of d.menu.filter(x => x.dag === today())) {
+            let bevat = x.allergenen || [];
+            if (x.receptId) { const r = await db.collection('recepten').doc(x.receptId).get().catch(() => null); if (r && r.exists) bevat = allergenenVanRecept(r.data()); }
+            if (!bevat.length) continue;
+            const namen = ALLERGEEN_NAMEN[u.taal] || ALLERGEEN_NAMEN.nl;
+            for (const m of mensenVanOwner(users.get(x.owner))) {
+                const wat = m.allergieen.filter(a => bevat.includes(a));
+                if (wat.length) waarschuwing.push(`${x.naam}: ${({ fr: 'pas pour', en: 'not for' })[u.taal] || 'niet voor'} ${m.naam} (${wat.map(a => namen[a] || a).join(', ')})`);
+            }
+        }
+        if (waarschuwing.length) msgs.push({
+            title: ({ fr: '⚠️ Allergie au menu', en: '⚠️ Allergy on the menu' })[u.taal] || '⚠️ Let op: allergie op het menu',
+            body: waarschuwing.slice(0, 4).join(' · '), url: CFG.appUrl + '#/menu/week', tag: 'voorraad-allergie'
+        });
         if (vandaag.length || ontdooien.length || kok) msgs.push({
             title: vandaag.length ? 'Vandaag op het menu' : kok ? `Vandaag kookt ${kok}` : 'Morgen op het menu',
             body: [vandaag.length ? shortList(vandaag, 4) + '.' : '', vandaag.length && kok ? `${kok} kookt.` : '', ontdooien.length ? `Haal ${shortList(ontdooien, 3)} vandaag al uit de diepvries voor morgen.` : ''].filter(Boolean).join(' ') || 'Tik om het weekmenu te bekijken.',
@@ -303,6 +321,23 @@ db.collection('seintjes').where('gemaaktOp', '>', started).onSnapshot(s => {
     s.docChanges().filter(c => c.type === 'added').forEach(c => {
         const x = c.doc.data();
         const wie = new Set([x.userId, ...(toegang.get(x.userId) || [])]);
+        if (x.soort === 'allergie') {
+            for (const uid of new Set(x.voor || [])) {
+                if (uid === x.van || !wie.has(uid)) continue;
+                const u = users.get(uid);
+                if (prefsOf(u).allergie === false) continue;
+                const taal = (u && u.taal) || 'nl', namen = ALLERGEEN_NAMEN[taal] || ALLERGEEN_NAMEN.nl;
+                const regels = (x.wie || []).filter(m => m.uid === uid).map(m => `${m.naam} (${(m.wat || []).map(a => namen[a] || a).join(', ')})`);
+                if (!regels.length) continue;
+                const t = { nl: [`⚠️ ${x.product} toegevoegd`, `${x.vanNaam || 'Iemand'} zette ${x.product} in de voorraad. Niet voor ${regels.join(', ')}.`],
+                    fr: [`⚠️ ${x.product} ajouté`, `${x.vanNaam || "Quelqu'un"} a mis ${x.product} dans le stock. Pas pour ${regels.join(', ')}.`],
+                    en: [`⚠️ ${x.product} added`, `${x.vanNaam || 'Someone'} put ${x.product} in the stock. Not for ${regels.join(', ')}.`] }[taal] || null;
+                const [title, body] = t || [];
+                sendToUser(uid, { title, body, url: CFG.appUrl + '#/voorraad', tag: 'allergie-' + x.userId }).then(n => log('Allergie-seintje', uid, n));
+            }
+            c.doc.ref.delete().catch(() => { });
+            return;
+        }
         for (const uid of wie) {
             if (uid === x.van) continue;
             const u = users.get(uid);
@@ -679,6 +714,16 @@ http.createServer(async (req, res) => {
                 return res.end(body);
             }
             return json(res, 404, { fout: 'Niet gevonden' });
+        }
+
+        // Beheer: een mail naar een groep of iedereen
+        if (req.method === 'POST' && url.pathname === '/mailing') {
+            const user = await userFrom(req);
+            if (!user) return json(res, 401, { fout: 'Niet ingelogd' });
+            if (!(await db.collection('admins').doc(user.uid).get()).exists) return json(res, 403, { fout: 'Enkel voor beheerders' });
+            const b = JSON.parse((await readBody(req, 200000)).toString('utf8') || '{}');
+            try { return json(res, 200, await stuurMailing({ db, users, mailer, log, appUrl: CFG.appUrl, van: user.uid, body: b })); }
+            catch (e) { return json(res, e.status || 500, { fout: e.message }); }
         }
 
         // Beheer: hoeveel foto's staan er, en welke worden niet meer gebruikt? (?wis=1 ruimt ze op)

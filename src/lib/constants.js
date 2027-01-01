@@ -1,9 +1,17 @@
 import { t as T } from './i18n.js';
 // Vaste configuratie van de app. Alles wat hier staat is statisch (geen Firestore).
 
-export const APP_VERSION = '15.0';
+export const APP_VERSION = '15.1';
 
 export const VERSION_HISTORY = [
+    {
+        version: '15.1',
+        changes: [
+            "Allergie-waarschuwingen nu ook bij recepten en in het weekmenu. De app herkent allergenen vanzelf uit de ingrediënten.",
+            "Samen een voorraad? Dan zien jullie elkaars allergieën en krijg je een melding als iemand iets toevoegt dat niet voor jou is.",
+            "Kies je eigen accentkleur bij Instellingen."
+        ]
+    },
     {
         version: '15.0',
         changes: [
@@ -381,6 +389,7 @@ export const RIGHTS = [
     { id: 'tipsMail', label: "Welkomst- en tipsmails", desc: "Tips in de eerste week en een herinnering na een tijdje", group: 'Samen', icon: 'Mail' },
     { id: 'locaties', label: "Locaties & lades beheren", desc: "Vriezers, frigo's, kasten en lades toevoegen of aanpassen", group: 'Instellingen', icon: 'Layers' },
     { id: 'categorieen', label: "Categorieën & eenheden", desc: "Eigen categorieën en eenheden", group: 'Instellingen', icon: 'Tag' },
+    { id: 'accentkleur', label: "Accentkleur", desc: "Zelf een andere kleur voor de app kiezen", group: 'Instellingen', icon: 'Palette' },
     { id: 'export', label: "Exporteren, afdrukken & back-up", desc: "Excel, PDF, afdrukken en back-up", group: 'Instellingen', icon: 'Download' }
 ];
 export const RIGHT_GROUPS = ['Onderdelen', 'Soorten voorraad', 'Producten', 'Voorraad & lijstje', 'Koken', 'Inzicht', 'Samen', 'Extra functies', 'Instellingen'];

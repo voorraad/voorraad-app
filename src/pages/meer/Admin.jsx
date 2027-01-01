@@ -10,6 +10,7 @@ const TOUR_PAGES = [['', 'Geen'], ['voorraad/vriezer', 'Vriezer'], ['voorraad/fr
 import { TALEN } from '../../lib/i18n.js';
 import { tabAan, tabPatch } from '../../lib/tabs.js';
 import { RechtenKiezer } from '../../components/RechtenKiezer.jsx';
+import { AccentKiezer } from '../../components/AccentKiezer.jsx';
 import { pakketVan } from '../../lib/pakketten.js';
 import { cx, formatDateTime, gezienOp, sortLocaties, byName, emojiFor, formatAantal, smartMatch, tourKey } from '../../lib/utils.js';
 
@@ -120,7 +121,7 @@ export function UserRights({ u }) {
             </>
         },
         {
-            id: '_weergave', titel: 'Weergave & rondleiding', uitleg: 'Controle-modus, hulpknop, rondleiding, meldingen, donker thema', zoek: 'tour thema',
+            id: '_weergave', titel: 'Weergave & rondleiding', uitleg: 'Controle-modus, hulpknop, rondleiding, meldingen, thema en kleur', zoek: 'tour thema accentkleur kleur',
             teller: `${weergave.filter(Boolean).length}/${weergave.length}`,
             inhoud: <>
                 <Toggle checked={!!u.showBalans} onChange={c => zet({ showBalans: c })} label="Controle-modus aan" />
@@ -128,6 +129,11 @@ export function UserRights({ u }) {
                 <Toggle checked={!u.tourDisabled} onChange={c => zet({ tourDisabled: !c })} label="Rondleiding tonen" />
                 <Toggle checked={u.notificationsEnabled !== false} onChange={c => zet({ notificationsEnabled: c })} label="Meldingen toestaan" />
                 <Toggle checked={!!u.darkMode} onChange={c => zet({ darkMode: c })} label="Donker thema" />
+                <div className="py-2">
+                    <p className="text-sm font-medium mb-2">Accentkleur</p>
+                    <AccentKiezer value={u.accent} onChange={id => zet({ accent: id })} />
+                </div>
+                <Toggle checked={!u.accentVast} onChange={c => zet({ accentVast: !c })} label="Mag zelf een accentkleur kiezen" description={u.accentVast ? 'Uit: de kleur hierboven blijft staan.' : 'Kan dit wijzigen bij Instellingen, als het recht Accentkleur aan staat.'} />
                 <Button size="sm" variant="ghost" icon="Help" className="my-1" onClick={() => { zet({ hasSeenTutorial: false, tourDisabled: false }); actions.notify('Rondleiding staat klaar'); }}>Toon tour opnieuw</Button>
             </>
         },

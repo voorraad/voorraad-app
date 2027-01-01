@@ -8,6 +8,7 @@ import { WatKanIkKoken, useKookIdeeen } from '../components/Koken.jsx';
 import { serverApi } from '../lib/serverApi.js';
 import { useSchermAan, schermAanMogelijk } from '../lib/schermAan.js';
 import { KookModus, GekooktSheet, deelRecept } from '../components/Koken15.jsx';
+import { ReceptAllergie, AllergenenKiezer } from '../components/Extras.jsx';
 import { cx, mondayOf, addDays, dateKey, todayKey, weekdayLabel, emojiFor, formatAantal, isMenuEntry, ingredientMatches, num, round2, byName, smartMatch } from '../lib/utils.js';
 import { t as T, locale } from '../lib/i18n.js';
 
@@ -130,7 +131,7 @@ export function Week() {
                                                 <span className="min-w-0">
                                                     <span className="block font-medium truncate">{i.naam}</span>
                                                     {!isMenuEntry(i) && <span className="block text-xs text-stone-500">{formatAantal(i.aantal)} {T(i.eenheid)} {T("uit voorraad")}</span>}
-                                                    {rec && <span className="block text-xs text-stone-500">{T("recept")}</span>}
+                                                    {rec && <span className="block text-xs text-stone-500">{T("recept")} <ReceptAllergie recept={rec} klein /></span>}
                                                 </span>
                                             </button>
                                             <IconButton icon="X" label={T("Van menu halen")} size={16} className="w-8 h-8 text-stone-400 print:hidden" onClick={() => actions.unplan(i)} />
@@ -196,6 +197,7 @@ export function Recipes() {
                             <div className="p-3">
                                 <p className="font-semibold text-sm leading-tight line-clamp-2 text-stone-900 dark:text-white">{r.naam}</p>
                                 {total > 0 && <p className={cx('text-xs mt-1 font-medium', have === total ? 'text-emerald-600' : 'text-stone-500')}>{have}/{total} {T("in huis")}</p>}
+                                <ReceptAllergie recept={r} klein />
                             </div>
                         </button>
                     ))}
@@ -229,6 +231,7 @@ function RecipeView({ recipe, onClose, onEdit }) {
     return (
         <Sheet open onClose={close} size="lg" title={recipe.naam} subtitle={T(recipe.categorie)}>
             {recipe.fotoUrl && <div className="-mx-5 -mt-1 mb-4 h-48 sm:h-60 bg-cover bg-center" style={{ backgroundImage: `url("${recipe.fotoUrl.replace(/"/g, '')}")` }} />}
+            <ReceptAllergie recept={recipe} />
             {canSee('kookmodus') && (recipe.stappen || []).some(Boolean) && (
                 <button type="button" onClick={() => setKook(true)} className="w-full mb-2 h-12 px-4 rounded-2xl flex items-center gap-3 text-left font-semibold bg-teal-600 hover:bg-teal-700 text-white">
                     <Icon name="Pot" size={20} /><span className="flex-1">{T("Start kookmodus")}</span><span className="text-xs font-medium opacity-80">{T("stap voor stap, met timers")}</span>
@@ -357,6 +360,11 @@ function RecipeForm({ initial, id, onClose }) {
                     </div>
                     <Button size="sm" variant="ghost" icon="Plus" className="mt-1" onClick={() => set({ ingredienten: [...r.ingredienten, { naam: '', aantal: '', eenheid: 'gram' }] })}>{T("Ingrediënt")}</Button>
                 </div>
+                {canSee('allergenen') && <div>
+                    <p className="text-xs font-semibold text-stone-500 mb-1">{T("Allergenen")}</p>
+                    <p className="text-xs text-stone-400 mb-1.5">{T("De app herkent de meeste vanzelf uit de ingrediënten. Duid hier aan wat er nog in zit.")}</p>
+                    <AllergenenKiezer value={r.allergenen || []} onChange={a => set({ allergenen: a })} />
+                </div>}
                 <div>
                     <p className="text-xs font-semibold text-stone-500 mb-1.5">{T("Bereiding")}</p>
                     <div className="space-y-2">

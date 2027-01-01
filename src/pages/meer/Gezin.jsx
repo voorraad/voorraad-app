@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import Icon from '../../lib/icons.jsx';
 import { limiet } from '../../lib/pakketten.js';
 import { useStore } from '../../state/store.jsx';
-import { Card, Button, Input, Sheet, SectionTitle, ColorPicker } from '../../components/ui.jsx';
+import { Card, Button, Input, Sheet, SectionTitle, ColorPicker, Toggle } from '../../components/ui.jsx';
 import { USER_TONES, USER_TONE_DOTS, USER_TONE_NAMES } from '../../lib/userColors.js';
 import { cx, randomToken } from '../../lib/utils.js';
 import { t as T } from '../../lib/i18n.js';
-import { AllergenenKiezer } from '../../components/Extras.jsx';
+import { AllergenenKiezer, useAllergieMensen } from '../../components/Extras.jsx';
+import { ALLERGEEN_BY_ID } from '../../lib/constants.js';
 
 export const memberTone = (m) => USER_TONES[(m && m.kleur) || 'sky'] || USER_TONES.sky;
 export function MemberAvatar({ m, size = 'w-8 h-8 text-xs' }) {
@@ -16,6 +17,7 @@ export function MemberAvatar({ m, size = 'w-8 h-8 text-xs' }) {
 // Instellingen → Gezinsleden
 export function Gezin() {
     const { gezinsleden, gezinslid, actions, eigenPakket, isAdmin, canSee, me } = useStore();
+    const anderen = useAllergieMensen().filter(m => !m.jij && !gezinsleden.some(g => g.id === m.id));
     const max = isAdmin ? Infinity : limiet(eigenPakket, 'gezinsleden');
     const [naam, setNaam] = useState('');
     const save = (list) => actions.setMine({ gezinsleden: list });
@@ -54,7 +56,7 @@ export function Gezin() {
             {canSee('allergenen') && (
                 <section>
                     <SectionTitle>{T("Allergieën")}</SectionTitle>
-                    <p className="text-sm text-stone-500 mb-2">{T("Bij producten met een allergeen dat iemand niet mag, toont de app een waarschuwing.")}</p>
+                    <p className="text-sm text-stone-500 mb-2">{T("Bij producten en recepten met een allergeen dat iemand niet mag, toont de app een waarschuwing.")}</p>
                     <Card className="divide-y divide-stone-100 dark:divide-stone-800">
                         <div className="p-4 space-y-2">
                             <p className="font-medium">{T("Jij")}</p>
@@ -67,6 +69,25 @@ export function Gezin() {
                             </div>
                         ))}
                     </Card>
+                    <Card className="px-4 py-1 mt-3">
+                        <Toggle checked={me.allergieDelen !== false} onChange={c => actions.setMine({ allergieDelen: c })} label={T("Delen met wie samen een voorraad beheert")}
+                            description={T("Wie jouw voorraad mee beheert, of wiens voorraad jij mee beheert, krijgt dan ook een waarschuwing en een melding als iets niet voor jou of je gezinsleden is.")} />
+                    </Card>
+                    {anderen.length > 0 && <>
+                        <p className="text-sm text-stone-500 mt-4 mb-2">{T("Eten ook uit deze voorraad:")}</p>
+                        <Card className="divide-y divide-stone-100 dark:divide-stone-800">
+                            {anderen.map(m => (
+                                <div key={m.id} className="px-4 py-3 flex items-center gap-3">
+                                    <span className="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 flex items-center justify-center text-sm font-bold flex-none">{(m.naam || '?')[0].toUpperCase()}</span>
+                                    <span className="flex-1 min-w-0">
+                                        <span className="block font-medium">{m.naam}</span>
+                                        <span className="block text-xs text-stone-500">{m.allergieen.map(a => (ALLERGEEN_BY_ID[a] || { label: a }).label).join(', ')}</span>
+                                    </span>
+                                </div>
+                            ))}
+                        </Card>
+                        <p className="text-xs text-stone-400 mt-1">{T("Dit passen ze zelf aan in hun eigen app.")}</p>
+                    </>}
                 </section>
             )}
             {gezinsleden.length > 0 && (
