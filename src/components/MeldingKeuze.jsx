@@ -107,16 +107,25 @@ export function MeldingKeuze({ prefs: p, onSave, standaardUur, uid, owners, admi
                                     </div>
                                 )}
                                 {m.id === 'wijziging' && p.wijziging && uid && (
-                                    <div className="-mt-1 mb-1">
-                                        {!locs ? <p className="text-xs text-stone-400">{T("Locaties laden…")}</p>
-                                            : !locs.length ? <p className="text-xs text-stone-500">{T("Nog geen locaties.")}</p>
-                                                : <div className="flex flex-wrap gap-1.5">
-                                                    {locs.map(l => {
-                                                        const on = (p.locaties || []).includes(l.id);
-                                                        return <Chip key={l.id} active={on} onClick={() => save({ locaties: on ? p.locaties.filter(x => x !== l.id) : [...(p.locaties || []), l.id] })}>{l.naam}{!l.eigen && <span className="opacity-60"> {T("· gedeeld")}</span>}</Chip>;
-                                                    })}
-                                                </div>}
-                                        {locs && locs.length > 0 && !(p.locaties || []).length && <p className="text-xs text-amber-600 mt-1">{T("Kies minstens één locatie.")}</p>}
+                                    <div className="-mt-1 mb-1 space-y-1.5">
+                                        <div className="flex flex-wrap gap-1.5">
+                                            <Chip active={!!p.alleLocaties} onClick={() => save({ alleLocaties: !p.alleLocaties })}>{T("Alle locaties, ook nieuwe")}</Chip>
+                                            <Chip active={!p.alleLocaties} onClick={() => save({ alleLocaties: false })}>{T("Enkel deze:")}</Chip>
+                                        </div>
+                                        {p.alleLocaties ? <p className="text-xs text-stone-500">{T("Je krijgt een melding bij elke wijziging in je eigen en gedeelde voorraden, ook in locaties die iemand later maakt.")}</p>
+                                            : !locs ? <p className="text-xs text-stone-400">{T("Locaties laden…")}</p>
+                                                : !locs.length ? <p className="text-xs text-stone-500">{T("Nog geen locaties.")}</p>
+                                                    : <div className="flex flex-wrap gap-1.5">
+                                                        {locs.map(l => {
+                                                            const on = (p.locaties || []).includes(l.id);
+                                                            return <Chip key={l.id} active={on} onClick={() => save({ locaties: on ? p.locaties.filter(x => x !== l.id) : [...(p.locaties || []), l.id] })}>{l.naam}{!l.eigen && <span className="opacity-60"> {T("· gedeeld")}</span>}</Chip>;
+                                                        })}
+                                                    </div>}
+                                        {!p.alleLocaties && locs && locs.length > 0 && !(p.locaties || []).length && <p className="text-xs text-amber-600 mt-1">{T("Kies minstens één locatie, of kies Alle locaties.")}</p>}
+                                        {isBeheerder && !admin && <div className="mt-2 rounded-xl bg-teal-50 dark:bg-teal-950/40 px-3 py-2 text-xs text-teal-900 dark:text-teal-100">
+                                            Dit gaat over je eigen voorraad en voorraden die met jou gedeeld zijn. Wat <b>alle andere gebruikers</b> in hun eigen voorraad doen, krijg je met "Alles wat gebruikers doen" hieronder, bij Beheer.
+                                            {!p.activiteit && <button type="button" onClick={() => save({ activiteit: true })} className="block mt-1 font-semibold underline">Zet het nu aan</button>}
+                                        </div>}
                                     </div>
                                 )}
                             </div>

@@ -1,5 +1,10 @@
 // Vertalingen: Nederlandse tekst → fr. Ontbreekt iets, dan toont de app het Nederlands.
 export default {
+    "Alle locaties, ook nieuwe": "Tous les emplacements, même les nouveaux",
+    "Enkel deze:": "Seulement ceux-ci :",
+    "Je krijgt een melding bij elke wijziging in je eigen en gedeelde voorraden, ook in locaties die iemand later maakt.": "Tu reçois une notification à chaque modification dans tes stocks et les stocks partagés, même dans les emplacements créés plus tard.",
+    "Kies minstens één locatie, of kies Alle locaties.": "Choisis au moins un emplacement, ou choisis Tous les emplacements.",
+    "Als iemand anders iets toevoegt, opmaakt, aanpast of verwijdert in alle locaties of in de locaties die je kiest.": "Quand quelqu'un d'autre ajoute, utilise, modifie ou supprime quelque chose dans tous les emplacements ou dans ceux que tu choisis.",
     "Allergie-waarschuwingen nu ook bij recepten en in het weekmenu. De app herkent allergenen vanzelf uit de ingrediënten.": "Les alertes allergie aussi pour les recettes et dans le menu de la semaine. L'app reconnaît les allergènes à partir des ingrédients.",
     "Samen een voorraad? Dan zien jullie elkaars allergieën en krijg je een melding als iemand iets toevoegt dat niet voor jou is.": "Un stock partagé ? Vous voyez alors les allergies de chacun et tu reçois une notification quand quelqu'un ajoute quelque chose qui n'est pas pour toi.",
     "Kies je eigen accentkleur bij Instellingen.": "Choisis ta couleur d'accent dans les Paramètres.",
